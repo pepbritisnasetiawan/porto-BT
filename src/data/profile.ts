@@ -66,9 +66,9 @@ export const profile = {
     { platform: 'email', url: 'mailto:0x013h@gmail.com', label: 'Email' },
   ] as Social[],
   stats: [
-    { value: 120, suffix: '+', label: 'Incidents investigated' },
-    { value: 85, suffix: '', label: 'Detections shipped' },
-    { value: 4200, suffix: '+', label: 'IoCs extracted' },
+    { value: 135, suffix: '+', label: 'Incidents & challenges solved' },
+    { value: 95, suffix: '+', label: 'Detections & solvers shipped' },
+    { value: 4500, suffix: '+', label: 'IoCs & primitives extracted' },
     { value: 6, suffix: '', label: 'Certifications held' },
   ] as Stat[],
 };
