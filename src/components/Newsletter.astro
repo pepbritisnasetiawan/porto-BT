@@ -19,8 +19,12 @@
 </section>
 
 <style>
-  .newsletter-card { display:grid; gap:16px; border:1px solid var(--rule); border-top:3px double var(--rule); border-radius:14px; padding:24px; background:var(--bg); background-image: radial-gradient(var(--paper-rule) 1px, transparent 1px); background-size:16px 16px; }
+  .newsletter-card { display:grid; gap:16px; border:1px solid var(--rule); border-top:3px double var(--rule); border-radius:14px; padding:clamp(16px, 3vw, 24px); background:var(--bg); background-image: radial-gradient(var(--paper-rule) 1px, transparent 1px); background-size:16px 16px; }
+  .newsletter-card .meta-label { overflow-wrap: anywhere; word-break: break-word; }
   .newsletter-form { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  .newsletter-form input { flex:1; min-width:220px; font-family:var(--font-mono); font-size:14px; padding:10px 12px; border:1px solid var(--rule-soft); border-radius:8px; background:var(--bg-surface); color:var(--ink); }
+  .newsletter-form input { flex:1 1 200px; min-width:0; width:100%; font-family:var(--font-mono); font-size:16px; padding:10px 12px; border:1px solid var(--rule-soft); border-radius:8px; background:var(--bg-surface); color:var(--ink); }
   .newsletter-form input:focus { outline:2px solid var(--blueprint); border-color:var(--blueprint); }
+  @media (max-width: 480px) {
+    .newsletter-form { flex-direction:column; align-items:stretch; }
+  }
 </style>

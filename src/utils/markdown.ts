@@ -54,7 +54,7 @@ export function renderWriteup(md: string): string {
             const tag = idx === 0 ? 'th' : 'td';
             return `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
           }).join('');
-          return `<table class="report-table" style="margin-block:14px"><tbody>${tableHtml}</tbody></table>`;
+          return `<div class="table-wrap" style="margin-block:14px"><table class="report-table"><tbody>${tableHtml}</tbody></table></div>`;
         }
       }
       return `<p>${t.replace(/\n/g, '<br/>')}</p>`;

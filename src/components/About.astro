@@ -3,9 +3,9 @@ import { profile, timeline, skillMatrix } from '../data/profile';
 ---
 
 <section class="section container" id="about">
-  <header class="section-head reveal" style="display:grid; grid-template-columns: 88px 1fr; gap:18px; align-items:start">
-    <img src={`${import.meta.env.BASE_URL}avatar.jpeg`} alt="0x013H — Pep Britis" width="88" height="88" style="width:88px;height:88px;border-radius:16px; border:1px solid var(--rule); object-fit:cover; background:var(--bg-surface)" loading="lazy" decoding="async" />
-    <div>
+  <header class="section-head about__head reveal">
+    <img class="about__avatar" src={`${import.meta.env.BASE_URL}avatar.jpeg`} alt="0x013H — Pep Britis" width="88" height="88" loading="lazy" decoding="async" />
+    <div style="min-width:0">
       <p class="kicker">About — 0x013H · Pep Britis</p>
       <h2>Blue teamer who reads the raw bytes</h2>
       <p class="lede">
@@ -49,9 +49,25 @@ import { profile, timeline, skillMatrix } from '../data/profile';
     margin-bottom: 48px;
   }
 
+  .about__head {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .about__avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+    border: 1px solid var(--rule);
+    object-fit: cover;
+    background: var(--bg-surface);
+  }
+
   .about__grid {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 64px;
   }
 
@@ -120,8 +136,26 @@ import { profile, timeline, skillMatrix } from '../data/profile';
 
   @media (max-width: 800px) {
     .about__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .about__head {
       grid-template-columns: 1fr;
-      gap: 48px;
+      gap: 14px;
+    }
+    .about__avatar {
+      width: 68px;
+      height: 68px;
+    }
+    .timeline {
+      padding-left: 20px;
+      gap: 24px;
+    }
+    .timeline__item::before {
+      left: -25px;
     }
   }
 </style>

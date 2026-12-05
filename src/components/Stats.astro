@@ -32,6 +32,17 @@ import { profile } from '../data/profile';
     gap: 6px;
     padding-inline: 20px;
     border-left: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  @media (max-width: 640px) {
+    .stats__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .stats__item {
+      padding-inline: 12px;
+    }
   }
 
   .stats__value {

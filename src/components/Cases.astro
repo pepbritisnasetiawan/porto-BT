@@ -117,18 +117,19 @@ const filters = [
 
   .cases-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 
   .case {
-    padding: 28px;
+    min-width: 0;
+    padding: clamp(18px, 3vw, 28px);
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--surface);
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
   }
 
   .case.hidden {
@@ -137,18 +138,27 @@ const filters = [
 
   .case__head {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px 12px;
+  }
+
+  .case__head .pill {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .case__date {
     margin: 0;
+    flex-shrink: 0;
+    padding-top: 4px;
   }
 
   .case__summary {
     color: var(--muted);
     font-size: 14px;
+    overflow-wrap: break-word;
   }
 
   .case__meta {
@@ -158,9 +168,14 @@ const filters = [
     font-size: 13px;
   }
 
+  .case__meta > div {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+
   .case__meta dt {
-    float: left;
-    width: 72px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     font-size: 11px;
@@ -170,7 +185,8 @@ const filters = [
 
   .case__meta dd {
     margin: 0;
-    overflow: hidden;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .case__techs {
@@ -196,7 +212,18 @@ const filters = [
 
   @media (max-width: 800px) {
     .cases-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .filter-btn {
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+    .case__meta > div {
       grid-template-columns: 1fr;
+      gap: 2px;
     }
   }
 </style>
