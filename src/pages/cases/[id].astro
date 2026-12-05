@@ -63,6 +63,35 @@ const writeupHtml = c.writeup ? renderWriteup(c.writeup) : '';
       </section>
     )}
 
+    {c.scope && (
+      <section class="section" style="padding-block:32px">
+        <h2>Scope & Constraints</h2>
+        <p class="lede">{c.scope.summary}</p>
+        {c.scope.tools.length > 0 && (
+          <table class="report-table" style="margin-top:16px">
+            <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+            <tbody>
+              {c.scope.tools.map((t) => (
+                <tr><td><code>{t.tool}</code></td><td>{t.purpose}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {c.glossary && c.glossary.length > 0 && (
+          <>
+            <h3 style="margin-top:18px; font-size:14px">Glossary</h3>
+            <table class="report-table" style="margin-top:8px">
+              <tbody>
+                {c.glossary.map((g) => (
+                  <tr><th>{g.term}</th><td>{g.definition}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
+    )}
+
     <section class="section" style="padding-block:32px">
       <h2>ATT&CK / CWE Mapping</h2>
       <ul class="pill-list" role="list" style="margin-top:12px">
@@ -75,6 +104,32 @@ const writeupHtml = c.writeup ? renderWriteup(c.writeup) : '';
         ))}
       </ul>
     </section>
+
+    {c.timeline && c.timeline.length > 0 && (
+      <section class="section" style="padding-block:32px">
+        <h2>Timeline (UTC) — Zero-Knowledge Playbook</h2>
+        <p class="lede" style="margin-top:8px">Each row maps verified telemetry from artefact to cross-validated finding.</p>
+        <table class="report-table" style="margin-top:16px">
+          <thead><tr><th>Time (UTC)</th><th>Artefact</th><th>Finding & Validation</th></tr></thead>
+          <tbody>
+            {c.timeline.map((row) => (
+              <tr>
+                <td><code>{row.time}</code></td>
+                <td>{row.artefact}</td>
+                <td>{row.finding}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    {c.iocs && c.iocs.length > 0 && (
+      <section class="section" style="padding-block:32px">
+        <h2>IOCs & Evidence</h2>
+        <pre class="ioc-block"><code>{c.iocs.join('\n')}</code></pre>
+      </section>
+    )}
 
     <section class="section" style="padding-block:32px">
       <h2>Artifacts & Reproducibility</h2>
@@ -90,6 +145,17 @@ const writeupHtml = c.writeup ? renderWriteup(c.writeup) : '';
         ))}
       </ul>
     </section>
+
+    {c.recommendations && c.recommendations.length > 0 && (
+      <section class="section" style="padding-block:32px; background: var(--blueprint-tint); border-radius:12px; padding:18px">
+        <h2>Recommendations</h2>
+        <ul style="margin-top:10px; padding-left:18px; display:grid; gap:6px; font-size:14px; color:var(--ink-soft)">
+          {c.recommendations.map((rec) => (
+            <li>{rec}</li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <footer style="margin-top:32px; padding-top:16px; border-top:1px dashed var(--rule-soft)">
       <p class="meta-label">Next</p>
