@@ -20,6 +20,118 @@ export interface CaseFile {
 
 export const cases: CaseFile[] = [
   {
+    id: 'cf-xloader-invoice-2026',
+    codename: 'Case: Invoice Phishing → Fileless XLoader',
+    domain: 'malware',
+    date: '2026-12',
+    summary:
+      'End-to-end DFIR & malware RE of a multi-stage invoice phishing campaign delivering fileless XLoader (v7.5+/v8.x). Unpacked 4 stages (RAR5 → VBScript → AES-256-CBC PowerShell → reflective .NET hollowing into aspnet_compiler.exe), extracted 1 primary C2 vs 64 decoys via xrc4/20-byte key derivation, and proved broken HKCU\\Run persistence across 2-pass air-gapped dynamic runs.',
+    role: 'Lead DFIR & Malware Analyst',
+    techniques: [
+      { attackId: 'T1566.001', name: 'Phishing: Spearphishing Attachment' },
+      { attackId: 'T1055.012', name: 'Process Hollowing (aspnet_compiler.exe)' },
+      { attackId: 'T1555.003', name: 'Credentials from Web Browsers (DPAPI)' },
+      { attackId: 'T1071.001', name: 'Application Layer Protocol: Web Protocols' },
+    ],
+    writeup: `### CASE-2026-1205-XLOADER-01 — Multi-Stage Invoice Phishing to Fileless XLoader
+
+**Executive Summary**
+End-to-end DFIR and malware reverse engineering of an invoice-themed phishing attachment (\`70 % Balance Payment.rar\` / \`.vbe\`) delivering in-memory **XLoader**. Unpacked a 4-stage fileless chain: Stage 1 VBScript stager -> Stage 2 AES-256-CBC/GZip PowerShell loader -> Stage 3 reflective \`.NET\` process hollower (\`DEVVV.dll\`) -> Stage 4 \`MZER\` shellcode-wrapped PE hollowed into \`aspnet_compiler.exe\`.
+
+**Key Findings & Empirical Proofs**
+- **Two-Pass Dynamic Analysis (Live NAT + 100% Air-Gapped Lab):** Run 3 executed with \`0\` external packets leaked, local \`SSLKEYLOGFILE\` TLS decryption, synthetic DPAPI Chrome/Edge bait credentials, and \`200 ms\` polling capturing the short-lived hollowed \`aspnet_compiler.exe\` (\`T+3.98s\`). Corroborated by **26 Windows Security EID 4663** (\`ReadData\`) hits across \`8/8\` browser files.
+- **Broken Persistence Discovery:** Both \`Oaxsl4xz.exe\` and \`Tgt4h78sx.exe\` written to \`C:\\Program Files (x86)\\Action!\\\` were **bit-for-bit identical** to clean Microsoft-signed \`aspnet_compiler.exe\` (\`56,368 B\`), exiting in \`140–698 ms\` on full OS reboot with \`0\` post-reboot malicious telemetry.
+- **Static Config Extraction (1 Primary C2 vs 64 Decoys):** Reversed dual-pass byte-subtraction RC4 (\`xrc4\`) and 20-byte layered key derivation; extracted \`www[.]thecalmdogguide[.]com/t2rs/\` as primary C2 and validated \`33/65\` domains live across Run 1 PCAP and Run 3B Sysmon DNS.
+
+**Detections Shipped**
+- \`13\` Sigma rules replayed against lab EVTX via \`chainsaw 2.16.4\`.
+- \`6\` YARA rules verified against \`8,663\` goodware files (\`3.00 GiB\`, \`0\` false positives).`,
+    outcomeMetric: '4 stages unpacked · 1 primary C2 + 64 decoys extracted · 13 Sigma + 6 YARA rules validated',
+    links: [
+      { kind: 'repo', url: 'https://github.com/pepbritisnasetiawan/case-xloader-invoice-campaign', label: 'GitHub Repo (Full Case)' },
+      { kind: 'writeup', url: '/porto-BT/writeups/xloader-invoice-2026/02_TECHNICAL_REPORT.md', label: 'Technical Report (36KB)' },
+      { kind: 'writeup', url: '/porto-BT/writeups/xloader-invoice-2026/04_DETECTION_PACK.md', label: 'Detection Pack' },
+      { kind: 'repo', url: '/porto-BT/writeups/xloader-invoice-2026/extract_xloader_config.py', label: 'extract_xloader_config.py' },
+    ],
+  },
+  {
+    id: 'cf-email-triage-lspp',
+    codename: 'SOC Triage: LSPP Surveillance Email (DKIM/SPF & TinyURL)',
+    domain: 'dfir',
+    date: '2026-10',
+    summary:
+      'Forensic email triage (IR-20261001-LSPP-01) of a suspected phishing blast carrying a public TinyURL shortener and WhatsApp bot instruction. Extracted raw MAPI transport headers from .msg/.eml exhibits, verified valid DKIM (aliyun-ap-southeast-1) and SPF alignment from Alibaba Cloud DirectMail (8.219.25.224), and classified as Benign Vendor Blast Anomaly.',
+    role: 'SOC Tier 3 / Email Forensics',
+    techniques: [
+      { attackId: 'T1566.002', name: 'Phishing: Spearphishing Link (Suspected / Cleared)' },
+      { attackId: 'T1598', name: 'Phishing for Information (Triage)' },
+    ],
+    writeup: `### IR-20261001-LSPP-01 — Email Security & Spoofing Triage
+
+**Executive Summary**
+An external email (*"Surveilan Oktober-Desember 2026"*) from \`LSP LSPP <lspp@mail2.lspp.or.id>\` was escalated to the SOC due to a public URL shortener (\`tinyurl.com/7fppedbn\`) and instructions to submit certification data via WhatsApp.
+
+**Forensic Verification**
+- **Cryptographic Authentication:** Raw MAPI transport headers (\`.msg\`) confirmed a valid DKIM signature (\`aliyun-ap-southeast-1\`) and SPF pass from Alibaba Cloud DirectMail Singapore (\`8.219.25.224\`).
+- **Classification:** **Benign / False Positive Phishing (Vendor Blast Anomaly)** — High Confidence, Severity **Low** (Operational Hygiene Risk), pending out-of-band confirmation with the certifying body.`,
+    outcomeMetric: 'DKIM/SPF verified · False positive phishing cleared · Cyber hygiene advisory issued',
+    links: [
+      { kind: 'writeup', url: '/porto-BT/writeups/lspp-email-triage/INCIDENT_TRIAGE_REPORT.md', label: 'Full Triage Report (8KB)' },
+    ],
+  },
+  {
+    id: 'cf-op-phantom-com',
+    codename: 'Operation Phantom COM — .NET COM Interop & Killswitch RE',
+    domain: 'malware',
+    date: '2026-08',
+    summary:
+      'Static disassembly and COM/.NET interop analysis of a hybrid native-managed implant. Identified ole32.dll COM initialization, instantiated payload GUID dabcd999-1234-4567-89ab-1234567890ff via COM Interop, extracted key-generation constants (7, 42h), vtable dispatch opcodes (FF 50 58 / 60 / 68), and killswitch domain k1v7-echosim.net.',
+    role: 'Malware Reverse Engineer',
+    techniques: [
+      { attackId: 'T1559.001', name: 'Inter-Process Communication: Component Object Model' },
+      { attackId: 'T1027', name: 'Obfuscated Files or Information' },
+      { attackId: 'T1135', name: 'Network Share Discovery (NetShareEnum)' },
+    ],
+    writeup: `### Operation Phantom COM — COM/.NET Interop Malware Analysis
+
+**Key Findings (10/10 Investigated Artifacts)**
+- **COM Initialization & Bridge:** \`ole32.dll\` initializes the COM library on the main thread, bridging unmanaged native code and managed .NET classes via **COM Interop** with target GUID \`dabcd999-1234-4567-89ab-1234567890ff\`.
+- **Vtable Dispatch Opcodes:** Managed entry (\`FF 50 68\`), decryption routine (\`FF 50 58\`), and decrypted payload execution (\`FF 50 60\`).
+- **Crypto & Network Indicators:** Key-generation constants \`7\` and \`42h\`; killswitch resolution via \`getaddrinfo\` targeting \`k1v7-echosim.net\`; lateral share enumeration via \`NetShareEnum\`.`,
+    outcomeMetric: '10/10 RE objectives solved · COM GUID, vtable opcodes & killswitch extracted',
+    links: [
+      { kind: 'writeup', url: '/porto-BT/writeups/op-phantom-com/WRITEUP.md', label: 'Full Analysis Notes' },
+    ],
+  },
+  {
+    id: 'cf-sherlock-mistic',
+    codename: 'Sherlock: Mistic — Quick Assist → RMM & DLL Sideloading',
+    domain: 'dfir',
+    date: '2026-07',
+    summary:
+      'Hard-tier Windows 11 KAPE DFIR investigation (HTB Sherlock #1960, 17/17 tasks). Reconstructed social engineering via Microsoft Quick Assist (l9lk8r), unattended Remote Utilities RMM persistence (RManService), Windows Defender exclusions, DLL sideloading via signed mpextms.exe loading EndpointDlp.dll, PowerShell staging (3gh4tn4.zip), and LaZagne CREDHIST theft.',
+    role: 'Lead DFIR Investigator',
+    techniques: [
+      { attackId: 'T1219', name: 'Remote Access Software (Quick Assist & Remote Utilities)' },
+      { attackId: 'T1574.002', name: 'Hijack Execution Flow: DLL Side-Loading (mpextms.exe)' },
+      { attackId: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools' },
+      { attackId: 'T1555', name: 'Credentials from Password Stores (LaZagne / CREDHIST)' },
+    ],
+    writeup: `### HTB Sherlock: Mistic (ID: 1960 — Hard) — 17/17 Tasks Verified
+
+**Executive Summary**
+On \`2026-07-07\`, workstation \`GIGA\` (user \`J0hnS\`) was targeted via social engineering after searching for a \`GameLoop\` / \`Domino Cafe\` fix. The adversary initiated a **Microsoft Quick Assist** (\`2.0.35.0\`) session (\`l9lk8r\`), installed **Remote Utilities - Host** (\`RManService\`, \`XP_n_.exe\`) with a SHA-512 UTF-16LE password hash, and returned unattended 95 minutes later from \`198.13.159.44\`.
+
+**Post-Exploitation & Persistence Chain**
+- Added Windows Defender exclusions on \`Downloads\` and \`PlatformServices\`.
+- Registered persistent service \`Windows Platform Service\` (EID \`7045\`) executing signed \`mpextms.exe\` to sideload malicious \`EndpointDlp.dll\`.
+- Compressed victim data into \`3gh4tn4.zip\` (exfiltrated via \`curl.exe\`) and executed \`LaZagne.exe\` targeting DPAPI \`CREDHIST\`.`,
+    outcomeMetric: '17/17 tasks verified · Full Quick Assist → RMM → DLL sideloading timeline',
+    links: [
+      { kind: 'writeup', url: '/porto-BT/writeups/sherlock-mistic/WRITEUP_MASTER.md', label: 'Master Playbook (188KB)' },
+    ],
+  },
+  {
     id: 'cf-ransomware-ad',
     codename: 'Operation Black Vault',
     domain: 'dfir',

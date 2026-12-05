@@ -8,6 +8,27 @@ export interface Writeup {
 
 export const writeups: Writeup[] = [
   {
+    title: 'Multi-Stage Invoice Phishing to Fileless XLoader: 2-Pass Air-Gapped DFIR & xrc4 C2 Extraction',
+    url: '/porto-BT/cases/cf-xloader-invoice-2026',
+    published: '2026-12',
+    summary: 'Full 4-stage fileless chain (VBScript → AES-256-CBC PowerShell → .NET hollower → aspnet_compiler.exe), empirical proof of broken HKCU\\Run persistence, and static extraction of 1 primary C2 vs 64 decoys with 13 Sigma + 6 YARA rules.',
+    tags: ['Malware RE', 'DFIR', 'XLoader', 'Detection'],
+  },
+  {
+    title: 'Email Security Triage: Verifying DKIM/SPF Alignment on Suspected Vendor Phishing Blasts',
+    url: '/porto-BT/cases/cf-email-triage-lspp',
+    published: '2026-10',
+    summary: 'Forensic MAPI header reconstruction separating legitimate Alibaba Cloud DirectMail DKIM/SPF blasts from external spoofing despite risky TinyURL + WhatsApp operational hygiene.',
+    tags: ['DFIR', 'Email Security', 'SOC'],
+  },
+  {
+    title: 'HTB Sherlock Mistic: Reconstructing Quick Assist → Remote Utilities RMM & mpextms.exe DLL Sideloading',
+    url: '/porto-BT/cases/cf-sherlock-mistic',
+    published: '2026-07',
+    summary: '17/17 KAPE triage walkthrough covering Microsoft Quick Assist social engineering, unattended RManService access, Defender exclusions, signed binary DLL sideloading, and LaZagne CREDHIST dumping.',
+    tags: ['DFIR', 'HTB Sherlock', 'Windows Forensics'],
+  },
+  {
     title: 'Flare-On 12: Zero-Knowledge Reverse Engineering Master Playbook (Chall 01–09)',
     url: '/porto-BT/#cases',
     published: '2025-10',
