@@ -8,6 +8,20 @@ export interface Writeup {
 
 export const writeups: Writeup[] = [
   {
+    title: 'HTB Sherlock Broken Tab: CVE-2026-2441 Minidump Unwinding & Mythic C2 WebSocket Decryption',
+    url: '/porto-BT/cases/cf-sherlock-broken-tab',
+    published: '2026-12',
+    summary: '13/13 browser forensics walkthrough tracing a Chrome 144 CSSFontFeatureValuesMap UAF crash in chrome.dll via x64 .pdata unwinding and decrypting Mythic AES-256-CBC WebSocket C2 traffic.',
+    tags: ['DFIR', 'HTB Sherlock', 'Browser Forensics', 'CVE-2026-2441'],
+  },
+  {
+    title: 'HTB Sherlock SaSync: MSSQL xp_cmdshell to Shadow Credentials, S4U2Proxy & DCSync',
+    url: '/porto-BT/cases/cf-sherlock-sasync',
+    published: '2026-12',
+    summary: '17/17 Active Directory & PCAP correlation tracing SigmaPotato escalation, msDS-KeyCredentialLink abuse on websvc, Kerberos Constrained Delegation (S4U2Proxy), PsExec, and DCSync.',
+    tags: ['DFIR', 'HTB Sherlock', 'Active Directory'],
+  },
+  {
     title: 'Multi-Stage Invoice Phishing to Fileless XLoader: 2-Pass Air-Gapped DFIR & xrc4 C2 Extraction',
     url: '/porto-BT/cases/cf-xloader-invoice-2026',
     published: '2026-12',
