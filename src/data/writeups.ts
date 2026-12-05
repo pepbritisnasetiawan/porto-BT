@@ -8,6 +8,13 @@ export interface Writeup {
 
 export const writeups: Writeup[] = [
   {
+    title: 'HTB Sherlock Chameleon: UNC5142 ClearShort EtherHiding Smart Contracts & ClickFix Fileless Chain',
+    url: '/porto-BT/cases/cf-sherlock-chameleon',
+    published: '2026-12',
+    summary: '9/9 DFIR walkthrough tracing a WordPress ClearShort injection querying BSC Testnet smart contracts via eth_call (0x6d4ce63c), ClickFix Win+R mshta execution, and a 4-stage PowerShell-to-Fiber shellcode chain.',
+    tags: ['DFIR', 'HTB Sherlock', 'EtherHiding', 'ClickFix'],
+  },
+  {
     title: 'HTB Sherlock Broken Tab: CVE-2026-2441 Minidump Unwinding & Mythic C2 WebSocket Decryption',
     url: '/porto-BT/cases/cf-sherlock-broken-tab',
     published: '2026-12',
