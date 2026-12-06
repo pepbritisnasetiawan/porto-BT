@@ -15,6 +15,13 @@ export const writeups: Writeup[] = [
     tags: ['DFIR', 'HTB Sherlock', 'EtherHiding', 'ClickFix'],
   },
   {
+    title: 'TryHards CTF 2026: 14-Solve Master Compendium (Anti-RE ELF, 10-ISA Polyglot Shellcode, LLVM Pwn & PCAP Forensics)',
+    url: '/porto-BT/cases/cf-tryhards-ctf-2026',
+    published: '2026-11',
+    summary: 'Complete 3,402-point competition compendium (14/22 solves) covering 1,161-segment tampered-UPX RE (flagchecker), 10-architecture polyglot shellcoding (Archseng), LLVM parser exploitation (belalang), tropical semiring forgery, WASM RE, and PCAP/PDF forensics.',
+    tags: ['Reverse Engineering', 'Forensics', 'CTF', 'Shellcode'],
+  },
+  {
     title: 'HTB Sherlock Broken Tab: CVE-2026-2441 Minidump Unwinding & Mythic C2 WebSocket Decryption',
     url: '/porto-BT/cases/cf-sherlock-broken-tab',
     published: '2026-12',

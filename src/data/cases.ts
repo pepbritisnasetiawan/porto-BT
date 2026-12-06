@@ -94,6 +94,81 @@ On \`2025-11-22 11:26:32 UTC\`, \`Administrator\` on \`WIN-SQGD1B17I85\` visited
     ],
   },
   {
+    id: 'cf-tryhards-ctf-2026',
+    codename: 'TryHards CTF 2026 — Master Compendium (14 Solves / 3,402 pts)',
+    domain: 'malware',
+    date: '2026-11',
+    summary:
+      'Full 14/22 competition writeup compendium (Team Deduction · 3,402 points) across Reverse Engineering, Forensics, Binary Exploitation, Cryptography, Web, Misc, and OSINT. Highlights include defeating 1,161-segment anti-decompiler ELF & tampered UPX (flagchecker, 500 pts), 10-architecture polyglot shellcode in 2,080 bytes (Archseng, 500 pts), LLVM parser exploitation (belalang, 492 pts), tropical semiring forgery (464 pts), WebAssembly RE (Night Fare), and PCAP/PDF forensics (Kept Inside).',
+    role: 'Reverse Engineer & DFIR/CTF Lead (Team Deduction)',
+    techniques: [
+      { attackId: 'T1027.002', name: 'Software Packing (Tampered UPX & 1,161-Segment Anti-RE ELF)' },
+      { attackId: 'T1059', name: 'Multi-Architecture Polyglot Shellcoding (10 ISAs)' },
+      { attackId: 'T1040', name: 'Network Sniffing & PCAP Payload Decryption (Kept Inside)' },
+      { attackId: 'CWE-787', name: 'Out-of-Bounds Memory Corruption (LLVM Parser / Pwn)' },
+    ],
+    scope: {
+      summary:
+        'Target: Security Engineers, Reverse Engineers, Malware & DFIR Analysts. Scope: 14 verified solves out of 22 active competition challenges on competition.tryhards.community (November 2026, Team Deduction #699, Operator unam3d_). All exploits, parsers, and decryptors built manually from static analysis, disassembly, and protocol inspection.',
+      tools: [
+        { tool: 'readelf + Python ELF/WASM Tools + Ghidra', purpose: 'Strip 1,158 dummy LOAD segments, repair tampered UPX headers, and reverse night-fare.wasm' },
+        { tool: 'Keystone / Capstone + QEMU User-Mode', purpose: 'Assemble and verify 10-ISA polyglot shellcode (x86/x64/ARM/Thumb/ARMEB/AArch64/MIPS/MIPSEL/PPC/RISC-V)' },
+        { tool: 'tshark / Wireshark + Python Crypto', purpose: 'Dissect HTTP streams in keptinside.pcap, extract PDF passphrase, derive SHA-256 key, and analyze tropical semiring math' },
+      ],
+    },
+    glossary: [
+      { term: 'Anti-Decompiler Segment Flooding', definition: 'Injecting 1,158 dummy 4 KB ELF LOAD headers to exhaust Ghidra/IDA interval-tree memory before unpacking' },
+      { term: '10-ISA Polyglot Shellcode', definition: 'Single 2,080-byte machine-code buffer with a 32-byte multi-architecture dispatcher routing execution cleanly across 10 CPU architectures' },
+      { term: 'Tropical Min-Plus Semiring', definition: 'Algebraic structure using min() for addition and + for multiplication, enabling voucher forgery via scalar shift homomorphism' },
+    ],
+    timeline: [
+      { time: '05:02:04', artefact: 'RE / Forensics / OSINT', finding: 'Solved A Flag for Two Bucks (50 pts), Kept Inside PCAP+PDF decryption (258 pts), and Cormorant Hollow primary-source OSINT (240 pts)' },
+      { time: '05:11:06', artefact: 'Cryptography', finding: 'Solved Tropical Island min-plus semiring voucher forgery (464 pts) and lotu5 frame analysis (50 pts)' },
+      { time: '05:51:30', artefact: 'Binary Exploitation (Pwn)', finding: 'Solved Cartridge diagnostic port exploit (62 pts) and belalang 81 MB LLVM parser exploit (492 pts)' },
+      { time: '06:42:17', artefact: 'Misc & WebAssembly RE', finding: 'Solved Quiet Buoy (91 pts), Night Fare WASM + Luhn token gatekeeper (276 pts), and Welcoming Mat (136 pts)' },
+      { time: '08:30:28', artefact: 'Web & 10-ISA Shellcode', finding: 'Solved Vintage Vault dual-curator SQL/pairing bypass (145 pts) and Archseng 10-architecture polyglot shellcode (500 pts)' },
+      { time: '09:58:22', artefact: 'Web & Anti-RE ELF', finding: 'Solved Out of Mind path parser differential (138 pts) and flagchecker 1,161-segment tampered-UPX ELF (500 pts) — final 3,402 pts' },
+    ],
+    iocs: [
+      'Competition: TryHards CTF 2026 (competition.tryhards.community) | Team Deduction (#699) | 14/22 Solved | 3,402 pts',
+      'RE Flagships: FlagChecker.elf (1,161 LOAD segments + tampered UPX, 500 pts) | night-fare.wasm + gate7.js (276 pts) | A Flag for Two Bucks (50 pts)',
+      'Polyglot & Pwn: Archseng (2,080 B across 10 ISAs, 500 pts) | belalang (81 MB LLVM AST Parser.cpp, 492 pts) | Cartridge (62 pts)',
+      'Forensics & OSINT: keptinside.pcap (seasonal-menu.pdf -> SHA-256("sumo-broth-2026"), 258 pts) | cormorant-hollow.zip (PL-04 notebook, 240 pts)',
+      'Crypto & Web: Tropical Island (464 pts) | lotu5 (50 pts) | Vintage Vault (145 pts) | Out of Mind (138 pts) | Welcoming Mat (136 pts) | Quiet Buoy (91 pts)',
+    ],
+    recommendations: [
+      'Normalize ELF/PE program headers and validate packer magic bytes in automated triage pipelines before invoking GUI decompilers to resist segment-flooding anti-analysis.',
+      'Validate parser equivalence across reverse proxies, WAFs, and application routers to prevent path parser differentials (Out of Mind) and legacy debug parameter exposure (Vintage Vault).',
+      'Always corroborate secondary index records against primary artifacts during DFIR/OSINT investigations (Cormorant Hollow decoy register vs field notebook).',
+    ],
+    writeup: `### TryHards CTF 2026 — Master Competition Compendium (14 Solves · 3,402 pts)
+
+**Executive Summary**
+Team **Deduction** (\`unam3d_\`) solved **14 of 22 challenges** totaling **3,402 points** across 7 technical domains during TryHards CTF 2026.
+
+| Category | Solved Challenges | Points |
+|---|---|---|
+| **Reverse Engineering** | \`flagchecker\` (500), \`Night Fare\` (276), \`A Flag for Two Bucks\` (50) | **826** |
+| **Misc & Shellcode** | \`Archseng\` (500), \`Welcoming Mat\` (136), \`Quiet Buoy\` (91) | **727** |
+| **Binary Exploitation** | \`belalang\` (492), \`Cartridge\` (62) | **554** |
+| **Cryptography** | \`Tropical Island\` (464), \`lotu5\` (50) | **514** |
+| **Forensics & OSINT** | \`Kept Inside\` (258), \`Cormorant Hollow\` (240) | **498** |
+| **Web Exploitation** | \`Vintage Vault\` (145), \`Out of Mind\` (138) | **283** |
+
+**Key Technical Highlights**
+- **flagchecker (500 pts, RE):** Bypassed an intentional Ghidra/IDA DoS trap built with 1,158 dummy 4 KB ELF \`LOAD\` segments and tampered UPX headers to statically recover the verification logic.
+- **Archseng (500 pts, Polyglot Shellcode):** Engineered a single 2,080-byte (\`<= 0x1000\`) payload with a 32-byte multi-ISA dispatcher executing across \`x86\`, \`x86_64\`, \`thumb\`, \`arm\`, \`armeb\`, \`aarch64\`, \`mips\`, \`mipsel\`, \`ppc\`, and \`riscv64\`.
+- **belalang (492 pts, Pwn):** Audited an LLVM compiler \`patch.diff\` in \`lib/AST/Parser.cpp\` to exploit an 81 MB statically linked no-PIE binary.
+- **Kept Inside (258 pts, Forensics):** Extracted \`seasonal-menu.pdf\` from \`keptinside.pcap\`, derived \`SHA-256("sumo-broth-2026")\`, and decrypted the staged \`/status\` ciphertext.
+
+Download the complete 1,150-line technical walkthrough (with full code snippets and solver logic) in Markdown or PDF under **Artifacts & Reproducibility** below.`,
+    outcomeMetric: '14/22 solves · 3,402 pts · Two 500-pt RE/Polyglot solves + PCAP Forensics',
+    links: [
+      { kind: 'writeup', url: '/porto-BT/writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.md', label: 'Master Compendium (Markdown)' },
+      { kind: 'writeup', url: '/porto-BT/writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.pdf', label: 'Competition Report (PDF)' },
+    ],
+  },
+  {
     id: 'cf-sherlock-broken-tab',
     codename: 'Sherlock: Broken Tab — CVE-2026-2441 Crash & Mythic C2 Extension',
     domain: 'dfir',
