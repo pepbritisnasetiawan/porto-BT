@@ -4,9 +4,9 @@ import { profile, timeline, skillMatrix } from '../data/profile';
 
 <section class="section container" id="about">
   <header class="section-head about__head reveal">
-    <img class="about__avatar" src={`${import.meta.env.BASE_URL}avatar.jpeg`} alt="0x013H — Pep Britis" width="88" height="88" loading="lazy" decoding="async" />
+    <img class="about__avatar" src={`${import.meta.env.BASE_URL}avatar.jpeg`} alt="Pepbri Tisna Setiawan (0x013H)" width="88" height="88" loading="lazy" decoding="async" />
     <div style="min-width:0">
-      <p class="kicker">About — 0x013H · Pep Britis</p>
+      <p class="kicker">About — {profile.fullName} · {profile.name}</p>
       <h2>Blue teamer who reads the raw bytes</h2>
       <p class="lede">
         I started on the SOC floor and moved toward the evidence: memory images, disk

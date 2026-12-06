@@ -1,74 +1,80 @@
 export type Domain = 'dfir' | 'detection' | 'malware' | 'hunt' | 'soc' | 'cloud' | 'audit';
 
+export type Track = 'research' | 'labs' | 'ctf' | 'audit';
+
 export interface Specialization {
   id: Domain;
   kicker: string;
   title: string;
   blurb: string;
   tools: string[];
-  caseRef?: string;
+  caseRef: string;
+  secondary?: boolean;
 }
 
 export const specializations: Specialization[] = [
   {
     id: 'dfir',
-    kicker: 'Recommended first',
+    kicker: 'Core · Evidence First',
     title: 'Digital Forensics & Incident Response',
     blurb:
-      'Disk, memory and log forensics. NTFS $MFT timeline reconstruction, EVTX hunting, memory triage with Volatility — evidence first, conclusions second.',
+      'Disk, memory, and log forensics. NTFS $MFT timeline reconstruction, EVTX correlation, and Volatility memory triage — evidence first, conclusions second.',
     tools: ['Volatility 3', 'KAPE', 'Plaso', 'Autopsy', 'Velociraptor'],
-    caseRef: 'cf-ransomware-ad',
+    caseRef: 'cf-sat-invisible-tunnel',
   },
   {
     id: 'detection',
-    kicker: 'Build the base',
+    kicker: 'Core · Signal Over Noise',
     title: 'Detection Engineering',
     blurb:
-      'Sigma rules mapped to MITRE ATT&CK, tuned against real telemetry until false positives die. Every rule ships with a test, a rationale and an owner.',
-    tools: ['Sigma', 'Suricata', 'Elastic SIEM', 'Splunk SPL', 'YARA'],
-    caseRef: 'cf-lolbin-detection',
+      'Sigma and YARA rules mapped to MITRE ATT&CK and validated against goodware corpora and Atomic Red Team simulations before deployment.',
+    tools: ['Sigma', 'YARA', 'Suricata', 'Splunk SPL', 'Chainsaw'],
+    caseRef: 'cf-maldev-midnight-eclipse',
   },
   {
     id: 'malware',
-    kicker: 'Reverse it',
+    kicker: 'Core · Static Before Dynamic',
     title: 'Malware Reverse Engineering',
     blurb:
-      'Static-before-dynamic triage of PE/ELF/.NET samples. Import tables, entropy, XOR loops, C2 extraction — reproducible decryption scripts over guesswork.',
+      'Static-before-dynamic triage of PE, ELF, .NET, and WebAssembly binaries. Deobfuscation, C2 extraction, and reproducible Python solvers.',
     tools: ['IDA Pro', 'Ghidra', 'x64dbg', 'PE-bear', 'FLOSS'],
-    caseRef: 'cf-loader-re',
+    caseRef: 'cf-xloader-invoice-2026',
   },
   {
     id: 'hunt',
-    kicker: 'Assume breach',
+    kicker: 'Core · Assume Breach',
     title: 'Threat Hunting',
     blurb:
-      'Hypothesis-driven hunts across EDR and SIEM telemetry. Atomic red team validation, baselining, and turning every hunt into a permanent detection.',
-    tools: ['Elastic', 'KQL', 'Jupyter', 'ART', 'Sysmon'],
+      'Hypothesis-driven hunts across EDR, proxy, and SIEM telemetry. Statistical beacon analysis and turning validated hunts into durable detections.',
+    tools: ['Elastic', 'KQL', 'Jupyter', 'Atomic Red Team', 'Sysmon'],
     caseRef: 'cf-beacon-hunt',
   },
   {
     id: 'soc',
-    kicker: 'Own the queue',
-    title: 'SOC Operations & Leadership',
+    kicker: 'Core · Queue Discipline',
+    title: 'SOC Operations & Triage',
     blurb:
-      'Tier 1–3 escalation, playbooks that survive handover, SLA discipline. Alert quality metrics that measure signal, not ticket count.',
-    tools: ['TheHive', 'MISP', 'Cortex', 'Wazuh', 'NIST 800-61'],
+      'Tier 1–3 escalation, header & phishing verification, repeatable triage playbooks, and SLA discipline focused on signal quality.',
+    tools: ['TheHive', 'MISP', 'Wazuh', 'Python', 'NIST 800-61'],
+    caseRef: 'cf-email-triage-lspp',
   },
   {
     id: 'cloud',
-    kicker: 'New perimeter',
-    title: 'Cloud & Kubernetes Security',
+    kicker: 'Core · Guardrails as Code',
+    title: 'Cloud & Container Security',
     blurb:
-      'Guardrails as code. IAM blast-radius audits, container escape detection, audit-log pipelines for AWS and K8s — because the adversary already moved in.',
-    tools: ['CloudTrail', 'Falco', 'Trivy', 'Terraform', 'Kubernetes'],
+      'Cloud disk snapshot forensics, metadata SSRF containment, and Checkov/Terraform CSPM posture remediation across cloud and Kubernetes workloads.',
+    tools: ['GCP / AWS', 'Checkov', 'Terraform', 'Falco', 'Kubernetes'],
+    caseRef: 'cf-gcp-cloud-sec-lab',
   },
   {
     id: 'audit',
-    kicker: 'Adversarial review',
-    title: 'Smart Contract Audit & Formal Review',
+    kicker: 'Additional Discipline · Web3 Security',
+    title: 'Smart Contract Security & Formal Review',
     blurb:
-      'Code4rena-grade reviews: invariant testing, 4-gate settlement analysis, Hyperliquid precompile semantics — every finding ships with PoC and quantified impact.',
+      'Separate from Blue Team/DFIR operations: adversarial invariant testing, Foundry PoCs, and CWE-mapped smart contract security reviews.',
     tools: ['Foundry', 'Slither', '4naly3er', 'Halmos', 'Certora'],
     caseRef: 'cf-monetrix-pm',
+    secondary: true,
   },
 ];

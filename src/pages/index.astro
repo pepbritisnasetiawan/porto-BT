@@ -11,25 +11,24 @@ import Cases from '../components/Cases.astro';
 import ArtifactSpotlight from '../components/ArtifactSpotlight.astro';
 import Certifications from '../components/Certifications.astro';
 import About from '../components/About.astro';
-import ContactForm from '../components/ContactForm.astro';
-import Newsletter from '../components/Newsletter.astro';
+import DirectContact from '../components/DirectContact.astro';
 import { profile } from '../data/profile';
 
 const terminalLines = [
-  { kind: 'cmd' as const, text: 'volatility3 -f memdump.lime windows.pslist' },
-  { kind: 'out' as const, text: 'suspicious process: svchost.exe (PID 4812) · parent: cmd.exe ⚠' },
-  { kind: 'cmd' as const, text: 'chainsaw query rules/ -m EVTX-5601.winx --json | jq .hits' },
-  { kind: 'out' as const, text: 'T1059.001 powershell encoded command · 4 hosts correlated' },
-  { kind: 'cmd' as const, text: 'python decryptor.py sample.bin --key lcg --out config.json' },
-  { kind: 'out' as const, text: 'C2 extracted: 185.x.x.x:443 · sleep: 30s ± jitter 15%' },
+  { kind: 'cmd' as const, text: 'volatility3 -f memdump.lime linux.pslist' },
+  { kind: 'out' as const, text: 'root bash PID 22714 -> dnsmasq hijack + ephemeral nginx proxy' },
+  { kind: 'cmd' as const, text: 'chainsaw query rules/ -m EVTX/ --json | jq .hits' },
+  { kind: 'out' as const, text: 'T1059.001 PowerShell IEX & EID 4663 browser credential access' },
+  { kind: 'cmd' as const, text: 'python extract_xloader_config.py sample.bin' },
+  { kind: 'out' as const, text: '1 primary C2 extracted + 64 decoy domains isolated statically' },
 ];
 ---
 
 <Base>
-  {/* ---------- HERO — masthead with DFIR board beside title (reference manual-masthead) ---------- */}
+  {/* ---------- HERO — streamlined masthead with DFIR board beside title ---------- */}
   <section class="hero container" id="top">
     <p class="meta-label hero__meta">
-      FIG_000 · SOC_247 · blue team v{new Date().getFullYear()} · dfir · detection engineering <span>evidence-driven · UTC-normalized</span>
+      {profile.fullName} · {profile.name} · blue team v{new Date().getFullYear()} <span>dfir · detection engineering · UTC-normalized</span>
     </p>
 
     <div class="hero__masthead">
@@ -41,7 +40,8 @@ const terminalLines = [
         <p class="lede hero__lede">{profile.tagline}</p>
 
         <div class="hero__actions">
-          <a class="btn btn--primary" href={`${import.meta.env.BASE_URL}#cases`}>View Case Files</a>
+          <a class="btn btn--primary" href={`${import.meta.env.BASE_URL}cases/`}>Browse Case Archive</a>
+          <a class="btn" href={`${import.meta.env.BASE_URL}#cases`}>Featured Work</a>
           <a class="btn" href={`${import.meta.env.BASE_URL}${profile.cvUrl.replace(/^\//, '')}`}>Download CV ↓</a>
           <a
             class="btn"
@@ -56,16 +56,23 @@ const terminalLines = [
 
       <aside class="hero__side" aria-label="Incident response lifecycle">
         <HeroDfirBoard />
-        <p class="hero__side-caption">NIST 800-61 — 6 steps, one loop. Currently in <strong>Identify → Contain</strong>; every lesson feeds the next preparation.</p>
+        <p class="hero__side-caption">NIST 800-61 — 6 steps, one loop. Evidence-first triage feeding durable detections.</p>
       </aside>
     </div>
 
-    <DfirEvidence />
-
-    <div class="hero__grid">
-      <Terminal title="triage.sh — live workflow" lines={terminalLines} copyText="volatility3 -f memdump.lime windows.pslist && chainsaw query rules/ -m ." />
-      <FigCarousel />
-    </div>
+    <details class="hero-workbench">
+      <summary class="hero-workbench__toggle">
+        <span>Inspect Live Triage Workbench &amp; Evidence Figures</span>
+        <span class="meta-label" style="margin:0">Toggle terminal + $MFT specimen + 3 figures</span>
+      </summary>
+      <div class="hero-workbench__body">
+        <DfirEvidence />
+        <div class="hero__grid">
+          <Terminal title="triage.sh — live workflow" lines={terminalLines} copyText="volatility3 -f memdump.lime linux.pslist && chainsaw query rules/ -m EVTX/" />
+          <FigCarousel />
+        </div>
+      </div>
+    </details>
   </section>
 
   <Marquee />
@@ -75,12 +82,11 @@ const terminalLines = [
   <ArtifactSpotlight />
   <Certifications />
   <About />
-  <ContactForm />
-  <Newsletter />
+  <DirectContact />
 
   <style>
     .hero {
-      padding-block: clamp(32px, 8vw, 120px) 40px;
+      padding-block: clamp(28px, 5vw, 68px) 32px;
     }
 
     .hero__meta {
@@ -88,6 +94,7 @@ const terminalLines = [
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 6px 12px;
+      margin-bottom: 12px;
     }
     .hero__meta span {
       color: var(--blueprint);
@@ -95,8 +102,8 @@ const terminalLines = [
 
     .hero__masthead {
       display: grid;
-      gap: 28px;
-      margin-top: 20px;
+      gap: 24px;
+      margin-top: 12px;
     }
 
     .hero__main {
@@ -104,7 +111,7 @@ const terminalLines = [
     }
 
     .hero__title {
-      font-size: clamp(34px, 8.5vw, 76px);
+      font-size: clamp(34px, 7.5vw, 72px);
       max-width: 14ch;
     }
 
@@ -114,14 +121,14 @@ const terminalLines = [
     }
 
     .hero__lede {
-      margin-top: 22px;
+      margin-top: 18px;
     }
 
     .hero__actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 32px;
+      gap: 10px;
+      margin-top: 24px;
     }
 
     .hero__side {
@@ -135,32 +142,59 @@ const terminalLines = [
       line-height: 1.5;
     }
 
-    :global(.dfir-evidence) {
-      margin-top: 36px;
+    .hero-workbench {
+      margin-top: 28px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 12px 16px;
+    }
+
+    .hero-workbench__toggle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      list-style: none;
+    }
+
+    .hero-workbench__toggle::-webkit-details-marker {
+      display: none;
+    }
+
+    .hero-workbench__toggle::before {
+      content: '▸ ';
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .hero-workbench[open] .hero-workbench__toggle::before {
+      content: '▾ ';
+    }
+
+    .hero-workbench__body {
+      margin-top: 18px;
     }
 
     @media (min-width: 1280px) {
       .hero__masthead {
         grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
-        column-gap: clamp(32px, 4vw, 48px);
-        align-items: start;
+        column-gap: clamp(28px, 4vw, 44px);
+        align-items: center;
       }
-      .hero__side {
-        align-self: center;
-      }
-    }
-
-    @media (min-width: 1280px) {
-      .hero-board__body { padding: 16px 14px 10px; }
-      .hero-board__svg { transform: scale(1.04); transform-origin: center; }
     }
 
     .hero__grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 32px;
+      gap: 24px;
       align-items: start;
-      margin-top: 32px;
+      margin-top: 24px;
     }
 
     .hero__grid > * {
@@ -205,7 +239,7 @@ const terminalLines = [
       .hero__actions {
         flex-direction: column;
         align-items: stretch;
-        margin-top: 24px;
+        margin-top: 20px;
       }
     }
   </style>

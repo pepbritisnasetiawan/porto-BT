@@ -4,7 +4,7 @@ import { profile } from '../data/profile';
 const year = new Date().getFullYear();
 ---
 
-<footer class="footer" id="contact">
+<footer class="footer">
   <div class="container section">
     <div class="footer__grid">
       <div>
@@ -37,7 +37,7 @@ const year = new Date().getFullYear();
       </div>
     </div>
     <div class="footer__legal">
-      © {year} · {profile.name} · blue team forever · built with astro · zero trackers
+      © {year} · {profile.fullName} ({profile.name}) · built with astro · zero trackers
     </div>
   </div>
 </footer>
