@@ -5,6 +5,7 @@
 
 - Canonical: https://pepbritisnasetiawan.github.io/porto-BT/
 - Case Archive: https://pepbritisnasetiawan.github.io/porto-BT/cases/
+- Detections & Hunting: https://pepbritisnasetiawan.github.io/porto-BT/detections/
 - RSS Feed: https://pepbritisnasetiawan.github.io/porto-BT/rss.xml
 - Contact: 0x013h@gmail.com
 - GitHub: https://github.com/pepbritisnasetiawan/porto-BT

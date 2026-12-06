@@ -167,6 +167,7 @@ Analyzed a LiME Linux memory dump (\`memdump.mem\`, kernel \`5.10.0-35-amd64\`) 
     outcomeMetric: 'Full LiME RAM reconstruction · Deleted Nginx/dnsmasq configs carved · Supply chain MITM proven',
     links: [
       { kind: 'writeup', url: '/porto-BT/writeups/sat-invisible-tunnel/Sat-SiberTNI_Operation_Invisible_Tunnel.pdf', label: 'Full Forensic Report (PDF)' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-linux-mitm-yara', label: 'YARA + Sigma + Hunt' },
     ],
   },
   {
@@ -295,6 +296,7 @@ Integrated cloud detection, automated incident response, disk snapshot forensics
       { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/FORENSIC_INVESTIGATION_REPORT/', label: 'Forensic Investigation Report' },
       { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/delta_report/', label: 'CSPM Delta Report' },
       { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/PORTFOLIO_MASTER_GUIDE/', label: 'Architecture Master Guide' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-gcp-sa-key-sigma', label: 'GCP Sigma + Hunt' },
     ],
   },
   {
@@ -348,6 +350,7 @@ Purple-team engineering study pairing an **8-layer hardened ransomware simulatio
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/LAB_WRITEUP/', label: 'Midnight Eclipse V3 Lab Writeup' },
       { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/DETECTION_PLAYBOOK/', label: 'CTRL Detection Playbook' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-midnight-eclipse-yara', label: 'YARA + Sigma Rules' },
     ],
   },
   {
@@ -411,6 +414,7 @@ Purple-team engineering study pairing an **8-layer hardened ransomware simulatio
     outcomeMetric: 'Spoiler-free methodology · 4 artifact layers correlated (Browser, Registry, Prefetch, EVTX)',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/sherlock-chameleon/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-clickfix-sigma', label: 'Spoiler-Free Sigma + Hunt' },
     ],
   },
   {
@@ -549,6 +553,7 @@ Download the complete 1,150-line technical walkthrough (with full code snippets 
     outcomeMetric: 'Spoiler-free methodology · Minidump unwinding + Extension + WebSocket C2 workflow',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/sherlock-broken-tab/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-native-host-sigma', label: 'Spoiler-Free Sigma Rule' },
     ],
   },
   {
@@ -608,6 +613,7 @@ Download the complete 1,150-line technical walkthrough (with full code snippets 
     outcomeMetric: 'Spoiler-free methodology · Multi-host EVTX + PCAP AD attack-chain blueprint',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/sherlock-sasync/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-ad-shadow-dcsync-sigma', label: 'Spoiler-Free Sigma + Hunt' },
     ],
   },
   {
@@ -676,6 +682,7 @@ End-to-end DFIR and malware reverse engineering of an invoice-themed phishing at
       { kind: 'repo', url: 'https://github.com/pepbritisnasetiawan/case-xloader-invoice-campaign', label: 'GitHub Repo (Full Case)' },
       { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/02_TECHNICAL_REPORT/', label: 'Technical Report (36KB)' },
       { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/04_DETECTION_PACK/', label: 'Detection Pack' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-xloader-sigma-pack', label: 'Sigma + YARA Catalog' },
       { kind: 'repo', url: '/porto-BT/writeups/xloader-invoice-2026/extract_xloader_config.py', label: 'extract_xloader_config.py' },
     ],
   },
@@ -727,6 +734,7 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
     outcomeMetric: 'DKIM/SPF verified · False positive phishing cleared · Cyber hygiene advisory issued',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/lspp-email-triage/INCIDENT_TRIAGE_REPORT/', label: 'Full Triage Report (8KB)' },
+      { kind: 'repo', url: '/porto-BT/detections/#hunt-auth-email-shortener', label: 'KQL + SPL Email Hunt' },
     ],
   },
   {
@@ -771,6 +779,7 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
     outcomeMetric: '10/10 RE objectives solved · COM GUID, vtable opcodes & killswitch extracted',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/op-phantom-com/WRITEUP/', label: 'Full Analysis Notes' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-phantom-com-yara', label: 'YARA + Sigma Rules' },
     ],
   },
   {
@@ -825,6 +834,7 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
     outcomeMetric: 'Spoiler-free methodology · KAPE, RMM, Defender & DLL sideloading workflow',
     links: [
       { kind: 'writeup', url: '/porto-BT/docs/sherlock-mistic/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-defender-exclusion-sigma', label: 'Spoiler-Free Sigma Rule' },
     ],
   },
   {
@@ -920,7 +930,9 @@ RDP MFA + 30-day Sysmon retention, Chisel AppLocker blocks, AD tiering, centrali
     ],
         writeup: `Hunt Methodology - Hypothesis: low-and-slow C2 jitter. Pipeline: Zeek proxy logs (90d) -> Jupyter jitter analysis (interval variance <0.15) -> isolated host \`10[.]2[.]3[.]4\` beaconing 30s±5 to \`185[.]x[.]x[.]x\`. KQL threshold: \`jitter < 0.2\`. Result: 1 pre-exfiltration find promoted to Sigma T1071.001.`,
     outcomeMetric: '1 compromise surfaced pre-exfiltration · promoted to permanent Sigma rule',
-    links: [],
+    links: [
+      { kind: 'repo', url: '/porto-BT/detections/#hunt-beacon-jitter-hollowing', label: 'KQL + SPL Beacon Hunt' },
+    ],
   },
   {
     id: 'cf-monetrix-pm',
