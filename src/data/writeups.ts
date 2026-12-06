@@ -8,6 +8,41 @@ export interface Writeup {
 
 export const writeups: Writeup[] = [
   {
+    title: 'FLARE-On 13: Complete 9/9 Technical Analysis & Master Report (CoreCLR JIT, Go WASM Pratt Cert & rusty_v8 Hooks)',
+    url: '/porto-BT/cases/cf-flareon13-compendium',
+    published: '2026-12',
+    summary: '151 KB reverse engineering master report solving all 9 FLARE-On 13 challenges, including 6-layer polyglots, Rust Huffman PCAPs, .NET 9 CoreCLR JIT hooks, 49-prime Pratt Primality Certificates in Go WASM, and Tauri 2 rusty_v8 native hooks.',
+    tags: ['Malware RE', 'FLARE-On 13', 'WASM', 'V8'],
+  },
+  {
+    title: 'SAT-TNI Operation Invisible Tunnel: Linux Memory Forensics (LiME, Volatility 3 & Supply Chain MITM)',
+    url: '/porto-BT/cases/cf-sat-invisible-tunnel',
+    published: '2026-10',
+    summary: 'Linux RAM forensics (Debian 5.10.0-35-amd64) uncovering root bash PID 22714, rogue dnsmasq spoofing updates.cogwork-1.net, deleted Nginx reverse proxy container jm_proxy, and intercepted credentials in kernel page cache.',
+    tags: ['DFIR', 'Memory Forensics', 'Linux', 'Volatility 3'],
+  },
+  {
+    title: 'CyberFrontier / Tugu Muda CTF 2026: 18-Challenge Writeup Compendium (Forensics, Network, RE & Web)',
+    url: '/porto-BT/cases/cf-cyberfrontier-2026',
+    published: '2026-10',
+    summary: 'Team Deduction 18-challenge compendium covering 5 Digital/Network Forensics cases, 4 RE/Crypto solves, 3 Web exploitation chains (SQLi+IDOR, sourcemap+JWT+SSTI), and 6 OSINT/Misc solves.',
+    tags: ['DFIR', 'CTF', 'Network Forensics', 'Web'],
+  },
+  {
+    title: 'GCP Cloud Security Lab: Auto-IR Snapshot Forensics (SSRF Metadata Theft) & Checkov CSPM Hardening',
+    url: '/porto-BT/cases/cf-gcp-cloud-sec-lab',
+    published: '2026-10',
+    summary: 'ISO/IEC 27037 disk snapshot forensics tracing IAP SSH -> SSRF Metadata OAuth theft -> Secret Manager exfil -> systemd C2, paired with Checkov Terraform hardening (-72.7% failed checks).',
+    tags: ['Cloud Security', 'GCP', 'DFIR', 'CSPM'],
+  },
+  {
+    title: 'Operation Midnight Eclipse V3 & CTRL Toolkit: 8-Layer Obfuscation Emulation to Behavioral Detection',
+    url: '/porto-BT/cases/cf-maldev-midnight-eclipse',
+    published: '2026-10',
+    summary: 'Purple-team lab pairing an 8-layer obfuscated ransomware simulation with a consolidated Blue Team behavioral detection playbook.',
+    tags: ['Detection', 'Purple Team', 'Malware RE'],
+  },
+  {
     title: 'HTB Sherlock Chameleon: UNC5142 ClearShort EtherHiding Smart Contracts & ClickFix Fileless Chain',
     url: '/porto-BT/cases/cf-sherlock-chameleon',
     published: '2026-12',
