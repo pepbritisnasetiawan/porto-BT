@@ -6,7 +6,7 @@ author: Pepbri Tisna Setiawan (0x013H)
 date: 2026/12/06
 references:
     - https://attack.mitre.org/techniques/T1176/
-    - https://pepbritisnasetiawan.github.io/porto-BT/cases/cf-sherlock-broken-tab/
+    - https://0x013h-sec.netlify.app/cases/cf-sherlock-broken-tab/
 tags:
     - attack.persistence
     - attack.execution

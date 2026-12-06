@@ -1,5 +1,6 @@
 ---
 import { featuredCases, listedCases } from '../data/cases';
+import { withBase } from '../utils/url';
 import SearchPalette from './SearchPalette.astro';
 
 const base = import.meta.env.BASE_URL;
@@ -66,7 +67,7 @@ const base = import.meta.env.BASE_URL;
           {c.links.length > 0 ? (
             c.links.map((l) =>
               l.url ? (
-                <a href={l.url} rel={l.url.startsWith('http') ? 'noopener' : undefined} target={l.url.startsWith('http') ? '_blank' : undefined}>
+                <a href={withBase(l.url, base)} rel={l.url.startsWith('http') ? 'noopener' : undefined} target={l.url.startsWith('http') ? '_blank' : undefined}>
                   {l.kind === 'repo' ? '[repo]' : '[doc]'} {l.label}
                 </a>
               ) : null,

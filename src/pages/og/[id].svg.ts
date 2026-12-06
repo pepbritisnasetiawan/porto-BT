@@ -15,7 +15,7 @@ export async function GET({ params }) {
   <foreignObject x="48" y="160" width="700" height="180"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family: Source Serif 4, Georgia, serif; font-size: 16px; line-height:1.5; color:#c8f0c8;">${c.summary.slice(0, 220).replace(/&/g, '&amp;')}…</div></foreignObject>
   <rect x="48" y="380" width="700" height="1" fill="#1a3a1e"/>
   <text x="48" y="410" font-family="JetBrains Mono, monospace" font-size="12" fill="#7abf7a">${c.techniques.map(t=>t.attackId).slice(0,4).join(' · ')} — ${c.role}</text>
-  <text x="48" y="560" font-family="JetBrains Mono, monospace" font-size="11" fill="#4a6a4a">0x013H — pepbritisnasetiawan.github.io/porto-BT/cases/${c.id}/</text>
+  <text x="48" y="560" font-family="JetBrains Mono, monospace" font-size="11" fill="#4a6a4a">0x013H — 0x013h-sec.netlify.app/cases/${c.id}/</text>
   <circle cx="1100" cy="100" r="3" fill="#a8ff60" opacity="0.7"/><circle cx="1100" cy="110" r="3" fill="#a8ff60" opacity="0.35"/><circle cx="1100" cy="120" r="3" fill="#a8ff60" opacity="0.15"/>
 </svg>`;
   return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable' } });

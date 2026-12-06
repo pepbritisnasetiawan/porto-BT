@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { detectionRules, huntPlaybooks } from '../../data/detections';
 import { profile } from '../../data/profile';
+import { withBase } from '../../utils/url';
 
 const base = import.meta.env.BASE_URL;
 const sigmaCount = detectionRules.filter((r) => r.kind === 'sigma').length;
@@ -107,7 +108,7 @@ const experimentalCount = detectionRules.filter((r) => r.status === 'experimenta
             <footer class="rule-card__foot">
               <a
                 class="rule-link-primary"
-                href={r.fileUrl}
+                href={withBase(r.fileUrl, base)}
                 download={r.fileUrl.endsWith('.yml') || r.fileUrl.endsWith('.yar') ? '' : undefined}
               >
                 {r.fileUrl.endsWith('.yml') || r.fileUrl.endsWith('.yar') ? 'Download Rule File ↓' : 'Open Rule Pack →'}

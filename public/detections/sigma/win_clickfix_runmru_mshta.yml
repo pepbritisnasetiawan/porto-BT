@@ -6,7 +6,7 @@ author: Pepbri Tisna Setiawan (0x013H)
 date: 2026/12/06
 references:
     - https://attack.mitre.org/techniques/T1204/004/
-    - https://pepbritisnasetiawan.github.io/porto-BT/cases/cf-sherlock-chameleon/
+    - https://0x013h-sec.netlify.app/cases/cf-sherlock-chameleon/
 tags:
     - attack.execution
     - attack.defense_evasion

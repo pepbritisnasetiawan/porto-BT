@@ -5,7 +5,7 @@ description: Detects creation of persistent user-managed GCP Service Account key
 author: Pepbri Tisna Setiawan (0x013H)
 date: 2026/12/06
 references:
-    - https://pepbritisnasetiawan.github.io/porto-BT/cases/cf-gcp-cloud-sec-lab/
+    - https://0x013h-sec.netlify.app/cases/cf-gcp-cloud-sec-lab/
 tags:
     - attack.persistence
     - attack.credential_access

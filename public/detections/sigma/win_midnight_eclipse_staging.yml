@@ -5,7 +5,7 @@ description: Detects cmd.exe spawning hidden PowerShell download/execution chain
 author: Pepbri Tisna Setiawan (0x013H)
 date: 2026/12/06
 references:
-    - https://pepbritisnasetiawan.github.io/porto-BT/cases/cf-maldev-midnight-eclipse/
+    - https://0x013h-sec.netlify.app/cases/cf-maldev-midnight-eclipse/
 tags:
     - attack.execution
     - attack.persistence

@@ -102,8 +102,8 @@ Comprehensive 151 KB reverse engineering master report documenting all 9 solved 
 | 9 | **NeonOutRun** | Linux Hybrid RE | Tauri 2 + \`rusty_v8\` native prototype hooks bypassing JS decoy |`,
     outcomeMetric: '9/9 challenges solved · 151 KB master report · CoreCLR JIT, Go WASM & V8 native hooks',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on13/WRITEUP_MASTER/', label: 'Master Report (151 KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on13/solve_challenge9.py', label: 'solve_challenge9.py (NeonOutRun)' },
+      { kind: 'writeup', url: 'docs/flare-on13/WRITEUP_MASTER/', label: 'Master Report (151 KB)' },
+      { kind: 'repo', url: 'writeups/flare-on13/solve_challenge9.py', label: 'solve_challenge9.py (NeonOutRun)' },
     ],
   },
   {
@@ -166,8 +166,8 @@ Analyzed a LiME Linux memory dump (\`memdump.mem\`, kernel \`5.10.0-35-amd64\`) 
 - **Intercepted Traffic:** Recovered intercepted HTTP credential packets directly from kernel memory at offset \`0xc24fc8f6\`.`,
     outcomeMetric: 'Full LiME RAM reconstruction · Deleted Nginx/dnsmasq configs carved · Supply chain MITM proven',
     links: [
-      { kind: 'writeup', url: '/porto-BT/writeups/sat-invisible-tunnel/Sat-SiberTNI_Operation_Invisible_Tunnel.pdf', label: 'Full Forensic Report (PDF)' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-linux-mitm-yara', label: 'YARA + Sigma + Hunt' },
+      { kind: 'writeup', url: 'writeups/sat-invisible-tunnel/Sat-SiberTNI_Operation_Invisible_Tunnel.pdf', label: 'Full Forensic Report (PDF)' },
+      { kind: 'repo', url: 'detections/#rule-linux-mitm-yara', label: 'YARA + Sigma + Hunt' },
     ],
   },
   {
@@ -229,8 +229,8 @@ Consolidated technical walkthroughs for **18 challenges** solved by **Team Deduc
 Download the complete merged Markdown compendium or compiled PDF below.`,
     outcomeMetric: '18 challenges documented · 5 Forensics/Network + 4 RE/Crypto + 3 Web + 6 OSINT/Misc',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/cyberfrontier-2026/WRITEUP_COMPENDIUM/', label: 'Master Compendium' },
-      { kind: 'writeup', url: '/porto-BT/writeups/cyberfrontier-2026/Writeup_Deduction.pdf', label: 'Compiled Report (PDF)' },
+      { kind: 'writeup', url: 'docs/cyberfrontier-2026/WRITEUP_COMPENDIUM/', label: 'Master Compendium' },
+      { kind: 'writeup', url: 'writeups/cyberfrontier-2026/Writeup_Deduction.pdf', label: 'Compiled Report (PDF)' },
     ],
   },
   {
@@ -293,10 +293,10 @@ Integrated cloud detection, automated incident response, disk snapshot forensics
 - **CSPM Remediation Delta (Checkov v3.3.29):** Hardened Terraform reduced failed controls from **11 to 3 (-72.7%)** and increased passing CIS checks from **20 to 32 (+60%)**.`,
     outcomeMetric: 'ISO 27037 GCP snapshot forensics · Auto-IR PB-A validated · Checkov CSPM failures -72.7%',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/FORENSIC_INVESTIGATION_REPORT/', label: 'Forensic Investigation Report' },
-      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/delta_report/', label: 'CSPM Delta Report' },
-      { kind: 'writeup', url: '/porto-BT/docs/gcp-security-lab/PORTFOLIO_MASTER_GUIDE/', label: 'Architecture Master Guide' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-gcp-sa-key-sigma', label: 'GCP Sigma + Hunt' },
+      { kind: 'writeup', url: 'docs/gcp-security-lab/FORENSIC_INVESTIGATION_REPORT/', label: 'Forensic Investigation Report' },
+      { kind: 'writeup', url: 'docs/gcp-security-lab/delta_report/', label: 'CSPM Delta Report' },
+      { kind: 'writeup', url: 'docs/gcp-security-lab/PORTFOLIO_MASTER_GUIDE/', label: 'Architecture Master Guide' },
+      { kind: 'repo', url: 'detections/#rule-gcp-sa-key-sigma', label: 'GCP Sigma + Hunt' },
     ],
   },
   {
@@ -348,9 +348,9 @@ Integrated cloud detection, automated incident response, disk snapshot forensics
 Purple-team engineering study pairing an **8-layer hardened ransomware simulation** (\`LAB_WRITEUP.md\`) with a consolidated **Blue Team Detection Playbook** (\`DETECTION_PLAYBOOK.md\`) to demonstrate why static signatures fail against layered obfuscation and how behavioral telemetry closes the gap.`,
     outcomeMetric: '8-layer obfuscation stress test · Consolidated Blue Team detection playbook',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/LAB_WRITEUP/', label: 'Midnight Eclipse V3 Lab Writeup' },
-      { kind: 'writeup', url: '/porto-BT/docs/midnight-eclipse-v3/DETECTION_PLAYBOOK/', label: 'CTRL Detection Playbook' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-midnight-eclipse-yara', label: 'YARA + Sigma Rules' },
+      { kind: 'writeup', url: 'docs/midnight-eclipse-v3/LAB_WRITEUP/', label: 'Midnight Eclipse V3 Lab Writeup' },
+      { kind: 'writeup', url: 'docs/midnight-eclipse-v3/DETECTION_PLAYBOOK/', label: 'CTRL Detection Playbook' },
+      { kind: 'repo', url: 'detections/#rule-midnight-eclipse-yara', label: 'YARA + Sigma Rules' },
     ],
   },
   {
@@ -413,8 +413,8 @@ Purple-team engineering study pairing an **8-layer hardened ransomware simulatio
 3. **Fileless PowerShell Reconstruction:** Ordered \`Windows PowerShell\` (\`EID 400/403\`) and \`PowerShell/Operational\` (\`EID 4104\`) script blocks chronologically to trace substitution decoding, chunked XOR reassembly, and in-memory Fiber shellcode invocation.`,
     outcomeMetric: 'Spoiler-free methodology · 4 artifact layers correlated (Browser, Registry, Prefetch, EVTX)',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/sherlock-chameleon/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-clickfix-sigma', label: 'Spoiler-Free Sigma + Hunt' },
+      { kind: 'writeup', url: 'docs/sherlock-chameleon/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: 'detections/#rule-ttp-clickfix-sigma', label: 'Spoiler-Free Sigma + Hunt' },
     ],
   },
   {
@@ -491,8 +491,8 @@ Team **Deduction** (\`unam3d_\`) solved **14 of 22 challenges** totaling **3,402
 Download the complete 1,150-line technical walkthrough (with full code snippets and solver logic) in Markdown or PDF under **Artifacts & Reproducibility** below.`,
     outcomeMetric: '14/22 solves · 3,402 pts · Two 500-pt RE/Polyglot solves + PCAP Forensics',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION/', label: 'Master Compendium' },
-      { kind: 'writeup', url: '/porto-BT/writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.pdf', label: 'Competition Report (PDF)' },
+      { kind: 'writeup', url: 'docs/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION/', label: 'Master Compendium' },
+      { kind: 'writeup', url: 'writeups/tryhards-ctf-2026/WRITEUP_TRYHARDS_COMPETITION.pdf', label: 'Competition Report (PDF)' },
     ],
   },
   {
@@ -552,8 +552,8 @@ Download the complete 1,150-line technical walkthrough (with full code snippets 
 3. **Encrypted C2 Framing:** Identified the WebSocket envelope layout (UUID header, IV, AES-CBC ciphertext, HMAC-SHA256) from static JavaScript inspection to map C2 commands against PCAP frames.`,
     outcomeMetric: 'Spoiler-free methodology · Minidump unwinding + Extension + WebSocket C2 workflow',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/sherlock-broken-tab/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-native-host-sigma', label: 'Spoiler-Free Sigma Rule' },
+      { kind: 'writeup', url: 'docs/sherlock-broken-tab/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: 'detections/#rule-ttp-native-host-sigma', label: 'Spoiler-Free Sigma Rule' },
     ],
   },
   {
@@ -612,8 +612,8 @@ Download the complete 1,150-line technical walkthrough (with full code snippets 
 3. **AD Delegation & Replication Audit:** Correlated LDAP \`msDS-KeyCredentialLink\` writes with \`EID 4768\` PKINIT logons, \`S4U2Proxy\` service tickets, \`System EID 7045\`, and \`EID 4662\` DRSUAPI replication events.`,
     outcomeMetric: 'Spoiler-free methodology · Multi-host EVTX + PCAP AD attack-chain blueprint',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/sherlock-sasync/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-ad-shadow-dcsync-sigma', label: 'Spoiler-Free Sigma + Hunt' },
+      { kind: 'writeup', url: 'docs/sherlock-sasync/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: 'detections/#rule-ttp-ad-shadow-dcsync-sigma', label: 'Spoiler-Free Sigma + Hunt' },
     ],
   },
   {
@@ -680,10 +680,10 @@ End-to-end DFIR and malware reverse engineering of an invoice-themed phishing at
     outcomeMetric: '4 stages unpacked · 1 primary C2 + 64 decoys extracted · 13 Sigma + 6 YARA rules validated',
     links: [
       { kind: 'repo', url: 'https://github.com/pepbritisnasetiawan/case-xloader-invoice-campaign', label: 'GitHub Repo (Full Case)' },
-      { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/02_TECHNICAL_REPORT/', label: 'Technical Report (36KB)' },
-      { kind: 'writeup', url: '/porto-BT/docs/xloader-invoice-2026/04_DETECTION_PACK/', label: 'Detection Pack' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-xloader-sigma-pack', label: 'Sigma + YARA Catalog' },
-      { kind: 'repo', url: '/porto-BT/writeups/xloader-invoice-2026/extract_xloader_config.py', label: 'extract_xloader_config.py' },
+      { kind: 'writeup', url: 'docs/xloader-invoice-2026/02_TECHNICAL_REPORT/', label: 'Technical Report (36KB)' },
+      { kind: 'writeup', url: 'docs/xloader-invoice-2026/04_DETECTION_PACK/', label: 'Detection Pack' },
+      { kind: 'repo', url: 'detections/#rule-xloader-sigma-pack', label: 'Sigma + YARA Catalog' },
+      { kind: 'repo', url: 'writeups/xloader-invoice-2026/extract_xloader_config.py', label: 'extract_xloader_config.py' },
     ],
   },
   {
@@ -733,8 +733,8 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
 - **Classification:** **Benign / False Positive Phishing (Vendor Blast Anomaly)** — High Confidence, Severity **Low** (Operational Hygiene Risk), pending out-of-band confirmation with the certifying body.`,
     outcomeMetric: 'DKIM/SPF verified · False positive phishing cleared · Cyber hygiene advisory issued',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/lspp-email-triage/INCIDENT_TRIAGE_REPORT/', label: 'Full Triage Report (8KB)' },
-      { kind: 'repo', url: '/porto-BT/detections/#hunt-auth-email-shortener', label: 'KQL + SPL Email Hunt' },
+      { kind: 'writeup', url: 'docs/lspp-email-triage/INCIDENT_TRIAGE_REPORT/', label: 'Full Triage Report (8KB)' },
+      { kind: 'repo', url: 'detections/#hunt-auth-email-shortener', label: 'KQL + SPL Email Hunt' },
     ],
   },
   {
@@ -778,8 +778,8 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
 - **Crypto & Network Indicators:** Key-generation constants \`7\` and \`42h\`; killswitch resolution via \`getaddrinfo\` targeting \`k1v7-echosim[.]net\`; lateral share enumeration via \`NetShareEnum\`.`,
     outcomeMetric: '10/10 RE objectives solved · COM GUID, vtable opcodes & killswitch extracted',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/op-phantom-com/WRITEUP/', label: 'Full Analysis Notes' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-phantom-com-yara', label: 'YARA + Sigma Rules' },
+      { kind: 'writeup', url: 'docs/op-phantom-com/WRITEUP/', label: 'Full Analysis Notes' },
+      { kind: 'repo', url: 'detections/#rule-phantom-com-yara', label: 'YARA + Sigma Rules' },
     ],
   },
   {
@@ -833,8 +833,8 @@ An external email (original Indonesian subject: *"Surveilan Oktober-Desember 202
 3. **DLL Sideloading & Exfiltration:** Examined \`$MFT\`, \`$UsnJrnl\`, and \`PowerShell EID 4104\` to trace signed-binary DLL sideloading from user-writable \`AppData\` paths, archive staging, and DPAPI \`CREDHIST\` access.`,
     outcomeMetric: 'Spoiler-free methodology · KAPE, RMM, Defender & DLL sideloading workflow',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/sherlock-mistic/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
-      { kind: 'repo', url: '/porto-BT/detections/#rule-ttp-defender-exclusion-sigma', label: 'Spoiler-Free Sigma Rule' },
+      { kind: 'writeup', url: 'docs/sherlock-mistic/WRITEUP_MASTER/', label: 'Methodology Brief (Spoiler-Free)' },
+      { kind: 'repo', url: 'detections/#rule-ttp-defender-exclusion-sigma', label: 'Spoiler-Free Sigma Rule' },
     ],
   },
   {
@@ -931,7 +931,7 @@ RDP MFA + 30-day Sysmon retention, Chisel AppLocker blocks, AD tiering, centrali
         writeup: `Hunt Methodology - Hypothesis: low-and-slow C2 jitter. Pipeline: Zeek proxy logs (90d) -> Jupyter jitter analysis (interval variance <0.15) -> isolated host \`10[.]2[.]3[.]4\` beaconing 30s±5 to \`185[.]x[.]x[.]x\`. KQL threshold: \`jitter < 0.2\`. Result: 1 pre-exfiltration find promoted to Sigma T1071.001.`,
     outcomeMetric: '1 compromise surfaced pre-exfiltration · promoted to permanent Sigma rule',
     links: [
-      { kind: 'repo', url: '/porto-BT/detections/#hunt-beacon-jitter-hollowing', label: 'KQL + SPL Beacon Hunt' },
+      { kind: 'repo', url: 'detections/#hunt-beacon-jitter-hollowing', label: 'KQL + SPL Beacon Hunt' },
     ],
   },
   {
@@ -1578,20 +1578,20 @@ Full static-first technical analysis and standalone Python solvers for all **9 c
 
 | # | Challenge | Domain | Individual Report |
 |---|---|---|---|
-| 01 | **DrillBabyDrill** | Python / PyGame RE | [Open Challenge 01 Report](/porto-BT/cases/cf-flareon12-01-drillbaby/) |
-| 02 | **Project Chimera** | Bytecode / ARC4 RE | [Open Challenge 02 Report](/porto-BT/cases/cf-flareon12-02-chimera/) |
-| 03 | **Pretty Devilish File** | PDF 2.0 Stego / DFIR | [Open Challenge 03 Report](/porto-BT/cases/cf-flareon12-03-devilish/) |
-| 04 | **UnholyDragon** | Self-Mutating PE32 RE | [Open Challenge 04 Report](/porto-BT/cases/cf-flareon12-04-unholydragon/) |
-| 05 | **NTFSM** | NTFS ADS & FSM Graph | [Open Challenge 05 Report](/porto-BT/cases/cf-flareon12-05-ntfsm/) |
-| 06 | **Chain of Demands** | Web3 LCG / RSA Crypto | [Open Challenge 06 Report](/porto-BT/cases/cf-flareon12-06-chaindemands/) |
-| 07 | **The Boss Needs Help** | Network C2 Forensics | [Open Challenge 07 Report](/porto-BT/cases/cf-flareon12-07-bossneedshelp/) |
-| 08 | **FlareAuthenticator** | Qt6 OLLVM / MBA | [Open Challenge 08 Report](/porto-BT/cases/cf-flareon12-08-flareauthenticator/) |
-| 09 | **10000 Spoons** | 10k DLL GF(2^32) RE | [Open Challenge 09 Report](/porto-BT/cases/cf-flareon12-09-10000/) |`,
+| 01 | **DrillBabyDrill** | Python / PyGame RE | [Open Challenge 01 Report](cases/cf-flareon12-01-drillbaby/) |
+| 02 | **Project Chimera** | Bytecode / ARC4 RE | [Open Challenge 02 Report](cases/cf-flareon12-02-chimera/) |
+| 03 | **Pretty Devilish File** | PDF 2.0 Stego / DFIR | [Open Challenge 03 Report](cases/cf-flareon12-03-devilish/) |
+| 04 | **UnholyDragon** | Self-Mutating PE32 RE | [Open Challenge 04 Report](cases/cf-flareon12-04-unholydragon/) |
+| 05 | **NTFSM** | NTFS ADS & FSM Graph | [Open Challenge 05 Report](cases/cf-flareon12-05-ntfsm/) |
+| 06 | **Chain of Demands** | Web3 LCG / RSA Crypto | [Open Challenge 06 Report](cases/cf-flareon12-06-chaindemands/) |
+| 07 | **The Boss Needs Help** | Network C2 Forensics | [Open Challenge 07 Report](cases/cf-flareon12-07-bossneedshelp/) |
+| 08 | **FlareAuthenticator** | Qt6 OLLVM / MBA | [Open Challenge 08 Report](cases/cf-flareon12-08-flareauthenticator/) |
+| 09 | **10000 Spoons** | 10k DLL GF(2^32) RE | [Open Challenge 09 Report](cases/cf-flareon12-09-10000/) |`,
     outcomeMetric: '9/9 challenges solved · 9 individual playbooks + Python solvers',
     links: [
-      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-01-drillbaby/', label: 'Chall 01' },
-      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-06-chaindemands/', label: 'Chall 06' },
-      { kind: 'writeup', url: '/porto-BT/cases/cf-flareon12-09-10000/', label: 'Chall 09' },
+      { kind: 'writeup', url: 'cases/cf-flareon12-01-drillbaby/', label: 'Chall 01' },
+      { kind: 'writeup', url: 'cases/cf-flareon12-06-chaindemands/', label: 'Chall 06' },
+      { kind: 'writeup', url: 'cases/cf-flareon12-09-10000/', label: 'Chall 09' },
     ],
   },
 
@@ -1638,8 +1638,8 @@ Deterministic static analysis of the first FLARE-On 12 challenge (PyInstaller-pa
 - Mask: \`********************@flare-on.com\` (31 characters)`,
     outcomeMetric: 'Flag verified: drilling_for_teddies@flare-on.com · Static solver open-sourced',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/01-DrillBabyDrill/WRITEUP/', label: 'Full Playbook (16KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/01-DrillBabyDrill/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/01-DrillBabyDrill/WRITEUP/', label: 'Full Playbook (16KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/01-DrillBabyDrill/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1685,8 +1685,8 @@ Static investigation of the multi-layer compressed and marshaled Python stager i
 - Mask: \`****************************@flare-on.com\` (41 characters)`,
     outcomeMetric: 'Flag verified: Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com · ARC4 key recovered',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/02-project_chimera/WRITEUP/', label: 'Full Playbook (19KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/02-project_chimera/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/02-project_chimera/WRITEUP/', label: 'Full Playbook (19KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/02-project_chimera/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1733,8 +1733,8 @@ Forensic dissection of a 1,485-byte PDF 2.0 (ISO 32000-2) document. Standard PDF
 - Mask: \`**********************@flare-on.com\` (35 characters)`,
     outcomeMetric: 'Flag verified: Puzzl1ng-D3vilish-F0rmat@flare-on.com · 37-pixel stream carved',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/03-pretty_devilish_file/WRITEUP/', label: 'Full Playbook (18KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/03-pretty_devilish_file/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/03-pretty_devilish_file/WRITEUP/', label: 'Full Playbook (18KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/03-pretty_devilish_file/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1782,8 +1782,8 @@ Reverse engineering of a Win32 x86 PE32 binary compiled with twinBASIC. The file
 - Mask: \`************************\` (24 characters)`,
     outcomeMetric: 'DOS MZ/PE32 restored · 150 mutations reversed · clean binary rebuilt',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/04-UnholyDragon/WRITEUP/', label: 'Full Playbook (18KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/04-UnholyDragon/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/04-UnholyDragon/WRITEUP/', label: 'Full Playbook (18KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/04-UnholyDragon/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1830,8 +1830,8 @@ Analysis of Windows binary \`ntfsm.exe\`, which implements a Finite State Machin
 - Mask: \`******************************************\` (42 characters)`,
     outcomeMetric: 'Flag verified: f1n1t3_st4t3_m4ch1n3s_4r3_fun@flare-on.com · Graph traversed',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/05-ntfsm/WRITEUP/', label: 'Full Playbook (10KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/05-ntfsm/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/05-ntfsm/WRITEUP/', label: 'Full Playbook (10KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/05-ntfsm/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1877,8 +1877,8 @@ Cryptanalysis of the \`chat_client\` application combining Ethereum Sepolia smar
 - Mask: \`************************\` (24 characters)`,
     outcomeMetric: 'Flag verified: W3b3_i5_Gr8@flare-on.com · 8-prime 2048-bit RSA factored',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/06-Chain_of_Demands/WRITEUP/', label: 'Full Playbook (9KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/06-Chain_of_Demands/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/06-Chain_of_Demands/WRITEUP/', label: 'Full Playbook (9KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/06-Chain_of_Demands/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1925,8 +1925,8 @@ Network forensics on \`packets.pcapng\` capturing a custom HTTP Command-and-Cont
 - Mask: Bruce Springsteen lyric parody ("Can't start a fire without a spark")`,
     outcomeMetric: 'Flag verified: c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com · PCAP stream decrypted',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/07-The_Boss_Needs_Help/WRITEUP/', label: 'Full Playbook (9KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/07-The_Boss_Needs_Help/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/07-The_Boss_Needs_Help/WRITEUP/', label: 'Full Playbook (9KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/07-The_Boss_Needs_Help/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -1972,8 +1972,8 @@ Reverse engineering of a Qt6 Windows desktop authenticator (\`FlareAuthenticator
 - Mask: \`*****************************************\` (41 characters)`,
     outcomeMetric: 'Flag verified: s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com · Passcode: 4498291314891210521449296',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/08-FlareAuthenticator/WRITEUP/', label: 'Full Playbook (7KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/08-FlareAuthenticator/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/08-FlareAuthenticator/WRITEUP/', label: 'Full Playbook (7KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/08-FlareAuthenticator/solve.py', label: 'solve.py' },
     ],
   },
   {
@@ -2020,8 +2020,8 @@ Large-scale reverse engineering of a 1.07 GB PE binary (\`10000.exe\`) embedding
 - Mask: Alanis Morissette lyric parody ("It's like 10,000 spoons when all you need is a knife")`,
     outcomeMetric: 'Flag verified: Its_l1ke_10000_spooO0o0O0oOo0o0O0O0OoOoOOO00o0o0Ooons@flare-on.com · 10,000 DLL aPLib solved',
     links: [
-      { kind: 'writeup', url: '/porto-BT/docs/flare-on12/09-10000/WRITEUP/', label: 'Full Playbook (7KB)' },
-      { kind: 'repo', url: '/porto-BT/writeups/flare-on12/09-10000/solve.py', label: 'solve.py' },
+      { kind: 'writeup', url: 'docs/flare-on12/09-10000/WRITEUP/', label: 'Full Playbook (7KB)' },
+      { kind: 'repo', url: 'writeups/flare-on12/09-10000/solve.py', label: 'solve.py' },
     ],
   },
 ];

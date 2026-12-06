@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import { cases } from '../../data/cases';
 import { profile } from '../../data/profile';
 import { extractTitle, extractToc, renderWriteup } from '../../utils/markdown';
+import { withBase } from '../../utils/url';
 
 export function getStaticPaths() {
   const rootDir = path.resolve(process.cwd(), 'public/writeups');
@@ -45,13 +46,13 @@ const parentCase = cases.find((c) =>
   c.links.some(
     (l) =>
       l.url &&
-      (l.url.includes(`/docs/${slug}/`) || l.url.endsWith(`/writeups/${relPath}`)),
+      (l.url.includes(`docs/${slug}/`) || l.url.endsWith(`writeups/${relPath}`)),
   ),
 );
 
 const docTitle = extractTitle(rawMd) || slug.split('/').pop()?.replace(/[_-]+/g, ' ') || 'Technical Report';
 const toc = extractToc(rawMd);
-const bodyHtml = renderWriteup(rawMd);
+const bodyHtml = renderWriteup(rawMd, base);
 const sizeKb = Math.max(1, Math.round(fileSizeBytes / 1024));
 const words = rawMd.trim().split(/\s+/).length;
 const readMins = Math.max(1, Math.round(words / 220));

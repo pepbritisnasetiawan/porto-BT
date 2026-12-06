@@ -45,7 +45,7 @@ export const detectionRules: DetectionRule[] = [
     summary:
       'Empirically validated 13-rule Sigma pack covering RAR5/VBE staging, PowerShell AES loader polling, aspnet_compiler.exe process hollowing, Security EID 4663 browser DPAPI access, and decoy C2 sweeps.',
     falsePositives: 'Verified via Chainsaw replay on 2-pass air-gapped FLARE-VM EVTX; tune Action! path exclusions only if legitimate Mirillis Action! screen recorder is deployed.',
-    fileUrl: '/porto-BT/docs/xloader-invoice-2026/04_DETECTION_PACK/',
+    fileUrl: 'docs/xloader-invoice-2026/04_DETECTION_PACK/',
     snippet: `title: Suspicious aspnet_compiler Execution Outside MSBuild/IIS Parent
 status: validated
 logsource:
@@ -75,7 +75,7 @@ level: critical`,
     summary:
       '6 YARA rules covering VBE stager, PS Secure Loader v2, DEVVV.dll .NET hollower, MZER shellcode wrapper, and cross-arch (x86/x64) unpacked XLoader xrc4 memory signatures.',
     falsePositives: 'Tested against 8,663 clean Windows goodware binaries (3.00 GiB) with 0 false positives.',
-    fileUrl: '/porto-BT/writeups/xloader-invoice-2026/detection_rules.yar',
+    fileUrl: 'writeups/xloader-invoice-2026/detection_rules.yar',
     snippet: `rule MZER_Shellcode_PE_Wrapper {
     meta:
         mitre_attack = "T1055.012, T1027"
@@ -98,7 +98,7 @@ level: critical`,
     summary:
       'Detects unmanaged Windows PE loaders initializing ole32.dll COM objects with indirect vtable dispatch opcodes (FF 50 58/60/68) paired with NetShareEnum or DNS discovery APIs.',
     falsePositives: 'Rare enterprise .NET/C++ mixed-mode admin tools using identical vtable slot offsets; pair with signer verification.',
-    fileUrl: '/porto-BT/detections/yara/op_phantom_com.yar',
+    fileUrl: 'detections/yara/op_phantom_com.yar',
     snippet: `rule Hybrid_DotNet_COM_Interop_Loader {
     strings:
         $ole = "ole32.dll" ascii nocase
@@ -125,7 +125,7 @@ level: critical`,
     summary:
       'Monitors registry writes under Software\\Classes\\CLSID pointing InprocServer32 or LocalServer32 handlers to binaries inside user-writable paths.',
     falsePositives: 'Per-user developer tools or IDE extensions under AppData\\Local\\Programs; filter by signed publisher.',
-    fileUrl: '/porto-BT/detections/sigma/win_com_interop_clsid_hijack.yml',
+    fileUrl: 'detections/sigma/win_com_interop_clsid_hijack.yml',
     snippet: `title: Anomalous User-Writable COM CLSID InprocServer32 Registration
 logsource:
     category: registry_set
@@ -151,7 +151,7 @@ detection:
     summary:
       'Behavioral YARA signature targeting hidden PowerShell execution flags paired with named-pipe IPC prefixes, Run-key strings, or schtasks persistence markers.',
     falsePositives: 'Custom IT automation wrappers combining bypass flags with task creation; exclude signed internal deployment scripts.',
-    fileUrl: '/porto-BT/detections/yara/midnight_eclipse_behavioral.yar',
+    fileUrl: 'detections/yara/midnight_eclipse_behavioral.yar',
     snippet: `rule Behavioral_Layered_Dropper_CTRL_Staging {
     strings:
         $ps_bypass = "-ExecutionPolicy Bypass" ascii wide nocase
@@ -176,7 +176,7 @@ detection:
     summary:
       'Flags cmd.exe spawning hidden PowerShell downloaders or schtasks.exe persistence pointing at user-writable AppData/Temp paths.',
     falsePositives: 'Software deployment tools or RMM agents creating scheduled tasks; baseline known management parent processes.',
-    fileUrl: '/porto-BT/detections/sigma/win_midnight_eclipse_staging.yml',
+    fileUrl: 'detections/sigma/win_midnight_eclipse_staging.yml',
     snippet: `title: Hidden PowerShell Staging With Scheduled Task or Run Key Persistence
 logsource:
     category: process_creation
@@ -201,7 +201,7 @@ detection:
     summary:
       'Alerts on CreateServiceAccountKey API calls outside Google-managed service accounts, catching metadata SSRF credential persistence.',
     falsePositives: 'Authorized Terraform/IaC service principals if iam.disableServiceAccountKeyCreation org policy is not yet enforced.',
-    fileUrl: '/porto-BT/detections/sigma/gcp_metadata_ssrf_sa_key_abuse.yml',
+    fileUrl: 'detections/sigma/gcp_metadata_ssrf_sa_key_abuse.yml',
     snippet: `title: GCP Service Account Key Creation After Secret Access or Metadata Query
 logsource:
     product: gcp
@@ -226,7 +226,7 @@ detection:
     summary:
       'Volatile memory carving YARA rule designed to recover deleted rogue dnsmasq address=/ directives and ephemeral Nginx proxy_pass configurations from Linux RAM dumps.',
     falsePositives: 'Authorized split-horizon dnsmasq forwarders or reverse-proxy containers running on dedicated gateway hosts.',
-    fileUrl: '/porto-BT/detections/yara/linux_mitm_memory_carve.yar',
+    fileUrl: 'detections/yara/linux_mitm_memory_carve.yar',
     snippet: `rule Linux_Volatile_Memory_Rogue_Dnsmasq_Nginx_MITM {
     strings:
         $dns_redir = /address=\\/[a-zA-Z0-9._-]{4,80}\\/\\d{1,3}(\\.\\d{1,3}){3}/ ascii
@@ -249,7 +249,7 @@ detection:
     summary:
       'Detects docker run --network host, sysctl net.ipv4.ip_forward=1 changes, and ad-hoc dnsmasq address overrides on Linux servers.',
     falsePositives: 'Kubernetes CNI pods, Docker ingress nodes, or NetworkManager local dnsmasq daemons.',
-    fileUrl: '/porto-BT/detections/sigma/linux_mitm_systemd_container_abuse.yml',
+    fileUrl: 'detections/sigma/linux_mitm_systemd_container_abuse.yml',
     snippet: `title: Linux Host-Networked Container or Rogue DNS/Systemd MITM Persistence
 logsource:
     product: linux
@@ -274,7 +274,7 @@ detection:
     summary:
       'Spoiler-free generic behavioral Sigma rule detecting explorer.exe spawning mshta, powershell, or cmd with remote URL fetchers or Invoke-Expression.',
     falsePositives: 'Administrators running manual remote installer one-liners from Win+R on non-hardened endpoints.',
-    fileUrl: '/porto-BT/detections/sigma/win_clickfix_runmru_mshta.yml',
+    fileUrl: 'detections/sigma/win_clickfix_runmru_mshta.yml',
     snippet: `title: ClickFix User-Assisted Proxy Execution via Explorer RunMRU
 logsource:
     category: process_creation
@@ -301,7 +301,7 @@ detection:
     summary:
       'Spoiler-free behavioral Sigma rule alerting when Chrome or Edge NativeMessagingHosts registry keys reference user-writable profile paths.',
     falsePositives: 'Per-user password manager or developer extension helpers installed outside Program Files.',
-    fileUrl: '/porto-BT/detections/sigma/win_browser_native_messaging_host.yml',
+    fileUrl: 'detections/sigma/win_browser_native_messaging_host.yml',
     snippet: `title: Unauthorized Chromium Native Messaging Host Registry Registration
 logsource:
     category: registry_set
@@ -327,7 +327,7 @@ detection:
     summary:
       'Spoiler-free generic Active Directory rule combining msDS-KeyCredentialLink writes (EID 5136), PKINIT TGT requests (4768 PreAuthType 16), and non-DC replication (EID 4662).',
     falsePositives: 'Windows Hello for Business enrollment workflows and authorized AD sync/backup accounts; exclude expected machine accounts.',
-    fileUrl: '/porto-BT/detections/sigma/win_ad_shadow_creds_dcsync.yml',
+    fileUrl: 'detections/sigma/win_ad_shadow_creds_dcsync.yml',
     snippet: `title: Active Directory Shadow Credentials (msDS-KeyCredentialLink) or DCSync Activity
 logsource:
     product: windows
@@ -355,7 +355,7 @@ detection:
     summary:
       'Spoiler-free generic rule catching Windows Defender path exclusions targeting Users, Downloads, AppData, or Temp prior to RMM/DLL sideloading.',
     falsePositives: 'IT-approved developer build directory exclusions deployed via endpoint management.',
-    fileUrl: '/porto-BT/detections/sigma/win_rmm_defender_exclusion_sideload.yml',
+    fileUrl: 'detections/sigma/win_rmm_defender_exclusion_sideload.yml',
     snippet: `title: Windows Defender Path Exclusion Followed by User-Path Service Sideloading
 logsource:
     product: windows

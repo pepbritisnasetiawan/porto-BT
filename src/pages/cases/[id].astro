@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { cases, listedCases } from '../../data/cases';
 import { profile } from '../../data/profile';
 import { renderWriteup } from '../../utils/markdown';
+import { withBase } from '../../utils/url';
 
 export function getStaticPaths() {
   return cases.map((c) => ({ params: { id: c.id } }));
@@ -36,7 +37,7 @@ const trackLabels: Record<string, string> = {
 
 const domainLabel = c.domains.map((d) => domainLabels[d] ?? d.toUpperCase()).join(' · ');
 const trackLabel = trackLabels[c.track] ?? c.track;
-const writeupHtml = c.writeup ? renderWriteup(c.writeup) : '';
+const writeupHtml = c.writeup ? renderWriteup(c.writeup, base) : '';
 const flowNodes = c.techniques.slice(0, 4);
 ---
 
@@ -198,7 +199,7 @@ const flowNodes = c.techniques.slice(0, 4);
           {c.links.map((l) => (
             <li>
               {l.url ? (
-                <a href={l.url} rel={l.url.startsWith('http') ? 'noopener' : undefined} target={l.url.startsWith('http') ? '_blank' : undefined}>
+                <a href={withBase(l.url, base)} rel={l.url.startsWith('http') ? 'noopener' : undefined} target={l.url.startsWith('http') ? '_blank' : undefined}>
                   [ {l.kind} ] {l.label} ↗
                 </a>
               ) : (

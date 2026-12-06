@@ -3,6 +3,8 @@
  * Designed for long DFIR/RE technical reports, tables, code blocks, and lists.
  */
 
+import { withBase } from './url';
+
 export interface TocItem {
   level: number;
   text: string;
@@ -37,7 +39,7 @@ function createSlugger() {
   };
 }
 
-function renderInline(raw: string): string {
+function renderInline(raw: string, base = '/'): string {
   const codes: string[] = [];
   let text = escapeHtml(raw);
 
@@ -51,9 +53,10 @@ function renderInline(raw: string): string {
   // Links [label](url)
   text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
     const isExternal = /^https?:\/\//i.test(url);
+    const resolved = isExternal ? url : withBase(url, base);
     return isExternal
-      ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${label}</a>`
-      : `<a href="${escapeAttr(url)}">${label}</a>`;
+      ? `<a href="${escapeAttr(resolved)}" target="_blank" rel="noopener">${label}</a>`
+      : `<a href="${escapeAttr(resolved)}">${label}</a>`;
   });
 
   // Bold & italic
@@ -120,7 +123,7 @@ export function extractToc(md: string): TocItem[] {
   return toc;
 }
 
-export function renderWriteup(md: string): string {
+export function renderWriteup(md: string, base = '/'): string {
   const lines = md.replace(/\r\n?/g, '\n').split('\n');
   const slugger = createSlugger();
   const out: string[] = [];
@@ -167,7 +170,7 @@ export function renderWriteup(md: string): string {
       const rawText = hMatch[2].replace(/\s+#+\s*$/, '').trim();
       const id = slugger(rawText);
       const tag = level === 1 ? 'h2' : `h${level}`;
-      out.push(`<${tag} id="${id}">${renderInline(rawText)}</${tag}>`);
+      out.push(`<${tag} id="${id}">${renderInline(rawText, base)}</${tag}>`);
       i++;
       continue;
     }
@@ -181,9 +184,9 @@ export function renderWriteup(md: string): string {
         rows.push(splitTableRow(lines[i]));
         i++;
       }
-      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(h)}</th>`).join('')}</tr></thead>`;
+      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(h, base)}</th>`).join('')}</tr></thead>`;
       const tbody = `<tbody>${rows
-        .map((r) => `<tr>${r.map((c) => `<td>${renderInline(c)}</td>`).join('')}</tr>`)
+        .map((r) => `<tr>${r.map((c) => `<td>${renderInline(c, base)}</td>`).join('')}</tr>`)
         .join('')}</tbody>`;
       out.push(`<div class="table-wrap"><table class="report-table">${thead}${tbody}</table></div>`);
       continue;
@@ -196,7 +199,7 @@ export function renderWriteup(md: string): string {
         quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
         i++;
       }
-      out.push(`<blockquote><p>${quoteLines.map(renderInline).join('<br/>')}</p></blockquote>`);
+      out.push(`<blockquote><p>${quoteLines.map((l) => renderInline(l, base)).join('<br/>')}</p></blockquote>`);
       continue;
     }
 
@@ -207,7 +210,7 @@ export function renderWriteup(md: string): string {
         items.push(lines[i].replace(/^\s*[-*+]\s+/, '').trim());
         i++;
       }
-      out.push(`<ul>${items.map((item) => `<li>${renderInline(item)}</li>`).join('')}</ul>`);
+      out.push(`<ul>${items.map((item) => `<li>${renderInline(item, base)}</li>`).join('')}</ul>`);
       continue;
     }
 
@@ -218,7 +221,7 @@ export function renderWriteup(md: string): string {
         items.push(lines[i].replace(/^\s*\d+\.\s+/, '').trim());
         i++;
       }
-      out.push(`<ol>${items.map((item) => `<li>${renderInline(item)}</li>`).join('')}</ol>`);
+      out.push(`<ol>${items.map((item) => `<li>${renderInline(item, base)}</li>`).join('')}</ol>`);
       continue;
     }
 
@@ -244,7 +247,7 @@ export function renderWriteup(md: string): string {
       i++;
     }
     if (paraLines.length > 0) {
-      out.push(`<p>${paraLines.map(renderInline).join('<br/>')}</p>`);
+      out.push(`<p>${paraLines.map((l) => renderInline(l, base)).join('<br/>')}</p>`);
     }
   }
 

@@ -7,7 +7,7 @@ date: 2026/12/06
 references:
     - https://attack.mitre.org/techniques/T1562/001/
     - https://attack.mitre.org/techniques/T1574/002/
-    - https://pepbritisnasetiawan.github.io/porto-BT/cases/cf-sherlock-mistic/
+    - https://0x013h-sec.netlify.app/cases/cf-sherlock-mistic/
 tags:
     - attack.defense_evasion
     - attack.persistence
