@@ -166,6 +166,7 @@ Analyzed a LiME Linux memory dump (\`memdump.mem\`, kernel \`5.10.0-35-amd64\`) 
 - **Intercepted Traffic:** Recovered intercepted HTTP credential packets directly from kernel memory at offset \`0xc24fc8f6\`.`,
     outcomeMetric: 'Full LiME RAM reconstruction · Deleted Nginx/dnsmasq configs carved · Supply chain MITM proven',
     links: [
+      { kind: 'writeup', url: 'docs/sat-invisible-tunnel/WRITEUP_MASTER/', label: 'Master Report' },
       { kind: 'writeup', url: 'writeups/sat-invisible-tunnel/Sat-SiberTNI_Operation_Invisible_Tunnel.pdf', label: 'Full Forensic Report (PDF)' },
       { kind: 'repo', url: 'detections/#rule-linux-mitm-yara', label: 'YARA + Sigma + Hunt' },
     ],

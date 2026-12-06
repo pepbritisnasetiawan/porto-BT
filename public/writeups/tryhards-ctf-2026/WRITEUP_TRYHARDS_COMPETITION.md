@@ -2,7 +2,7 @@
 
 **Platform:** https://competition.tryhards.community  
 **Team:** Deduction (Team ID: `699`)  
-**Operator:** unam3d_ (User ID: `1785`)  
+**Operator:** Pepbri Tisna Setiawan (`0x013H` / `unam3d_`, User ID: `1785`)  
 **Date:** November 2026  
 **Final Official Score:** **3,402 Points** (14 / 22 Challenges Solved)  
 
