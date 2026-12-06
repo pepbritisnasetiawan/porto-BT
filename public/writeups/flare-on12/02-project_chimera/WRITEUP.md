@@ -5,81 +5,81 @@
 
 ### Executive Summary
 
-Laporan ini mendokumentasikan analisis investigatif mendalam terhadap berkas tantangan kedua Flare-On 12: **2 - project_chimera**. Artefak yang dianalisis berupa skrip Python tunggal [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py) yang memuat stager multi-lapis (*multi-stage bytecode injection*) terkompresi dan termarshal.
+This report documents an in-depth investigative analysis of the second Flare-On 12 challenge: **2 - project_chimera**. The analyzed artifact is a single Python script, [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py), containing a compressed and marshalled multi-stage stager (*multi-stage bytecode injection*).
 
-Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar setiap lapisan eksekusi tanpa mengeksekusi biner secara membabi-buta (*anti-dynamic execution blind-spots*). Analisis statis berhasil merekonstruksi *Genetic Sequencer* (lapisan 1), *Catalyst Serum* (lapisan 2), dan *Catalyst Core Function* (lapisan 3). Melalui inspeksi struktur internal objek kode Python (*code object constants, names, varnames, and bytecode streams*), terungkap bahwa sistem menerapkan mekanisme verifikasi identitas Lead Researcher berbasis pemindaian username (`os.getlogin()`) yang ditransformasikan via ekspresi generator biner dan diverifikasi terhadap *cryptographic signature*. Pembalikan formula transformasi linear tersebut berhasil mengungkap kredensial Lead Researcher `G0ld3n_Tr4nsmut4t10n`, yang selanjutnya digunakan sebagai kunci dekripsi ARC4 untuk memulihkan flag final: `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com`.
-
----
-
-### Target Audiens, Scope, dan Batasan Investigasi (Scope Constraints)
-
-* **Target Audiens:** Reverse Engineers, DFIR Incident Responders, Malware Analysts, dan Security Researchers.
-* **Scope Investigasi:**
-  * Berkas arsip: `2 - project_chimera.7z`
-  * Direktori kerja: `02-project_chimera/`
-  * Berkas utama: `project_chimera.py`
-* **Batasan (Constraints):**
-  * Tidak menggunakan teknik tebak-tebakan string atau *magic grep*.
-  * Setiap tahapan unpacking bytecode Python harus diuraikan dan divalidasi hingga level konstanta instruksi mesin virtual Python.
-  * Solusi harus 100% mandiri, deterministik, dan dapat direproduksi menggunakan skrip Python independen tanpa dependensi runtime pihak ketiga.
+Applying *Zero-Knowledge* investigation principles, the analysis team unpacked every execution layer without blindly executing the binary (*anti-dynamic execution blind-spots*). Static analysis successfully reconstructed the *Genetic Sequencer* (Layer 1), *Catalyst Serum* (Layer 2), and *Catalyst Core Function* (Layer 3). Inspecting the internal structure of Python code objects (*code object constants, names, varnames, and bytecode streams*) revealed that the system enforces a Lead Researcher identity check by reading the username (`os.getlogin()`), transforming it via a binary generator expression, and comparing it against a *cryptographic signature*. Inverting that linear transformation formula recovered the Lead Researcher credential `G0ld3n_Tr4nsmut4t10n`, which serves as the ARC4 decryption key to recover the final flag: `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com`.
 
 ---
 
-### Glosarium Istilah & Akronim DFIR (Zero-Knowledge Onboarding)
+### Target Audience and Scope Constraints
 
-* **Multi-Stage Stager:** Pola arsitektur kode di mana payload dieksekusi secara bertahap melalui unpacking payload terenkripsi/terkompresi dalam beberapa lapisan memori.
-* **Python Marshal Serialization:** Format serialisasi internal CPython untuk mengonversi objek kode (`CodeType`) menjadi stream byte biner tanpa dependensi skema kelas tingkat tinggi.
-* **Zlib Compression:** Format kompresi data lossless berbasis algoritma DEFLATE yang biasa digunakan untuk memadatkan payload biner.
-* **Base85 Encoding:** Skema encoding biner-ke-teks dengan rasio efisiensi lebih tinggi daripada Base64 (4 byte data dikodekan menjadi 5 karakter ASCII).
-* **RC4 / ARC4 (Alleged Rivest Cipher 4):** Stream cipher simetris berbasis permutasi larik byte (S-Box 256 byte) dan generator pseudo-acak byte (*PRGA*).
-* **Generator Expression:** Konstruksi sintaksis Python untuk menghasilkan iterator terkompilasi ke dalam objek kode privat (`<genexpr>`).
+* **Target Audience:** Reverse Engineers, DFIR Incident Responders, Malware Analysts, and Security Researchers.
+* **Investigation Scope:**
+  * Archive file: `2 - project_chimera.7z`
+  * Working directory: `02-project_chimera/`
+  * Primary file: `project_chimera.py`
+* **Constraints:**
+  * No string guessing or *magic grep*.
+  * Every Python bytecode unpacking stage must be disassembled and validated down to the level of Python virtual machine instruction constants.
+  * The solution must be 100% self-contained, deterministic, and reproducible using an independent Python script with no third-party runtime dependencies.
+
+---
+
+### Glossary of DFIR Terms & Acronyms (Zero-Knowledge Onboarding)
+
+* **Multi-Stage Stager:** A code architecture pattern in which a payload is executed sequentially by unpacking encrypted/compressed payloads across multiple memory layers.
+* **Python Marshal Serialization:** CPython's internal serialization format for converting code objects (`CodeType`) into binary byte streams without high-level class schema dependencies.
+* **Zlib Compression:** A lossless data compression format based on the DEFLATE algorithm, commonly used to compact binary payloads.
+* **Base85 Encoding:** A binary-to-text encoding scheme with higher efficiency than Base64 (4 bytes of data encoded into 5 ASCII characters).
+* **RC4 / ARC4 (Alleged Rivest Cipher 4):** A symmetric stream cipher based on a 256-byte array permutation (S-Box) and a pseudo-random generation algorithm (*PRGA*).
+* **Generator Expression:** A Python syntactic construct that compiles an iterator into a private code object (`<genexpr>`).
 
 ---
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 2 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
-│ Task 2: Ekstrak logika stager bertingkat, balikkan verifikasi biometrik, dan dekripsi formula Chimera.
-│ Format Mask: ******************************@flare-on.com
+  Zero-Knowledge Playbook: Investigating Task 2 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
+│ Task 2: Extract multi-stage stager logic, invert biometric verification, and decrypt the Chimera formula.
+│ Mask Format: ******************************@flare-on.com
 ```
 
-#### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Relevansi MITRE ATT&CK:**
-  * **T1027.002 (Software Packing):** Analisis payload Python bytecode yang dikompresi dengan zlib dan diserialisasi dengan marshal.
-  * **T1055 (Process/Code Injection):** Pembentukan objek fungsi dinamis saat runtime melalui `types.FunctionType`.
-  * **T1140 (Deobfuscate/Decode Files or Information):** Pemulihan ciphertext rahasia menggunakan kunci derivasi ARC4.
-* **Hipotesis Awal:**
-  Kita tidak mengetahui struktur internal apa yang dibungkus di dalam `encrypted_sequencer_data`. Seluruh proses penelaahan harus mengurai setiap transformasi encoding/serialisasi secara berurutan, memeriksa metadata kode mesin virtual Python, mengidentifikasi cabang autentikasi, dan memulihkan kunci dekripsi secara matematis.
+#### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **MITRE ATT&CK Relevance:**
+  * **T1027.002 (Software Packing):** Analysis of Python bytecode payloads compressed with zlib and serialized with marshal.
+  * **T1055 (Process/Code Injection):** Dynamic function object instantiation at runtime via `types.FunctionType`.
+  * **T1140 (Deobfuscate/Decode Files or Information):** Recovery of a secret ciphertext using an ARC4-derived key.
+* **Initial Hypothesis:**
+  We do not initially know what internal structures are wrapped inside `encrypted_sequencer_data`. The entire inspection process must peel back each encoding and serialization layer sequentially, examine the Python virtual machine code metadata, identify authentication branches, and mathematically recover the decryption key.
 
 ---
 
-#### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** File apa yang diperoleh dari arsip `2 - project_chimera.7z`, dan apa struktur awalnya?
-* **Langkah Eksekusi:**
-  1. Ekstraksi arsip `2 - project_chimera.7z` ke direktori kerja `02-project_chimera`:
+#### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** Which file is extracted from the `2 - project_chimera.7z` archive, and what is its initial structure?
+* **Execution Steps:**
+  1. Extract the `2 - project_chimera.7z` archive into the `02-project_chimera` working directory:
      ```bash
      mkdir -p 02-project_chimera && 7z x -pflare "2 - project_chimera.7z" -o02-project_chimera
      ls -la 02-project_chimera
      sha256sum 02-project_chimera/project_chimera.py
      ```
 
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   -rw-r--r-- 1 unamed unamed 8405 Sep 25  2025 project_chimera.py
   SHA256: 7efb31a89c9e8841029c9faeb5756df6a445df332cf5e054612e43e2f5b5f6ff
   ```
 
-* **Alasan Pemilihan File (Why):**
-  Berkas [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py) adalah satu-satunya artefak yang disediakan. Berkas ini berukuran 8.405 byte dan memuat header komentar fiktif *"Project Chimera - Dr. Alistair Khem's Journal"* serta payload biner `encrypted_sequencer_data`.
+* **File Selection Rationale (Why):**
+  The file [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py) is the sole artifact provided. It is 8,405 bytes in size and contains a fictional header comment *"Project Chimera - Dr. Alistair Khem's Journal"* followed by the binary payload `encrypted_sequencer_data`.
 
 ---
 
-#### 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** Bagaimana tahapan pembacaan dan eksekusi payload awal pada [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py)?
-* **Langkah Eksekusi:**
-  Periksa baris 24-34 pada [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py):
+#### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** How is the initial payload read and executed in [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py)?
+* **Execution Steps:**
+  Inspect lines 24-34 of [project_chimera.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/project_chimera.py):
 
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```python
   import zlib
   import marshal
@@ -93,20 +93,20 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
   exec(marshal.loads(sequencer_code))
   ```
 
-* **Temuan Struktur Skema (Ground Truth):**
-  1. Header data `x\x9c` pada `encrypted_sequencer_data` merupakan signature zlib standard (RFC 1950, compression level default).
-  2. Dekompresi zlib menghasilkan stream byte termarshal (`sequencer_code`).
-  3. `marshal.loads(sequencer_code)` memulihkan objek kode (*Code Object*) yang dieksekusi dengan fungsi bawaan `exec()`.
-  4. Analisis statis objek kode `sequencer_code` dilakukan untuk membedah instruksi yang akan dijalankan oleh sequencer tanpa perlu memicu efek samping runtime.
+* **Schema Findings (Ground Truth):**
+  1. The `x\x9c` header on `encrypted_sequencer_data` is the standard zlib signature (RFC 1950, default compression level).
+  2. Zlib decompression produces a marshalled byte stream (`sequencer_code`).
+  3. `marshal.loads(sequencer_code)` reconstructs a *Code Object* executed by the built-in `exec()` function.
+  4. Static analysis of the `sequencer_code` object is performed to dissect the instructions executed by the sequencer without triggering runtime side effects.
 
 ---
 
-#### 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** Apa saja konstanta dan nama variabel yang dimuat oleh objek kode `sequencer_code`?
-* **Langkah Eksekusi:**
-  Ekstraksi atribut `co_consts` dan `co_names` dari `sequencer_code_obj`:
+#### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** What constants and variable names are loaded by the `sequencer_code` code object?
+* **Execution Steps:**
+  Extract the `co_consts` and `co_names` attributes from `sequencer_code_obj`:
 
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   co_names: ('base64', 'zlib', 'marshal', 'types', 'encoded_catalyst_strand',
              'print', 'b85decode', 'compressed_catalyst', 'decompress',
@@ -122,30 +122,30 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
     5: 'Synthesizing Catalyst Serum...'
   ```
 
-* **Temuan Kunci (The Stager Blueprint):**
-  Rangkaian nama dan konstanta membuktikan alur eksekusi tahap 2 secara deterministik:
-  1. `encoded_catalyst_strand = co_consts[2]` (String biner Base85).
+* **Key Findings (The Stager Blueprint):**
+  The sequence of names and constants deterministically proves the Stage 2 execution flow:
+  1. `encoded_catalyst_strand = co_consts[2]` (Base85 binary string).
   2. `compressed_catalyst = base64.b85decode(encoded_catalyst_strand)`
   3. `marshalled_genetic_code = zlib.decompress(compressed_catalyst)`
   4. `catalyst_code_object = marshal.loads(marshalled_genetic_code)`
   5. `catalyst_injection_function = types.FunctionType(catalyst_code_object, globals())`
-  6. `catalyst_injection_function()` dipanggil untuk menjalankan *Catalyst Serum*.
+  6. `catalyst_injection_function()` is invoked to run the *Catalyst Serum*.
 
 ---
 
-#### 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
-* **Pertanyaan Analis:** Apa struktur internal dari objek kode *Catalyst Serum* (`catalyst_code_object`)?
-* **Langkah Eksekusi:**
-  Dekompresi `encoded_catalyst_strand`, pulihkan `catalyst_code_object`, dan lakukan enumerasi terhadap modul serta fungsi internalnya.
+#### 5. Phase 4: The Anomaly Hunt
+* **Analyst Question:** What is the internal structure of the *Catalyst Serum* code object (`catalyst_code_object`)?
+* **Execution Steps:**
+  Decompress `encoded_catalyst_strand`, recover `catalyst_code_object`, and enumerate its internal modules and functions.
 
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   catalyst_code names: ('os', 'sys', 'emoji', 'random', 'asyncio', 'cowsay', 'pyjokes', 'art', 'arc4', 'ARC4', 'activate_catalyst', 'run')
   catalyst_code consts: (0, None, ('ARC4',), <code object activate_catalyst at 0x..., file "<catalyst_core>", line 15>)
   ```
 
-* **Analisis Fungsi `activate_catalyst`:**
-  Pemeriksaan konstanta dan variabel lokal pada sub-objek kode `activate_catalyst`:
+* **Analysis of the `activate_catalyst` Function:**
+  Inspecting the constants and local variables of the `activate_catalyst` sub-code object:
   ```text
   activate_fn varnames:
     0: LEAD_RESEARCHER_SIGNATURE
@@ -159,8 +159,8 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
     8: animals
 
   activate_fn consts:
-    1: b'm\x1b@I\x1dAoe@\x07ZF[BL\rN\n\x0cS' (Panjang: 20 byte)
-    2: b'r2b-\r\x9e\xf2\x1fp\x185\x82\xcf\xfc\x90\x14\xf1O\xad#]\xf3\xe2\xc0L\xd0\xc1e\x0c\xea\xec\xae\x11b\xa7\x8c\xaa!\xa1\x9d\xc2\x90' (Panjang: 42 byte)
+    1: b'm\x1b@I\x1dAoe@\x07ZF[BL\rN\n\x0cS' (Length: 20 bytes)
+    2: b'r2b-\r\x9e\xf2\x1fp\x185\x82\xcf\xfc\x90\x14\xf1O\xad#]\xf3\xe2\xc0L\xd0\xc1e\x0c\xea\xec\xae\x11b\xa7\x8c\xaa!\xa1\x9d\xc2\x90' (Length: 42 bytes)
     5: <code object <genexpr> at 0x..., file "<catalyst_core>", line 25>
     8: 'AUTHENTICATION   SUCCESS'
     11: 'Biometric scan MATCH. Identity confirmed as Lead Researcher.'
@@ -168,39 +168,39 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
     14: 'AUTHENTICATION   FAILED'
   ```
 
-* **Temuan Anomali Autentikasi:**
-  * Sistem melakukan pemindaian pengguna saat runtime: `current_user = os.getlogin()`.
-  * Masukan `current_user` ditransformasikan oleh generator expression `activate_fn.co_consts[5]` untuk menghasilkan `user_signature`.
-  * Jika `user_signature == LEAD_RESEARCHER_SIGNATURE`, cabang autentikasi sukses tercapai. Kunci dekripsi digunakan oleh algoritma `ARC4` untuk mendekripsi `ENCRYPTED_CHIMERA_FORMULA`.
-  * Jika gagal, sistem memicu pengalihan (*decoy*): menghasilkan lelucon via pustaka `pyjokes` yang dibungkus dalam visual ASCII `cowsay.cow`.
+* **Authentication Anomaly Findings:**
+  * The system queries the active OS user at runtime: `current_user = os.getlogin()`.
+  * The `current_user` input is transformed by the generator expression `activate_fn.co_consts[5]` to produce `user_signature`.
+  * If `user_signature == LEAD_RESEARCHER_SIGNATURE`, the authentication success branch is reached. The decryption key is then supplied to `ARC4` to decrypt `ENCRYPTED_CHIMERA_FORMULA`.
+  * Upon failure, the system triggers a decoy path: generating a joke via the `pyjokes` library wrapped inside an ASCII `cowsay.cow` rendering.
 
 ---
 
-#### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas (Timeline & Chain of Events)
-* **Pertanyaan Analis:** Bagaimana generator expression `<genexpr>` menurunkan `user_signature` dari `current_user`, dan bagaimana formula tersebut dibalik?
-* **Langkah Eksekusi:**
-  Pemeriksaan metadata dan bytecode pada sub-objek `<genexpr>`:
+#### 6. Phase 5: Timeline & Chain of Events Reconstruction
+* **Analyst Question:** How does the `<genexpr>` generator expression derive `user_signature` from `current_user`, and how can that formula be inverted?
+* **Execution Steps:**
+  Inspect the metadata and bytecode of the `<genexpr>` sub-code object:
   * `genexpr.co_varnames`: `('.0', 'i', 'c')`
   * `genexpr.co_consts`: `(42, None)`
-  * `activate_fn.co_names`: memuat panggilan `enumerate` dan `encode`.
+  * `activate_fn.co_names`: includes calls to `enumerate` and `encode`.
   
-  Rekonstruksi sintaksis generator:
+  Reconstructed generator syntax:
   ```python
   user_signature = bytes(c ^ (42 + i) for i, c in enumerate(current_user.encode()))
   ```
   
-  Verifikasi kecocokan instruksi mesin virtual terhadap pola bytecode:
-  * Bytecode memuat pemuatan variabel lokal `c` (`LOAD_FAST 2`), konstanta integer `42` (`LOAD_CONST 0`), dan variabel iterasi `i` (`LOAD_FAST 1`).
-  * Instruksi `BINARY_OP 0` mengeksekusi penjumlahan ($42 + i$).
-  * Instruksi `BINARY_OP 12` mengeksekusi bitwise XOR ($c \oplus (42 + i)$).
-  * Nilai kemudian di-yield (`YIELD_VALUE 0`).
+  Verification of virtual machine instructions against the bytecode pattern:
+  * The bytecode loads local variable `c` (`LOAD_FAST 2`), integer constant `42` (`LOAD_CONST 0`), and loop index `i` (`LOAD_FAST 1`).
+  * `BINARY_OP 0` executes addition ($42 + i$).
+  * `BINARY_OP 12` executes bitwise XOR ($c \oplus (42 + i)$).
+  * The resulting byte is yielded (`YIELD_VALUE 0`).
 
-* **Pembalikan Deterministik (Cryptographic Inversion):**
-  Operasi XOR memiliki sifat simetris involusioner ($A \oplus K = B \iff B \oplus K = A$):
+* **Deterministic Cryptographic Inversion:**
+  The XOR operation is symmetric and involutory ($A \oplus K = B \iff B \oplus K = A$):
   $$\text{sig}[i] = \text{username}[i] \oplus (42 + i)$$
   $$\text{username}[i] = \text{sig}[i] \oplus (42 + i)$$
 
-  Eksekusi pembalikan terhadap 20 byte `LEAD_RESEARCHER_SIGNATURE`:
+  Executing the inversion across the 20 bytes of `LEAD_RESEARCHER_SIGNATURE`:
   * $i=0: \text{0x6D} \oplus (42 + 0) = 109 \oplus 42 = 71 \rightarrow \text{'G'}$
   * $i=1: \text{0x1B} \oplus (42 + 1) = 27 \oplus 43 = 48 \rightarrow \text{'0'}$
   * $i=2: \text{0x40} \oplus (42 + 2) = 64 \oplus 44 = 108 \rightarrow \text{'l'}$
@@ -208,19 +208,19 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
   * $i=4: \text{0x1D} \oplus (42 + 4) = 29 \oplus 46 = 51 \rightarrow \text{'3'}$
   * $i=5: \text{0x41} \oplus (42 + 5) = 65 \oplus 47 = 110 \rightarrow \text{'n'}$
   * $i=6: \text{0x6F} \oplus (42 + 6) = 111 \oplus 48 = 95 \rightarrow \text{'_'}$
-  * Hasil pemulihan penuh 20 byte: `G0ld3n_Tr4nsmut4t10n`
+  * Full 20-byte recovered string: `G0ld3n_Tr4nsmut4t10n`
 
-* **Dekripsi Payload ARC4:**
-  Kunci `G0ld3n_Tr4nsmut4t10n` dipasok ke rutin dekripsi ARC4 terhadap `ENCRYPTED_CHIMERA_FORMULA` sepanjang 42 byte.
+* **ARC4 Payload Decryption:**
+  The key `G0ld3n_Tr4nsmut4t10n` is supplied to the ARC4 decryption routine against the 42-byte `ENCRYPTED_CHIMERA_FORMULA`.
 
 ---
 
-#### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Pertanyaan Analis:** Apakah dekripsi independen menghasilkan string plaintext yang utuh dan koheren?
-* **Langkah Eksekusi:**
-  Jalankan skrip pembuktian mandiri [solve.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/solve.py).
+#### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Analyst Question:** Does independent decryption yield a complete and coherent plaintext string?
+* **Execution Steps:**
+  Execute the standalone verification script [solve.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/solve.py).
 
-* **Raw Output Eksekusi:**
+* **Raw Execution Output:**
   ```text
   Target Lead Researcher Signature (hex): 6d1b40491d416f6540075a465b424c0d4e0a0c53
   Encrypted Chimera Formula (hex): 7232622d0d9ef21f70183582cffc9014f14fad235df3e2c04cd0c1650ceaecae1162a78caa21a19dc290
@@ -228,43 +228,43 @@ Dengan menerapkan prinsip investigasi *Zero-Knowledge*, tim analis membongkar se
   Decoded Flag: Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com
   ```
 
-* **Validasi Silang Sumber Kedua (Semantic Consistency Check):**
-  Identitas Dr. Alistair Khem pada jurnal mengacu secara tematis pada *Alchemy* (Alkimia). String username yang berhasil dipulihkan, `G0ld3n_Tr4nsmut4t10n` (*Golden Transmutation*), dan string flag `Th3_Alch3m1sts_S3cr3t_F0rmul4` (*The Alchemist's Secret Formula*), memiliki koherensi tematik 100% terhadap narasi eksperimen biologis fiktif tersebut.
+* **Second-Source Cross-Validation (Semantic Consistency Check):**
+  Dr. Alistair Khem's journal thematically references *Alchemy*. Both the recovered username `G0ld3n_Tr4nsmut4t10n` (*Golden Transmutation*) and the flag string `Th3_Alch3m1sts_S3cr3t_F0rmul4` (*The Alchemist's Secret Formula*) maintain 100% thematic coherence with the fictional biological experiment narrative.
 
 ---
 
-#### 8. Eliminasi Hipotesis Tandingan (Deductive Elimination Matrix)
+#### 8. Deductive Elimination Matrix
 
-| Hipotesis Tandingan | Analisis Bukti Objektif | Status |
+| Competing Hypothesis | Objective Evidence Analysis | Status |
 | :--- | :--- | :--- |
-| **H1: ARC4 diinisialisasi menggunakan byte mentah `LEAD_RESEARCHER_SIGNATURE` secara langsung.** | Pengujian kunci `b'm\x1b@I\x1dAoe...'` pada ciphertext menghasilkan deretan biner non-ASCII acak (`\xcb\xc2R\x7f...`). ARC4 mensyaratkan byte username asli sebelum enkripsi tanda tangan. | **Ditolak (Refuted)** |
-| **H2: Biometrik `current_user` harus diperoleh secara dinamis dari nama akun sistem Windows penguji.** | Sistem hanya membandingkan `user_signature` terhadap konstanta hardcoded `LEAD_RESEARCHER_SIGNATURE`. Nilai username dapat diturunkan secara langsung secara aljabar tanpa perlu mengubah konfigurasi OS pengguna. | **Ditolak (Refuted)** |
-| **H3: Output kegagalan cowsay/pyjokes memuat fragmen flag tersembunyi.** | Pustaka `pyjokes` hanya menghasilkan lelucon pemrograman acak dari repositori standarnya (`language='en', category='all'`). Modul ini adalah mekanisme *distraction/anti-analysis* murni. | **Ditolak (Refuted)** |
+| **H1: ARC4 is initialized directly using the raw `LEAD_RESEARCHER_SIGNATURE` bytes.** | Testing `b'm\x1b@I\x1dAoe...'` as the key on the ciphertext yields random non-ASCII bytes (`\xcb\xc2R\x7f...`). ARC4 requires the original username bytes prior to signature encoding. | **Refuted** |
+| **H2: The biometric `current_user` must be dynamically obtained from the analyst's Windows account name.** | The code only compares `user_signature` against the hardcoded constant `LEAD_RESEARCHER_SIGNATURE`. The required username can be algebraically derived directly without altering the host OS configuration. | **Refuted** |
+| **H3: The cowsay/pyjokes failure output contains hidden flag fragments.** | The `pyjokes` library merely returns random programming jokes from its standard repository (`language='en', category='all'`). This module is strictly a *distraction/anti-analysis* decoy. | **Refuted** |
 
 ---
 
-#### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Pola Format Target:** `******************************@flare-on.com`
-* **Plaintext Hasil Dekripsi:** `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com`
-* **Verifikasi Komponen:**
-  * Local-part: `Th3_Alch3m1sts_S3cr3t_F0rmul4` (Panjang: 29 karakter)
-  * Pemisah: `@` (1 karakter)
-  * Domain: `flare-on.com` (12 karakter)
-  * Total Panjang: 42 karakter.
-  * Panjang Ciphertext: Tepat 42 byte (`len(ENCRYPTED_CHIMERA_FORMULA) == 42`). Karena ARC4 adalah stream cipher (1 byte ciphertext $\leftrightarrow$ 1 byte plaintext), panjang hasil dekripsi terverifikasi sempurna.
+#### 9. Character Pattern Matching & Mask Verification
+* **Target Format Pattern:** `******************************@flare-on.com`
+* **Decrypted Plaintext:** `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com`
+* **Component Verification:**
+  * Local-part: `Th3_Alch3m1sts_S3cr3t_F0rmul4` (Length: 29 characters)
+  * Separator: `@` (1 character)
+  * Domain: `flare-on.com` (12 characters)
+  * Total Length: 42 characters.
+  * Ciphertext Length: Exactly 42 bytes (`len(ENCRYPTED_CHIMERA_FORMULA) == 42`). Because ARC4 is a stream cipher (1 ciphertext byte $\leftrightarrow$ 1 plaintext byte), the decrypted output length matches exactly.
 
 ---
 
-#### 10. Jawaban Akhir Terverifikasi (Final Answer)
+#### 10. Verified Final Answer
 ```text
 Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com
 ```
 
 ---
 
-### Skrip Reproduksi Mandiri Python (Standalone Python Verification Script)
+### Standalone Python Verification Script
 
-Tersedia di [solve.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/solve.py):
+Available at [solve.py](file:///home/unamed/workspace/flare-on/flare-on12/02-project_chimera/solve.py):
 
 ```python
 #!/usr/bin/env python3
@@ -278,7 +278,7 @@ import marshal
 import base64
 
 def rc4(key: bytes, data: bytes) -> bytes:
-    """Implementasi murni algoritma ARC4 (stream cipher) tanpa modul eksternal."""
+    """Pure-Python implementation of the ARC4 stream cipher without external modules."""
     S = list(range(256))
     j = 0
     for i in range(256):
@@ -332,40 +332,40 @@ if __name__ == '__main__':
 ### Master Incident Timeline (Visual ASCII Tree Timeline)
 
 ```text
-[Triage Awal: 2 - project_chimera.7z]
+[Initial Triage: 2 - project_chimera.7z]
   │
-  ├── [Fase 1: Identifikasi Artefak]
-  │     ├── Ekstraksi dengan password 'flare'
-  │     └── project_chimera.py diidentifikasi sebagai multi-stage Python stager
+  ├── [Phase 1: Artifact Identification]
+  │     ├── Extracted with password 'flare'
+  │     └── project_chimera.py identified as a multi-stage Python stager
   │
-  ├── [Fase 2: Unpacking Layer 1 (Genetic Sequencer)]
+  ├── [Phase 2: Unpacking Layer 1 (Genetic Sequencer)]
   │     ├── zlib.decompress(encrypted_sequencer_data)
-  │     └── marshal.loads memulihkan instruksi bootstrap
+  │     └── marshal.loads recovers bootstrap instructions
   │
-  ├── [Fase 3: Unpacking Layer 2 (Catalyst Serum)]
-  │     ├── Ekstraksi encoded_catalyst_strand (Base85)
+  ├── [Phase 3: Unpacking Layer 2 (Catalyst Serum)]
+  │     ├── Extracted encoded_catalyst_strand (Base85)
   │     ├── base64.b85decode -> zlib.decompress -> marshal.loads
-  │     └── Memulihkan modul catalyst_core dan fungsi activate_catalyst
+  │     └── Recovers catalyst_core module and activate_catalyst function
   │
-  ├── [Fase 4: Dekonstruksi Autentikasi Biometrik]
-  │     ├── Isolasi konstanta LEAD_RESEARCHER_SIGNATURE (20 byte)
-  │     ├── Isolasi ciphertext ENCRYPTED_CHIMERA_FORMULA (42 byte)
-  │     └── Analisis bytecode <genexpr>: sig[i] = c ^ (42 + i)
+  ├── [Phase 4: Deconstructing Biometric Authentication]
+  │     ├── Isolated LEAD_RESEARCHER_SIGNATURE constant (20 bytes)
+  │     ├── Isolated ENCRYPTED_CHIMERA_FORMULA ciphertext (42 bytes)
+  │     └── Analyzed <genexpr> bytecode: sig[i] = c ^ (42 + i)
   │
-  ├── [Fase 5: Pembalikan Formula & Derivasi Kunci]
-  │     ├── Inversi: username[i] = sig[i] ^ (42 + i)
-  │     └── Username terpulihkan: 'G0ld3n_Tr4nsmut4t10n'
+  ├── [Phase 5: Formula Inversion & Key Derivation]
+  │     ├── Inversion: username[i] = sig[i] ^ (42 + i)
+  │     └── Recovered username: 'G0ld3n_Tr4nsmut4t10n'
   │
-  └── [Fase 6: Dekripsi ARC4 & Verifikasi Flag]
-        ├── Eksekusi RC4(key='G0ld3n_Tr4nsmut4t10n', data=ciphertext)
-        └── Plaintext flag terverifikasi: Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com
+  └── [Phase 6: ARC4 Decryption & Flag Verification]
+        ├── Executed RC4(key='G0ld3n_Tr4nsmut4t10n', data=ciphertext)
+        └── Verified plaintext flag: Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com
 ```
 
 ---
 
 ### Master Answer Key Sheet
 
-| Challenge Task | Deskripsi Target | Format Masking | Jawaban Terverifikasi | Status |
+| Challenge Task | Target Description | Masking Format | Verified Answer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Task 1: DrillBabyDrill** | Reversing PyGame drill mechanics & XOR key derivation | `********************@flare-on.com` | `drilling_for_teddies@flare-on.com` | **CONFIRMED** |
 | **Task 2: Project Chimera** | Reversing multi-stage Python stager, biometric signature, & ARC4 | `******************************@flare-on.com` | `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com` | **CONFIRMED** |

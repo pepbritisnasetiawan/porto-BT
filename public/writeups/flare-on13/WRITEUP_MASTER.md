@@ -2,147 +2,147 @@
 
 ## 1. Executive Summary
 
-Laporan ini menyajikan investigasi mendalam forensik biner dan rekayasa balik (reverse engineering) terhadap lima artefak kompetisi reverse engineering FLARE-On 13:
-1. **Challenge 1 (FLAreCAPTCHA):** Analisis biner/web terhadap artefak `1-flarecaptcha.7z` (`flarecaptcha.html`). Pembuktian statis dan dinamis mengungkap mekanisme obfusikasi berbasis properti DOM (`document.characterSet`), resolusi waktu penekanan mouse (`Date.now()`), serta serialisasi fungsi JavaScript internal (`Function.prototype.toString().length`). Flag terverifikasi: `triskaidekaphobia@flare-on.com`.
-2. **Challenge 2 (GhostStream):** Analisis biner terhadap kontainer `2-GhostStream.7z` (`GhostStream.wim`) yang memuat executable Windows PE 64-bit (`GhostStream.exe`) dan berkas NTFS Alternate Data Streams (ADS) `PolyjuicePotion.txt:LordVoldemort`. Rekonstruksi alur eksekusi membongkar manipulasi waktu proses (syarat 7 hari / 10080 menit), transformasi identitas Polyjuice Potion di dalam Windows Procedure (`WM_CREATE`), IPC melalui Named Pipe (`\\.\pipe\FlareChallenge`), hook fungsi `strlen` di `ucrtbase.dll`, dan modifikasi stream cipher RC4 dua-byte. Flag terverifikasi: `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com`.
-3. **Challenge 3 (FlareOn13.doc):** Analisis deep forensics dan rekayasa balik multi-format terhadap artefak `3-flareon13_doc.7z` (`flareon13.doc`). Berkas ini merupakan polyglot 6-lapis yang sangat canggih, menggabungkan: (1) MS-DOS COM executable dengan self-modifying code, (2) Dokumen PDF dengan stream EBCDIC tersembunyi dan gambar raster JBIG2, (3) Citra CD-ROM Mode 1 berformat UDF (Universal Disk Format), (4) Universal Mach-O Fat Binary (`arm64`/`arm64e`) berbasis bahasa Crystal, (5) Arsip ZIP terenkripsi ZipCrypto dengan kompresi warisan PKWARE Reduce Factor 1, dan (6) Fixed Virtual Hard Disk (VHD) footer. Pemecahan setiap lapisan menghasilkan 6 masukan unik yang ditransformasikan via SHA-256 dan di-XOR menjadi kunci RC4 32-byte untuk mendekripsi payload flag final. Flag terverifikasi: `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`.
-4. **Challenge 4 (ToxicMiner):** Analisis rekayasa balik Windows PE 64-bit terhadap `4-ToxicMiner.7z` (`ToxicMiner.exe`). Biner merupakan fork cpuminer-multi yang dimodifikasi dengan logika verifikasi Volume Serial Number (VSN) disk sistem via `GetVolumeInformationA`. Derivasi kunci RC4 memanfaatkan transformasi SHA-256 berkustomisasi S-box permutasi. Melalui pemetaan in-memory native C harness Linux x86_64 dengan OpenMP 6-thread, kunci VSN `0x01cec01d` ("1ce c01d") berhasil dipulihkan secara deterministik. Flag terverifikasi: `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`.
-5. **Challenge 5 (catthief):** Analisis biner Rust x86-64 `catthief.exe` dan berkas paket tangkapan jaringan `capture.pcapng` (`5-catthief.7z`). Investigasi membongkar implant pencuri data yang mengeksfiltrasi berkas JPEG melalui HTTP POST ke `/exfil` dengan enkripsi RC4 (kunci `i11_b3_p1und3r1n_y3r_d474`) dan kompresi kustom Canonical Huffman Coding bit-packed. Rekonstruksi dan dekompresi kelima aliran gambar kucing bajak laut mengungkap flag visual pada gulungan perkamen di samping peti harta karun. Flag terverifikasi: `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`.
-6. **Challenge 6 (Threat Invaders):** Analisis biner .NET 9 WinForms (`ThreatInvaders.exe`, `ThreatInvaders.dll`) dan berkas tangkapan jaringan `challenge.pcapng` (`6-ThreatInvaders.7z`). Investigasi membongkar runtime CoreCLR AppHost yang dimodifikasi oleh author CTF pada `TieredCompilationManager` untuk meng-intercept dan meng-hook 5 method managed: `ReplaceHighscores`, `LaunchUpdate`, `HasFeedback`, `EncodeFeedbackBuffer`, dan `GetSessionID`, serta method `GetMachineGuid`. Server backend bertindak sebagai pengendali C2 yang menyuntikkan perintah command injection melalui entri highscore pemain `BANANA` dan `BENIGN` (`PlayerName ^ Score == "cmd:"`). Komentar perintah didekripsi dan standard output perintah dieksekusi serta dienkripsi menggunakan custom 64-bit LCG stream cipher yang di-seed dari inversi XOR SessionId dan MachineGuid. Dekripsi telemetri Req 172 (46 byte) mengungkap pembacaan `flag.txt`. Flag terverifikasi: `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com`.
+This report presents an in-depth binary forensics and reverse engineering investigation of six artifacts from the FLARE-On 13 reverse engineering competition:
+1. **Challenge 1 (FLAreCAPTCHA):** Binary/web analysis of the artifact `1-flarecaptcha.7z` (`flarecaptcha.html`). Static and dynamic verification uncovered an obfuscation mechanism relying on a DOM property (`document.characterSet`), mouse-press timing resolution (`Date.now()`), and internal JavaScript function serialization (`Function.prototype.toString().length`). Verified flag: `triskaidekaphobia@flare-on.com`.
+2. **Challenge 2 (GhostStream):** Binary analysis of the container `2-GhostStream.7z` (`GhostStream.wim`) containing a 64-bit Windows PE executable (`GhostStream.exe`) and an NTFS Alternate Data Stream (ADS) file `PolyjuicePotion.txt:LordVoldemort`. Execution flow reconstruction revealed process-time manipulation (7-day / 10,080-minute requirement), Polyjuice Potion identity transformation inside the Window Procedure (`WM_CREATE`), IPC via a Named Pipe (`\\.\pipe\FlareChallenge`), an in-memory hook on `strlen` in `ucrtbase.dll`, and a modified two-byte RC4 stream cipher. Verified flag: `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com`.
+3. **Challenge 3 (FlareOn13.doc):** Deep forensics and multi-format reverse engineering of `3-flareon13_doc.7z` (`flareon13.doc`). This file is a highly sophisticated 6-layer polyglot combining: (1) an MS-DOS COM executable with self-modifying code, (2) a PDF document with a hidden EBCDIC stream and a JBIG2 raster image, (3) a CD-ROM Mode 1 image formatted with UDF (Universal Disk Format), (4) a Crystal-based Universal Mach-O Fat Binary (`arm64`/`arm64e`), (5) a ZipCrypto-encrypted ZIP archive using legacy PKWARE Reduce Factor 1 compression, and (6) a Fixed Virtual Hard Disk (VHD) footer. Solving each layer yields 6 unique inputs that are SHA-256 hashed and XORed together to form a 32-byte RC4 key for decrypting the final flag payload. Verified flag: `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`.
+4. **Challenge 4 (ToxicMiner):** 64-bit Windows PE reverse engineering of `4-ToxicMiner.7z` (`ToxicMiner.exe`). The binary is a modified fork of `cpuminer-multi` with system disk Volume Serial Number (VSN) verification via `GetVolumeInformationA`. RC4 key derivation uses a SHA-256 transformation customized with an S-box permutation. Using an in-memory native Linux x86_64 C harness with 6-thread OpenMP parallelization, the VSN key `0x01cec01d` ("1ce c01d") was deterministically recovered. Verified flag: `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`.
+5. **Challenge 5 (catthief):** Binary analysis of the Rust x86-64 executable `catthief.exe` and packet capture `capture.pcapng` (`5-catthief.7z`). The investigation uncovered a data-stealing implant exfiltrating JPEG files over HTTP POST to `/exfil` using RC4 encryption (key `i11_b3_p1und3r1n_y3r_d474`) and custom bit-packed Canonical Huffman Coding compression. Reconstructing and decompressing the five pirate-cat image streams revealed the visual flag on a parchment scroll beside a treasure chest. Verified flag: `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`.
+6. **Challenge 6 (Threat Invaders):** Binary analysis of the .NET 9 WinForms application (`ThreatInvaders.exe`, `ThreatInvaders.dll`) and packet capture `challenge.pcapng` (`6-ThreatInvaders.7z`). The investigation uncovered a CoreCLR AppHost runtime modified by the CTF author within `TieredCompilationManager` to intercept and hook five managed methods (`ReplaceHighscores`, `LaunchUpdate`, `HasFeedback`, `EncodeFeedbackBuffer`, and `GetSessionID`) as well as `GetMachineGuid`. The backend server acts as a C2 controller injecting command-injection payloads via high-score entries for players `BANANA` and `BENIGN` (`PlayerName ^ Score == "cmd:"`). Commands are decrypted and command standard output is executed and encrypted using a custom 64-bit LCG stream cipher seeded from the inverted XOR of `SessionId` and `MachineGuid`. Decrypting the Req 172 telemetry payload (46 bytes) revealed the contents of `flag.txt`. Verified flag: `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com`.
 
 ---
 
-## 2. Target Audiens, Scope, dan Batasan Investigasi
+## 2. Target Audience, Scope, and Investigation Boundaries
 
-### Target Audiens
-Laporan ini ditujukan bagi analis Digital Forensics and Incident Response (DFIR), Malware Analysts, Reverse Engineers, dan operator Red/Blue Team yang menerapkan investigasi berbasis bukti mentah (*raw artifact causality*) tanpa ketergantungan pada tebakan (*anti-magic*).
+### Target Audience
+This report is intended for Digital Forensics and Incident Response (DFIR) analysts, Malware Analysts, Reverse Engineers, and Red/Blue Team operators who conduct evidence-driven investigations based on raw artifact causality without relying on guesswork (*anti-magic*).
 
-### Scope Investigasi
-* **Artefak Challenge 1:** `1-flarecaptcha.7z` (SHA-256 terverifikasi) -> `flarecaptcha.html`.
-* **Artefak Challenge 2:** `2-GhostStream.7z` (SHA-256 terverifikasi) -> `GhostStream.wim` -> `GhostStream.exe`, `PolyjuicePotion.txt`, `PolyjuicePotion.txt:LordVoldemort`, serta biner internal `embedded.exe` (Resource BIN 101).
-* **Artefak Challenge 3:** `3-flareon13_doc.7z` (SHA-256 terverifikasi) -> `flareon13.doc` (Polyglot 6-lapis: DOS COM, PDF, CD-ROM Raw Mode 1 / UDF, Mach-O Fat Binary, ZIP Reduce 1, Fixed VHD).
-* **Artefak Challenge 4:** `4-ToxicMiner.7z` (SHA-256 terverifikasi) -> `ToxicMiner.exe` (PE32+ Executable, fork cpuminer-multi v1.3.7 dengan modifikasi algoritma scanhash_sha256d dan derivasi kunci RC4 berbasis Volume Serial Number).
-* **Artefak Challenge 5:** `5-catthief.7z` (SHA-256 terverifikasi) -> `catthief.exe` (Biner implant Rust x86-64 PE32+) dan `capture.pcapng` (Lalu lintas transmisi HTTP eksfiltrasi).
-* **Artefak Challenge 6:** `6-ThreatInvaders.7z` (SHA-256 terverifikasi) -> `ThreatInvaders.exe` (PE32+ Single-File AppHost 116 MB dengan modifikasi CoreCLR runtime), `ThreatInvaders.dll` (.NET 9 WinForms Managed Assembly), dan `challenge.pcapng` (Lalu lintas HTTP sesi permainan dan komunikasi telemetry C2).
-* **Objektif:** Mengekstrak flag otentik berformat `@flare-on.com` untuk setiap tantangan melalui penalaran mekanis dan verifikasi kriptografis lokal.
+### Investigation Scope
+* **Challenge 1 Artifact:** `1-flarecaptcha.7z` (SHA-256 verified) -> `flarecaptcha.html`.
+* **Challenge 2 Artifact:** `2-GhostStream.7z` (SHA-256 verified) -> `GhostStream.wim` -> `GhostStream.exe`, `PolyjuicePotion.txt`, `PolyjuicePotion.txt:LordVoldemort`, and internal binary `embedded.exe` (Resource BIN 101).
+* **Challenge 3 Artifact:** `3-flareon13_doc.7z` (SHA-256 verified) -> `flareon13.doc` (6-layer polyglot: DOS COM, PDF, CD-ROM Raw Mode 1 / UDF, Mach-O Fat Binary, ZIP Reduce 1, Fixed VHD).
+* **Challenge 4 Artifact:** `4-ToxicMiner.7z` (SHA-256 verified) -> `ToxicMiner.exe` (PE32+ Executable, `cpuminer-multi` v1.3.7 fork with modified `scanhash_sha256d` algorithm and Volume Serial Number–based RC4 key derivation).
+* **Challenge 5 Artifact:** `5-catthief.7z` (SHA-256 verified) -> `catthief.exe` (Rust x86-64 PE32+ implant binary) and `capture.pcapng` (HTTP exfiltration traffic).
+* **Challenge 6 Artifact:** `6-ThreatInvaders.7z` (SHA-256 verified) -> `ThreatInvaders.exe` (116 MB PE32+ Single-File AppHost with modified CoreCLR runtime), `ThreatInvaders.dll` (.NET 9 WinForms Managed Assembly), and `challenge.pcapng` (HTTP game-session and C2 telemetry traffic).
+* **Objective:** Extract the authentic `@flare-on.com`-formatted flag for each challenge through mechanical reasoning and local cryptographic verification.
 
-### Batasan Investigasi
-* Investigasi dijalankan secara terisolasi tanpa koneksi jaringan eksternal.
-* Dekomposisi dan verifikasi dilakukan secara independen menggunakan utilitas biner standar (`objdump`, `7z`, Python, `capstone`, `unicorn`, dan compiler C `gcc`).
-
----
-
-## 3. Glosarium Istilah & Akronim DFIR
-
-* **ADS (Alternate Data Streams):** Fitur sistem berkas NTFS yang memungkinkan sebuah berkas menyimpan lebih dari satu aliran data independen menggunakan sintaks `filename:streamname`.
-* **C2PA (Coalition for Content Provenance and Authenticity):** Standar metadata terbuka berbasis manifestasi kriptografis JUMB untuk membuktikan keaslian dan riwayat modifikasi media digital/citra sintetis.
-* **Canonical Huffman Coding:** Bentuk terstandarisasi dari pengkodean Huffman di mana kode bit ditentukan secara deterministik berdasarkan panjang kode (*code length*) dan urutan leksikografis simbol, sehingga transmisi pohon Huffman hanya memerlukan daftar panjang kode tanpa perlu mentransmisikan seluruh topologi pohon biner.
-* **CD-ROM Mode 1:** Format sektor fisik CD-ROM berukuran 2352 byte per sektor yang terdiri dari 12 byte sinkronisasi, 4 byte header (menit:detik:frame:mode), 2048 byte data pengguna, 4 byte EDC (Error Detection Code), 8 byte reserved, dan 276 byte P-Q parity ECC (Error Correction Code).
-* **DOM (Document Object Model):** Antarmuka pemrograman untuk dokumen HTML/XML yang memetakan elemen ke dalam struktur pohon objek runtime.
-* **EBCDIC (Extended Binary Coded Decimal Interchange Code):** Sistem pengkodean karakter 8-bit yang digunakan terutama pada arsitektur komputer mainframe IBM (misal: IBM CP037).
-* **IPC (Inter-Process Communication) Named Pipes:** Saluran komunikasi antar-proses satu arah atau dupleks pada Windows dengan format URI `\\.\pipe\PipeName`.
-* **In-Memory API Hooking:** Teknik modifikasi instruksi awal (prologue) suatu fungsi di ruang memori proses (misal: patching `strlen` di `ucrtbase.dll`) untuk mengalihkan atau mengintersepsi alur eksekusi data.
-* **JBIG2:** Standar kompresi citra bi-level (1-bit monochrome) efisiensi tinggi yang sering digunakan dalam dokumen PDF faks dan pemindaian teks.
-* **KSA & PRGA (RC4):** *Key Scheduling Algorithm* (inisialisasi dan permutasi S-box 256 elemen) dan *Pseudo-Random Generation Algorithm* (pembangkitan keystream byte per byte).
-* **AppHost (Single-File .NET Host):** Executable PE asli (native) yang bertindak sebagai pemuat (bootstrap loader) CoreCLR runtime dan mengekstrak atau memetakan berkas managed DLL internal ke dalam memori proses saat aplikasi .NET Single-File Publish dijalankan.
-* **CoreCLR Runtime Hooking:** Teknik intervensi internal pada runtime .NET Core (CoreCLR) di mana fungsi-fungsi native runtime (seperti `TieredCompilationManager` atau `JIT Compiler`) dimodifikasi untuk mengintersep kompilasi MethodDesc managed dan mengalihkan pointer kode mesin native ke fungsi hook buatan penyerang/author.
-* **LCG (Linear Congruential Generator):** Algoritma generator bilangan acak semu (PRNG) tertua dan paling sederhana yang didefinisikan oleh relasi perulangan linear `X_{n+1} = (a * X_n + c) mod m`. Pada implementasi 64-bit Musl/PCG, konstanta pengali `a = 6364136223846793005` (`0x5851f42d4c957f2d`) dan inkremen `c = 1442695040888963407` (`0x14057b7ef767814f`).
-* **Mach-O Fat Binary:** Format executable universal pada platform Apple/Darwin yang membungkus beberapa arsitektur instruksi (seperti `arm64` dan `arm64e`) dalam satu berkas berkontainer header `0xcafebabe`.
-* **PKWARE Reduce (Method 2):** Algoritma kompresi warisan PKZIP era 1989 (faktor kompresi 1 hingga 4) yang menggabungkan run-length tokenization dengan matriks probabilitas pengikut (*follower sets*).
-* **Polyglot File:** Berkas tunggal yang secara valid dapat diparsing dan dieksekusi oleh dua atau lebih parser format file berbeda tanpa mengalami error sintaksis.
-* **UDF (Universal Disk Format):** Spesifikasi sistem berkas berbasis standar ISO/IEC 13346 yang dirancang untuk media penyimpanan optik dan partisi portabel.
-* **VHD (Virtual Hard Disk):** Format berkas citra disk virtual Microsoft. Pada tipe *Fixed Hard Disk*, 512 byte terakhir berkas merupakan footer `conectix` yang mendefinisikan geometri silinder/head/sektor dan UUID disk.
-* **WIM (Windows Imaging Format):** Format berkas arsip berbasis disk image yang mendukung penyimpanan metadata file system Windows, termasuk atribut ADS NTFS.
-* **WndProc (Window Procedure):** Fungsi callback penanganan pesan jendela Windows (`WM_NCCREATE`, `WM_NCCALCSIZE`, `WM_CREATE`) yang diasosiasikan melalui struktur `WNDCLASSEX`.
-* **ZipCrypto:** Skema enkripsi aliran simetris tradisional PKWARE yang memanfaatkan tiga register kunci 32-bit (`Key0`, `Key1`, `Key2`) dan tabel CRC-32 standar.
+### Investigation Boundaries
+* The investigation was conducted in an isolated environment with no external network connectivity.
+* Decomposition and verification were performed independently using standard binary utilities (`objdump`, `7z`, Python, `capstone`, `unicorn`, and the `gcc` C compiler).
 
 ---
 
-## 4. Pembahasan Task 1: FLAreCAPTCHA
+## 3. Glossary of DFIR Terms & Acronyms
+
+* **ADS (Alternate Data Streams):** An NTFS file system feature that allows a single file to store more than one independent data stream using the syntax `filename:streamname`.
+* **C2PA (Coalition for Content Provenance and Authenticity):** An open metadata standard based on cryptographic JUMB manifests used to prove the authenticity and modification history of digital media and synthetic imagery.
+* **Canonical Huffman Coding:** A standardized form of Huffman coding in which bit codes are deterministically assigned based on code length and lexicographical symbol order, allowing transmission of only the code-length list rather than the entire binary tree topology.
+* **CD-ROM Mode 1:** A physical CD-ROM sector format of 2,352 bytes per sector consisting of 12 synchronization bytes, a 4-byte header (minute:second:frame:mode), 2,048 bytes of user data, a 4-byte EDC (Error Detection Code), 8 reserved bytes, and 276 bytes of P-Q parity ECC (Error Correction Code).
+* **DOM (Document Object Model):** A programming interface for HTML/XML documents that maps elements into a runtime object tree structure.
+* **EBCDIC (Extended Binary Coded Decimal Interchange Code):** An 8-bit character encoding system used primarily on IBM mainframe computer architectures (e.g., IBM CP037).
+* **IPC (Inter-Process Communication) Named Pipes:** A one-way or duplex inter-process communication channel on Windows using the URI format `\\.\pipe\PipeName`.
+* **In-Memory API Hooking:** A technique that modifies the prologue instructions of a function in process memory (e.g., patching `strlen` in `ucrtbase.dll`) to redirect or intercept data execution flow.
+* **JBIG2:** A high-efficiency bi-level (1-bit monochrome) image compression standard commonly used in fax-style PDF documents and text scans.
+* **KSA & PRGA (RC4):** *Key Scheduling Algorithm* (initialization and permutation of the 256-element S-box) and *Pseudo-Random Generation Algorithm* (byte-by-byte keystream generation).
+* **AppHost (Single-File .NET Host):** A native PE executable that serves as the bootstrap loader for the CoreCLR runtime and extracts or maps internal managed DLL files into process memory when a .NET Single-File Publish application runs.
+* **CoreCLR Runtime Hooking:** An internal intervention technique targeting the .NET Core (CoreCLR) runtime in which native runtime functions (such as `TieredCompilationManager` or the JIT Compiler) are modified to intercept managed `MethodDesc` compilation and redirect native machine-code pointers to attacker/author-supplied hook functions.
+* **LCG (Linear Congruential Generator):** One of the oldest and simplest pseudorandom number generator (PRNG) algorithms, defined by the linear recurrence relation `X_{n+1} = (a * X_n + c) mod m`. In the 64-bit Musl/PCG implementation, the multiplier constant is `a = 6364136223846793005` (`0x5851f42d4c957f2d`) and the increment is `c = 1442695040888963407` (`0x14057b7ef767814f`).
+* **Mach-O Fat Binary:** A universal executable format on Apple/Darwin platforms that bundles multiple instruction architectures (such as `arm64` and `arm64e`) into a single container file with header `0xcafebabe`.
+* **PKWARE Reduce (Method 2):** A legacy 1989 PKZIP compression algorithm (compression factors 1 through 4) combining run-length tokenization with probabilistic follower sets.
+* **Polyglot File:** A single file that can be validly parsed and executed by two or more distinct file-format parsers without syntax errors.
+* **UDF (Universal Disk Format):** A file system specification based on ISO/IEC 13346 designed for optical storage media and portable partitions.
+* **VHD (Virtual Hard Disk):** Microsoft's virtual disk image format. In the *Fixed Hard Disk* type, the final 512 bytes of the file form a `conectix` footer defining cylinder/head/sector geometry and the disk UUID.
+* **WIM (Windows Imaging Format):** A disk-image-based archive format supporting Windows file system metadata, including NTFS ADS attributes.
+* **WndProc (Window Procedure):** A callback function for handling Windows window messages (`WM_NCCREATE`, `WM_NCCALCSIZE`, `WM_CREATE`) associated via the `WNDCLASSEX` structure.
+* **ZipCrypto:** The traditional PKWARE symmetric stream cipher scheme utilizing three 32-bit key registers (`Key0`, `Key1`, `Key2`) and the standard CRC-32 table.
+
+---
+
+## 4. Task 1 Walkthrough: FLAreCAPTCHA
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 1 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-| Target Pertanyaan:
+  Zero-Knowledge Playbook: Task 1 Investigation from Scratch (No Assumptions & No Scripts)
+| Target Question:
 | Task 1: 1 - FLAreCAPTCHA (FLARE-On 13)
-| Format Mask: *****************@flare-on.com (30 karakter)
+| Format Mask: *****************@flare-on.com (30 characters)
 ```
 
-### Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+### Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 * **MITRE ATT&CK Mapping:** T1027 (Obfuscated/Encrypted Files or Information), T1059.007 (Command and Scripting Interpreter: JavaScript).
-* **Hipotesis Awal:** Analis menerima arsip web mandiri terenkripsi. Analis tidak memiliki pengetahuan mengenai kunci atau flag. Tujuannya adalah mengekstrak artefak dengan kata sandi resmi (`flare`), meneliti skema DOM, mengisolasi event interaksi mouse, dan menurunkan kunci bitwise XOR secara matematis.
+* **Initial Hypothesis:** The analyst receives an encrypted standalone web archive with no prior knowledge of the key or flag. The objective is to extract the artifact using the official password (`flare`), inspect the DOM schema, isolate mouse interaction events, and mathematically derive the bitwise XOR key.
 
-### Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* Ekstraksi arsip `1-flarecaptcha.7z` dengan sandi `flare` menghasilkan satu berkas: `flarecaptcha.html` (16,048 byte).
+### Phase 1: Evidence Discovery
+* Extracting `1-flarecaptcha.7z` with the password `flare` yields a single file: `flarecaptcha.html` (16,048 bytes).
 
-### Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* Elemen interaktif utama: `#rc-interactive-area` dan `#rc-checkbox`.
-* Banner sukses: `#success-banner` yang memuat flag terdekripsi `displaySurfaceMap`.
-* Array data mentah: `recaptchaLogoBitmap` berisi 30 nilai numerik.
+### Phase 2: Schema Inspection & Keys Discovery
+* Primary interactive elements: `#rc-interactive-area` and `#rc-checkbox`.
+* Success banner: `#success-banner`, which contains the decrypted flag `displaySurfaceMap`.
+* Raw data array: `recaptchaLogoBitmap`, containing 30 numeric values.
 
-### Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* `recaptchaLogoBitmap` dibungkus dalam objek JavaScript `Proxy` yang mengintersepsi akses indeks numerik:
+### Phase 3: Value & Frequency Baselining
+* `recaptchaLogoBitmap` is wrapped in a JavaScript `Proxy` object that intercepts numeric index accesses:
   `envShift = document.characterSet.length = "UTF-8".length = 5`.
-* Setiap byte dalam array otomatis di-XOR dengan 5 saat diakses melalui objek proxy.
+* Every byte in the array is automatically XORed with `5` when accessed through the proxy object.
 
-### Fase 4: Perburuan Anomali (The Anomaly Hunt)
-* Event `mousedown` memverifikasi nilai tombol mouse:
-  `e.button === (Math.pow(5, 0) + Math.pow(1, 1)) = 1 + 1 = 2` (Klik Kanan / Right-Click).
-* Klik Kiri biasa (`e.button === 0`) langsung memicu alur kegagalan `triggerFailure()`.
-* Klik Kanan harus ditahan selama minimal 2000 ms tanpa dilepas sebelum timer timeout tereksekusi.
+### Phase 4: The Anomaly Hunt
+* The `mousedown` event verifies the mouse button value:
+  `e.button === (Math.pow(5, 0) + Math.pow(1, 1)) = 1 + 1 = 2` (Right-Click).
+* A normal Left-Click (`e.button === 0`) immediately triggers the `triggerFailure()` failure path.
+* The Right-Click must be held for at least 2000 ms without release before the timeout timer executes.
 
-### Fase 5: Rekonstruksi Kronologi & Kausalitas (Timeline & Chain of Events)
+### Phase 5: Timeline & Chain of Events
 * `displayPaddingPx = Math.round(2000 / 1000) = 2`.
 * `widgetLength = resetWidget.toString().length = 222`.
 * `widgetUpperBoundsPx = (2 * (222 + 1115)) & 0xFFFF = (2 * 1337) = 2674 = 0x0A72`.
-* Byte Kunci:
-  * `wupperLeft = (2674 >> 8) & 0xFF = 0x0A = 10` (untuk indeks genap).
-  * `wupperRight = 2674 & 0xFF = 0x72 = 114` (untuk indeks ganjil).
+* Key Bytes:
+  * `wupperLeft = (2674 >> 8) & 0xFF = 0x0A = 10` (for even indices).
+  * `wupperRight = 2674 & 0xFF = 0x72 = 114` (for odd indices).
 
-### Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* Deduksi diferensial terhadap domain suffix FLARE-On (`@flare-on.com`) membuktikan konvergensi:
-  * 6 indeks genap (18, 20, 22, 24, 26, 28) menghasilkan nilai kunci 10 (100% konsisten).
-  * 7 indeks ganjil (17, 19, 21, 23, 25, 27, 29) menghasilkan nilai kunci 114 (100% konsisten).
+### Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* Differential deduction against the FLARE-On domain suffix (`@flare-on.com`) confirms convergence:
+  * 6 even indices (18, 20, 22, 24, 26, 28) yield key value 10 (100% consistent).
+  * 7 odd indices (17, 19, 21, 23, 25, 27, 29) yield key value 114 (100% consistent).
 
-### Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
-* Pengujian membuktikan tidak ada jalur eksekusi klik kiri yang dapat menghasilkan flag. Nilai 1337 secara matematis menolak kemungkinan deviasi spasi format fungsi.
+### Eliminating Competing Hypotheses (Self-Red-Team Pass & Refutation)
+* Testing confirms that no left-click execution path can produce the flag. The value `1337` mathematically rules out any whitespace formatting deviations in the serialized function string.
 
-### Pencocokan Pola Karakter & Verifikasi Masking
-* **Kandidat Flag:** `triskaidekaphobia@flare-on.com` (30 karakter).
-* **Makna Semantik:** Ketakutan ekstrem terhadap angka 13 (FLARE-On 13).
+### Character Pattern Matching & Mask Verification
+* **Candidate Flag:** `triskaidekaphobia@flare-on.com` (30 characters).
+* **Semantic Meaning:** Extreme fear of the number 13 (FLARE-On 13).
 
-### Jawaban Akhir Terverifikasi
+### Verified Final Answer
 ```text
 triskaidekaphobia@flare-on.com
 ```
 
 ---
 
-## 5. Pembahasan Task 2: GhostStream
+## 5. Task 2 Walkthrough: GhostStream
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 2 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-| Target Pertanyaan:
+  Zero-Knowledge Playbook: Task 2 Investigation from Scratch (No Assumptions & No Scripts)
+| Target Question:
 | Task 2: 2 - GhostStream (FLARE-On 13)
-| Format Mask: *************************@flare-on.com (38 karakter)
+| Format Mask: *************************@flare-on.com (38 characters)
 ```
 
-### Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+### Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 * **MITRE ATT&CK Mapping:** 
   * **T1564.004:** Hide Artifacts: NTFS File Attributes / Alternate Data Streams
   * **T1055:** Process Injection / In-Memory API Hooking
   * **T1559.001:** Inter-Process Communication: Component Object Model / Named Pipes
   * **T1027:** Obfuscated/Encrypted Files or Information
-* **Hipotesis Awal:** Analis menerima arsip berkas WIM bernama `GhostStream.wim`. Deskripsi tantangan merujuk pada "haunted executable", "botched vial of PolyjuicePotion.txt", dan batasan "7 days". Analis belum mengetahui isi biner, mekanisme persistensi ADS, atau struktur kunci dekripsi. Sasaran awal adalah membongkar arsip WIM, mendeteksi aliran data alternatif (ADS), membongkar PE utama dan komponen embedded, serta memetakan keterkaitan temporal dan kriptografi stream.
+* **Initial Hypothesis:** The analyst receives a WIM archive named `GhostStream.wim`. The challenge description references a "haunted executable", a "botched vial of PolyjuicePotion.txt", and a "7 days" constraint. The analyst initially knows nothing about the binary contents, ADS persistence mechanism, or decryption key structure. The initial goal is to unpack the WIM archive, detect alternate data streams (ADS), inspect the main PE and embedded components, and map the temporal and stream-cipher dependencies.
 
-### Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** Berkas apa yang tersimpan dalam arsip `2-GhostStream.7z` dan struktur internal apa yang dimiliki kontainer WIM?
-* **Langkah Eksekusi:**
+### Phase 1: Evidence Discovery
+* **Analyst Question:** Which files are stored inside `2-GhostStream.7z`, and what internal structure does the WIM container have?
+* **Execution Steps:**
   ```bash
   7z x -pflare -y 2-GhostStream.7z
   7z l GhostStream.wim
   7z x -y GhostStream.wim
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Listing archive: GhostStream.wim
      Date      Time    Attr         Size   Compressed  Name
@@ -153,28 +153,28 @@ triskaidekaphobia@flare-on.com
   ------------------- ----- ------------ ------------  ------------------------
   2026-07-12 16:23:32                 18           18  1 alternate streams
   ```
-* **Temuan Kunci (Smoking Gun):** Ekstraksi WIM mengekspos berkas NTFS ADS:
-  `GhostStream/PolyjuicePotion.txt:LordVoldemort` berukuran 18 byte.
-  Isi stream mentah: `AlbusDumbledore \r\n`.
+* **Key Finding (Smoking Gun):** Extracting the WIM exposes the NTFS ADS file:
+  `GhostStream/PolyjuicePotion.txt:LordVoldemort` (18 bytes).
+  Raw stream contents: `AlbusDumbledore \r\n`.
 
-### Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* Pemeriksaan struktur `GhostStream.exe`:
-  * Tipe: PE32+ (x86-64), ImageBase: `0x140000000`.
-  * Resource Section: Memuat resource tipe `BIN` dengan ID `101` berukuran 14,848 byte.
-  * Header resource: `4D 5A 90 00` (`MZ`), merupakan executable sekunder (`embedded.exe`).
-* Pemeriksaan struktur `embedded.exe`:
-  * Mengimpor API Named Pipe: `CreateFileA`, `WaitNamedPipeA`, `ReadFile`.
-  * Membuka target: `\\.\pipe\FlareChallenge`.
-  * Memuat string evaluasi keberhasilan: `[SUCCESS] Decrypted Flag: %s` dan `[FAILED] Try again with better debugging`.
+### Phase 2: Schema Inspection & Keys Discovery
+* Structure inspection of `GhostStream.exe`:
+  * Type: PE32+ (x86-64), ImageBase: `0x140000000`.
+  * Resource Section: Contains a `BIN` resource with ID `101` of size 14,848 bytes.
+  * Resource header: `4D 5A 90 00` (`MZ`), indicating a secondary executable (`embedded.exe`).
+* Structure inspection of `embedded.exe`:
+  * Imports Named Pipe APIs: `CreateFileA`, `WaitNamedPipeA`, `ReadFile`.
+  * Opens target: `\\.\pipe\FlareChallenge`.
+  * Contains success evaluation strings: `[SUCCESS] Decrypted Flag: %s` and `[FAILED] Try again with better debugging`.
 
-### Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* `GhostStream.exe` mengimplementasikan fungsi decoding string internal pada `0x140001130`:
-  * Rumus transformasi berbasis karakter nama modul `GhostStream.exe`:
+### Phase 3: Value & Frequency Baselining
+* `GhostStream.exe` implements an internal string-decoding function at `0x140001130`:
+  * Transformation formula based on characters from the module name `GhostStream.exe`:
     `r9b = ord('r') ^ ord('G') = 0x72 ^ 0x47 = 0x35`.
-* Resolusi dinamis pada `GhostStream.exe` memulihkan API dan string tersembunyi:
+* Dynamic resolution in `GhostStream.exe` recovers hidden APIs and strings:
   * `0x140001713`: `GetProcessTimes`
   * `0x1400017dd`: `GetSystemTimeAsFileTime`
-  * `0x140001aa0`: Format path ADS: `%sPolyjuicePotion.txt:LordVoldemort`
+  * `0x140001aa0`: ADS path format: `%sPolyjuicePotion.txt:LordVoldemort`
   * `0x140001fcc`: `OpenClipboard`
   * `0x1400021e0`: `NtSetInformationThread` (ThreadHideFromDebugger)
   * `0x140002389`: `RegisterClassExA`
@@ -183,34 +183,34 @@ triskaidekaphobia@flare-on.com
   * `0x140002577`: `CreateNamedPipeA`
   * `0x140002645`: `ConnectNamedPipe`
 
-### Fase 4: Perburuan Anomali & Rekonstruksi Waktu (The Temporal Anomaly Hunt)
-* **Kausalitas Temporal 7 Hari (10,080 Menit):**
-  Fungsi pada `0x140001680` menghitung selisih waktu pembuatan proses terhadap waktu sistem:
+### Phase 4: The Temporal Anomaly Hunt
+* **7-Day (10,080-Minute) Temporal Causality:**
+  The function at `0x140001680` computes the difference between the process creation time and system time:
   $$\Delta t = \text{currentTime} - \text{creationTime}$$
   $$\text{elapsedMinutes} = \frac{\Delta t \times \text{0xE5109EC205D7BEA7}}{2^{93}} \approx \frac{\Delta t}{600{,}000{,}000}$$
-  Di dalam `WndProc` (`0x140001b20`), nilai `elapsedMinutes` dibandingkan dengan variabel register `esi` pada `0x140001baa`:
-  $$\text{esi} = (\text{len("GhostStream.exe")} \times \text{0x29F}) + \text{0xF} = (15 \times 671) + 15 = 10{,}080 \text{ menit} = 7 \text{ hari}$$
-* **Logika Polyjuice Potion:**
-  Jika proses dieksekusi normal ($\text{elapsedMinutes} < 10080$), efek ramuan masih aktif (`[*] The Polyjuice Potion is still effective, preventing the true identity from being revealed.`).
-  Saat $\text{elapsedMinutes} > 10080$, kondisi `cmp [r9+0x10], rax` terpenuhi dan alur memasuki transformasi identitas asli.
+  Inside `WndProc` (`0x140001b20`), `elapsedMinutes` is compared against register `esi` at `0x140001baa`:
+  $$\text{esi} = (\text{len("GhostStream.exe")} \times \text{0x29F}) + \text{0xF} = (15 \times 671) + 15 = 10{,}080 \text{ minutes} = 7 \text{ days}$$
+* **Polyjuice Potion Logic:**
+  Under normal execution ($\text{elapsedMinutes} < 10080$), the potion effect remains active (`[*] The Polyjuice Potion is still effective, preventing the true identity from being revealed.`).
+  When $\text{elapsedMinutes} > 10080$, the condition `cmp [r9+0x10], rax` is satisfied and execution enters the true-identity transformation.
 
-### Fase 5: Rekonstruksi Transformasi Identitas (Identity Metamorphosis)
-* **Kondisi Window Procedure (`0x140001b20`):**
-  1. Saat pesan `WM_NCCREATE` (`0x81`), `SetWindowLongPtrW` menyimpan pointer parameter pembuatan.
-  2. Saat pesan `WM_NCCALCSIZE` (`0x83`), status pesan dicatat: `[r9+0x20] = 0x83`.
-  3. Saat pesan `WM_CREATE` (`0x01`):
+### Phase 5: Reconstructing Identity Metamorphosis
+* **Window Procedure Conditions (`0x140001b20`):**
+  1. On `WM_NCCREATE` (`0x81`), `SetWindowLongPtrW` stores the creation parameter pointer.
+  2. On `WM_NCCALCSIZE` (`0x83`), the message state is recorded: `[r9+0x20] = 0x83`.
+  3. On `WM_CREATE` (`0x01`):
      $$r11b = \text{msg} \oplus [r9+0x20] = 0x01 \oplus 0x83 = 0x82$$
-* **Penerapan Mask Kriptografis pada Buffer `AlbusDumbledore`:**
-  Buffer string berukuran 15 byte di-XOR dengan `r11b = 0x82` dan array konstanta mask:
+* **Applying the Cryptographic Mask to the `AlbusDumbledore` Buffer:**
+  The 15-byte string buffer is XORed with `r11b = 0x82` and a constant mask array:
   `[0x8b, 0x8f, 0x92, 0x85, 0x88, 0x96, 0x98, 0x9b, 0x94, 0x8b, 0x95, 0xe6, 0xed, 0xf0, 0xe7]`
-  Kalkulasi matematis:
+  Mathematical calculation:
   `AlbusDumbledore` $\oplus$ `0x82` $\oplus$ Mask = `HarryPotter\x00\x00\x00\x00`.
-* Identitas asli terungkap sebagai `HarryPotter`. String ini kemudian ditulis oleh `GhostStream.exe` ke named pipe `\\.\pipe\FlareChallenge`.
+* The true identity is revealed as `HarryPotter`. This string is then written by `GhostStream.exe` to the named pipe `\\.\pipe\FlareChallenge`.
 
-### Fase 6: Analisis In-Memory Hooking & Custom PRGA pada `embedded.exe`
-* `embedded.exe` membaca string kunci `HarryPotter` dari named pipe `\\.\pipe\FlareChallenge`.
-* **API Hooking pada `strlen` (`ucrtbase.dll`):**
-  `embedded.exe` mem-patch fungsi `strlen` dengan stub dinamis:
+### Phase 6: In-Memory Hooking & Custom PRGA Analysis in `embedded.exe`
+* `embedded.exe` reads the key string `HarryPotter` from the named pipe `\\.\pipe\FlareChallenge`.
+* **API Hooking on `strlen` (`ucrtbase.dll`):**
+  `embedded.exe` patches `strlen` with a dynamic stub:
   ```assembly
   add byte ptr [rcx], dl
   xor byte ptr [rcx], al    ; al = 0x13
@@ -220,44 +220,44 @@ triskaidekaphobia@flare-on.com
   jne loop
   ret
   ```
-  Saat `strlen` dipanggil terhadap string statis `r13` (`b"Bxs]bv`^u)TpcnolVjN"`), string tersebut dideobfuskasi menjadi mantra: `b"Piertotum Locomotor"`.
-* **Modifikasi PRGA Stream Cipher:**
-  PRGA mengeksekusi 19 iterasi (setiap iterasi mendekripsi 2 byte = 38 byte total):
-  * Byte Genap: Keystream di-XOR dengan `r13[rsi % 19]` dan offset ciphertext `(18 + c) & 0xff`.
-  * Byte Ganjil: Keystream berikutnya di-XOR dengan `r13[(rsi + 1) % 19]` dan `(18 + c) & 0xff`.
-* **Ekstraksi Ciphertext:**
-  Array 38 byte pada RVA `0x1211 - 0x1266` di `embedded.exe`:
+  When `strlen` is called on the static string `r13` (`b"Bxs]bv`^u)TpcnolVjN"`), the string is deobfuscated into the incantation: `b"Piertotum Locomotor"`.
+* **Modified PRGA Stream Cipher:**
+  The PRGA executes 19 iterations (each decrypting 2 bytes = 38 bytes total):
+  * Even Byte: Keystream is XORed with `r13[rsi % 19]` and the ciphertext offset `(18 + c) & 0xff`.
+  * Odd Byte: The next keystream byte is XORed with `r13[(rsi + 1) % 19]` and `(18 + c) & 0xff`.
+* **Ciphertext Extraction:**
+  The 38-byte array at RVA `0x1211 - 0x1266` in `embedded.exe`:
   `[0x96, 0x5c, 0x87, 0x35, 0xd7, 0x7a, ..., 0xa5, 0xf8]`
-  Didekripsi menggunakan kunci `HarryPotter` dan string deobfuskasi `Piertotum Locomotor`.
+  Decrypted using the key `HarryPotter` and the deobfuscated string `Piertotum Locomotor`.
 
-### Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+### Eliminating Competing Hypotheses (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Tandingan | Dasar Pengujian | Bukti Penolakan (Fakta Objektif) | Status |
+| Competing Hypothesis | Basis of Test | Refutation Evidence (Objective Facts) | Status |
 | :--- | :--- | :--- | :--- |
-| H1: Kunci pipe langsung menggunakan isi teks utama `PolyjuicePotion.txt` | Panjang string pada `0x140002489` | Panjang 316 byte melebihi batas 20 byte (`0x14`), memicu pesan kegagalan dan terminasi | Ditolak |
-| H2: Kunci pipe menggunakan isi mentah stream `AlbusDumbledore` | Pengecekan byte awal pada `0x140002497` | Byte `0x41` ('A') memicu blok percabangan ramuan efektif tanpa penulisan ke pipe | Ditolak |
-| H3: Stream cipher `embedded.exe` adalah RC4 murni standar | Analisis instruksi PRGA `0x140001561` | Terbukti memuat intervensi XOR terhadap array mantra `Piertotum Locomotor` dan pergeseran indeks 18 | Ditolak |
+| H1: The pipe key directly uses the main text of `PolyjuicePotion.txt` | String length check at `0x140002489` | 316-byte length exceeds the 20-byte limit (`0x14`), triggering a failure message and termination | Rejected |
+| H2: The pipe key uses the raw ADS stream contents `AlbusDumbledore` | Leading-byte check at `0x140002497` | Byte `0x41` ('A') triggers the potion-still-effective branch without writing to the pipe | Rejected |
+| H3: The `embedded.exe` stream cipher is standard unmodified RC4 | Analysis of PRGA instructions at `0x140001561` | Proven to include XOR intervention with the `Piertotum Locomotor` incantation array and an index offset of 18 | Rejected |
 
-### Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com`
-* **Format Mask:** `*************************@flare-on.com` (38 karakter).
-* **Penghitungan Karakter:**
-  * Prefix: `y0u_kn0w_n07h1n6_j0n_5n0w` (25 karakter)
-  * Separator: `@` (1 karakter)
-  * Suffix domain: `flare-on.com` (12 karakter)
-  * Total Panjang: 38 karakter (persis 38 byte ciphertext).
+### Character Pattern Matching & Mask Verification
+* **Candidate Flag:** `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com`
+* **Format Mask:** `*************************@flare-on.com` (38 characters).
+* **Character Count:**
+  * Prefix: `y0u_kn0w_n07h1n6_j0n_5n0w` (25 characters)
+  * Separator: `@` (1 character)
+  * Domain suffix: `flare-on.com` (12 characters)
+  * Total Length: 38 characters (matching the 38-byte ciphertext exactly).
 
-### Jawaban Akhir Terverifikasi
+### Verified Final Answer
 ```text
 y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com
 ```
 
 ---
 
-## 6. Skrip Reproduksi Mandiri Python (Standalone Solvers)
+## 6. Standalone Python Reproduction Scripts (Solvers)
 
-### Solver Challenge 1 (FLAreCAPTCHA)
-Tersedia pada berkas `solve.py`:
+### Challenge 1 Solver (FLAreCAPTCHA)
+Available in `solve.py`:
 ```python
 def extract_flarecaptcha_flag():
     ciphertext = [123, 5, 102, 4, 100, 22, 102, 19, 106, 28, 110, 7, 103, 24, 109, 30, 110, 55, 105, 27, 110, 5, 106, 90, 96, 25, 33, 20, 96, 26]
@@ -275,8 +275,8 @@ def extract_flarecaptcha_flag():
     return "".join(flag)
 ```
 
-### Solver Challenge 2 (GhostStream)
-Tersedia pada berkas `solve_challenge2.py`:
+### Challenge 2 Solver (GhostStream)
+Available in `solve_challenge2.py`:
 ```python
 def extract_ghoststream_flag():
     ciphertext = bytes([
@@ -333,37 +333,37 @@ def extract_ghoststream_flag():
 
 ---
 
-## 6. Pembahasan Task 3: FlareOn13.doc
+## 6. Task 3 Walkthrough: FlareOn13.doc
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 3 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-| Target Pertanyaan:
+  Zero-Knowledge Playbook: Task 3 Investigation from Scratch (No Assumptions & No Scripts)
+| Target Question:
 | Task 3: 3 - FlareOn13.doc (FLARE-On 13)
-| Format Mask: **************************************** (40 karakter)
+| Format Mask: **************************************** (40 characters)
 ```
 
-### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 * **MITRE ATT&CK Mapping:** T1027 (Obfuscated/Encrypted Files: Polyglot Files), T1204.002 (User Execution: Malicious File), T1588.002 (Obtain Capabilities: Tool/Binary Obfuscation).
-* **Hipotesis Awal:** Analis menerima sebuah dokumen bertajuk `flareon13.doc` (1,855,887 byte) dari arsip `3-flareon13_doc.7z` dengan sandi pembuka `flare`. Tanpa membuat asumsi bahwa berkas ini hanyalah dokumen teks biasa (seperti Microsoft Word OLE2/DOCX), analis memegang *null hypothesis*: berkas biner ini berpotensi merupakan format polyglot modular yang memuat beberapa spesifikasi biner terpisah. Penelusuran struktur dilakukan berbasis tanda pengenal biner mentah (*magic bytes*), struktur partisi/sektor, objek stream, dan logika validasi pada biner target.
+* **Initial Hypothesis:** The analyst receives a document named `flareon13.doc` (1,855,887 bytes) from the archive `3-flareon13_doc.7z` with the extraction password `flare`. Without assuming the file is an ordinary text document (such as Microsoft Word OLE2/DOCX), the analyst maintains a *null hypothesis*: this binary may be a modular polyglot file embedding multiple distinct binary specifications. Structural exploration is driven by raw binary signatures (*magic bytes*), partition/sector layouts, stream objects, and the target binary's validation logic.
 
-### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** Berkas apa saja yang terkandung di dalam artefak tantangan, dan bagaimana parser sistem berkas mengidentifikasi `flareon13.doc`?
-* **Langkah Eksekusi:**
+### 2. Phase 1: Evidence Discovery
+* **Analyst Question:** Which files are contained in the challenge artifact, and how do file-system parsers identify `flareon13.doc`?
+* **Execution Steps:**
   ```bash
   7z x -pflare 3-flareon13_doc.7z
   ls -lh flareon13.doc
   file flareon13.doc
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   -rw-r--r-- 1 unamed unamed 1.8M Aug  2 18:04 flareon13.doc
   flareon13.doc: DOS executable (COM)
   ```
-* **Alasan Pemilihan File (Why):** Berkas `flareon13.doc` adalah satu-satunya artefak yang didistribusikan. Label ekstensi `.doc` bertolak belakang dengan tipe biner `DOS executable (COM)` yang diidentifikasi oleh utilitas `file`, membuktikan adanya teknik masquerading atau arsitektur polyglot multi-format.
+* **File Selection Rationale (Why):** `flareon13.doc` is the sole distributed artifact. Its `.doc` extension conflicts with the `DOS executable (COM)` binary type identified by `file`, proving either masquerading or a multi-format polyglot architecture.
 
-### 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** Lapisan format data apa saja yang disatukan di dalam biner `flareon13.doc`?
-* **Langkah Eksekusi:** Pemindaian signature biner pada rentang offset berkas (0 hingga 1,855,887 byte):
+### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** Which data-format layers are combined within the `flareon13.doc` binary?
+* **Execution Steps:** Scanning binary signatures across the file offset range (0 to 1,855,887 bytes):
   ```bash
   python3 -c "
   with open('flareon13.doc', 'rb') as f:
@@ -374,79 +374,79 @@ def extract_ghoststream_flag():
   print('Offset 0x1C4F8F (VHD):', d[-512:-504])
   "
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Offset 0x000000: b'\xeb\x5e\x90\x90' (JMP 0x60; NOP; NOP)
   Offset 0x000084: b'%PDF-1.1'
   Offset 0x1C4E3F (PK): 1855039
   Offset 0x1C4F8F (VHD): b'conectix'
   ```
-* **Temuan Struktur Skema (Ground Truth):** `flareon13.doc` adalah polyglot 6-lapis:
-  1. **Lapisan 1 (Offset 0):** MS-DOS 16-bit COM executable.
-  2. **Lapisan 2 (Offset 132 / 0x84):** Dokumen Adobe PDF 1.1 (`%PDF-1.1`).
-  3. **Lapisan 3 (Struktur Sektor 2352-byte):** Citra mentah CD-ROM Mode 1 yang memuat struktur sistem berkas UDF (Universal Disk Format).
-  4. **Lapisan 4 (Di dalam partisi UDF):** Mach-O Fat Binary (`click_me`) yang membungkus arsitektur `arm64` (68,560 byte) dan `arm64e` (404,512 byte).
-  5. **Lapisan 5 (Offset 1855039):** Arsip ZIP yang memuat berkas `flag.txt` (terenkripsi ZipCrypto, kompresi Method 2 Reduce Factor 1).
-  6. **Lapisan 6 (512 byte terakhir):** Fixed Virtual Hard Disk (VHD) footer ber-signature `conectix`.
+* **Schema Findings (Ground Truth):** `flareon13.doc` is a 6-layer polyglot:
+  1. **Layer 1 (Offset 0):** MS-DOS 16-bit COM executable.
+  2. **Layer 2 (Offset 132 / 0x84):** Adobe PDF 1.1 document (`%PDF-1.1`).
+  3. **Layer 3 (2,352-byte Sector Structure):** Raw CD-ROM Mode 1 image containing a UDF (Universal Disk Format) file system.
+  4. **Layer 4 (Inside the UDF Partition):** Mach-O Fat Binary (`click_me`) bundling `arm64` (68,560 bytes) and `arm64e` (404,512 bytes) architectures.
+  5. **Layer 5 (Offset 1855039):** ZIP archive containing `flag.txt` (ZipCrypto-encrypted, Method 2 Reduce Factor 1 compression).
+  6. **Layer 6 (Final 512 bytes):** Fixed Virtual Hard Disk (VHD) footer with the `conectix` signature.
 
-### 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** Bagaimana logika verifikasi flag dirancang di dalam executable utama (`click_me_arm64e`)?
-* **Langkah Eksekusi:** Analisis biner pada biner `click_me_arm64e` (dibangun menggunakan bahasa Crystal). Pemeriksaan segmen data statis pada fungsi utama (`0x1000015d0` - `0x100003500`) mengungkap pemrosesan 6 string input yang masing-masing diuji terhadap hash MD5 target di offset `0x35e30`:
+### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** How is the flag verification logic designed inside the main executable (`click_me_arm64e`)?
+* **Execution Steps:** Binary analysis of `click_me_arm64e` (built with the Crystal programming language). Inspecting static data segments in the main function (`0x1000015d0` - `0x100003500`) reveals processing of 6 input strings, each tested against a target MD5 hash at offset `0x35e30`:
   ```python
-  # Ekstraksi target hash MD5 dari offset 0x35e30 (nybble packing)
+  # Extract target MD5 hashes from offset 0x35e30 (nybble packing)
   # Hash 1: d82180ab7986e8c8286ef00f16c04885
   # Hash 2: 555cca3a364f57bd4e550e8758f1c08d
   # Hash 3: c790cb74ddc76a4f9f83c9f79882d6fc
   # Hash 4: cf0cbd1b55755a81ff87f2be8fba8ebf
   # Hash 5: d400db493c31ebf21fa0b2a4adeae070
   # Hash 6: 9fc1de183e2761585dfce907afa249dc
-```
-* **Raw Output Terminal (Algoritma Penurunan Kunci & Ciphertext):**
-  * Target Ciphertext (offset `0x35ef0`, 40 byte):
+  ```
+* **Raw Terminal Output (Key Derivation Algorithm & Ciphertext):**
+  * Target Ciphertext (offset `0x35ef0`, 40 bytes):
     `645128013769750e50451f917558f493e3aeed5a51d0cbfae98eed185e1b00b042a8f813a9d5551c`
-  * Formulasi Penurunan Kunci Enkripsi Flag:
+  * Flag Encryption Key Derivation Formula:
     $$\text{Key}_{\text{RC4}} = \bigoplus_{i=1}^6 \text{SHA-256}(\text{Input}_i)$$
-* **Temuan Kunci (Smoking Gun Indicator):** Terdapat 6 target input yang secara mekanis harus dipetakan tepat satu per satu ke setiap lapisan format polyglot.
+* **Key Finding (Smoking Gun Indicator):** There are 6 target inputs that must be mechanically mapped one-to-one across the polyglot format layers.
 
-### 5. Fase 4: Perburuan Anomali & Rekonstruksi 6 Masukan Lapisan (The Anomaly Hunt)
+### 5. Phase 4: The Anomaly Hunt & Reconstruction of the 6 Layer Inputs
 
-#### Lapisan 1: MS-DOS COM Executable (Input 1)
-* **Mekanisme:** Instruksi awal melompat ke offset `0x60` (basis COM `0x160`). Program mengeksekusi self-modifying code: melakukan XOR 5 byte (`0x03, 0x05, 0x02, 0x13, 0x17`) dan pengurangan 16-bit (`w - 0x097b`) untuk menghasilkan pemanggilan DOS API `int 21h, ah=09h` (Print String terminated by `$`) pada register `dx=0x160`, lalu keluar dengan `int 20h`.
-* **String Terdekripsi:** `FLARE-STANDARD-ANTIVIRUS-TEST-FILE!`
-* **Verifikasi Kriptografis:** `MD5("FLARE-STANDARD-ANTIVIRUS-TEST-FILE!") = d82180ab7986e8c8286ef00f16c04885` -> **Cocok 100% dengan Hash 1**.
+#### Layer 1: MS-DOS COM Executable (Input 1)
+* **Mechanism:** The initial instruction jumps to offset `0x60` (COM base `0x160`). The program executes self-modifying code: performing a 5-byte XOR (`0x03, 0x05, 0x02, 0x13, 0x17`) and 16-bit subtraction (`w - 0x097b`) to construct a DOS API call `int 21h, ah=09h` (Print String terminated by `$`) with `dx=0x160`, then exits via `int 20h`.
+* **Decrypted String:** `FLARE-STANDARD-ANTIVIRUS-TEST-FILE!`
+* **Cryptographic Verification:** `MD5("FLARE-STANDARD-ANTIVIRUS-TEST-FILE!") = d82180ab7986e8c8286ef00f16c04885` -> **100% Match with Hash 1**.
 
-#### Lapisan 2: PDF Stream Objek 5 (Input 2)
-* **Mekanisme:** Dokumen PDF terenkripsi dengan Standard Security Handler V=1, R=2 (RC4 40-bit dengan kata sandi kosong). Dekripsi objek stream 5 mengungkap operator teks tak terlihat (`3 Tr` - *Set text rendering mode to Neither fill nor stroke*). String heksadesimal yang dicetak memuat deretan byte `9481899586998194856d8582838489836d878896a2a3`.
-* **Decoding Karakter:** Deretan byte tersebut merupakan teks yang dikodekan dalam format IBM EBCDIC (CP037).
-* **String Terdekripsi:** `mainframe_ebcdic_ghost`
-* **Verifikasi Kriptografis:** `MD5("mainframe_ebcdic_ghost") = 555cca3a364f57bd4e550e8758f1c08d` -> **Cocok 100% dengan Hash 2**.
+#### Layer 2: PDF Object 5 Stream (Input 2)
+* **Mechanism:** The PDF document is encrypted with the Standard Security Handler V=1, R=2 (40-bit RC4 with an empty password). Decrypting Object 5's stream reveals an invisible text operator (`3 Tr` - *Set text rendering mode to Neither fill nor stroke*). The printed hexadecimal string contains the byte sequence `9481899586998194856d8582838489836d878896a2a3`.
+* **Character Decoding:** This byte sequence represents text encoded in IBM EBCDIC (CP037).
+* **Decrypted String:** `mainframe_ebcdic_ghost`
+* **Cryptographic Verification:** `MD5("mainframe_ebcdic_ghost") = 555cca3a364f57bd4e550e8758f1c08d` -> **100% Match with Hash 2**.
 
-#### Lapisan 3: PDF JBIG2 Image Stream Objek 8 (Input 3)
-* **Mekanisme:** Objek 8 pada PDF merupakan kamus XObject Subtype Image dengan filter `/JBIG2Decode`. Resolusi citra adalah 808 x 48 piksel (1-bit monochrome). Ekstraksi dan rasterisasi piksel hitam-putih memvisualisasikan teks bitmap faks berukuran 808x48.
-* **String Terekstraksi:** `jbig2_fax_geometry`
-* **Verifikasi Kriptografis:** `MD5("jbig2_fax_geometry") = c790cb74ddc76a4f9f83c9f79882d6fc` -> **Cocok 100% dengan Hash 3**.
+#### Layer 3: PDF Object 8 JBIG2 Image Stream (Input 3)
+* **Mechanism:** Object 8 in the PDF is an Image XObject dictionary using the `/JBIG2Decode` filter. The image resolution is 808 x 48 pixels (1-bit monochrome). Extracting and rasterizing the black-and-white pixels renders an 808x48 fax bitmap text image.
+* **Extracted String:** `jbig2_fax_geometry`
+* **Cryptographic Verification:** `MD5("jbig2_fax_geometry") = c790cb74ddc76a4f9f83c9f79882d6fc` -> **100% Match with Hash 3**.
 
-#### Lapisan 4: Citra CD-ROM / Sistem Berkas UDF (Input 4)
-* **Mekanisme:** Pemisahan sektor CD-ROM Mode 1 (konversi dari frame fisik 2352-byte ke data sektor logis 2048-byte) menghasilkan citra ISO berformat UDF. Pada sektor volume descriptor 21 dan 37, terdapat Implementation Identifier terdaftar pada descriptor penanda UDF.
-* **String Terekstraksi:** `udf_tagged_descriptor`
-* **Verifikasi Kriptografis:** `MD5("udf_tagged_descriptor") = cf0cbd1b55755a81ff87f2be8fba8ebf` -> **Cocok 100% dengan Hash 4**.
+#### Layer 4: CD-ROM Image / UDF File System (Input 4)
+* **Mechanism:** Stripping CD-ROM Mode 1 sectors (converting 2,352-byte physical frames to 2,048-byte logical sector data) produces a UDF-formatted ISO image. In volume descriptor sectors 21 and 37, a registered Implementation Identifier is present inside the UDF tag descriptor.
+* **Extracted String:** `udf_tagged_descriptor`
+* **Cryptographic Verification:** `MD5("udf_tagged_descriptor") = cf0cbd1b55755a81ff87f2be8fba8ebf` -> **100% Match with Hash 4**.
 
-#### Lapisan 5: Berkas Terkompresi ZIP Reduce Factor 1 (Input 5)
-* **Mekanisme:** Pada offset berkas 1855039 (`0x1C4E3F`), ditemukan local header ZIP untuk berkas `flag.txt` (ukuran uncompressed 18 byte, CRC-32 `0x25130dea`, kompresi Method 2: PKWARE Reduce Factor 1, terenkripsi ZipCrypto).
-* **Pemecahan Sandi & Dekompresi:** Dibangun alat pemecah sandi C mandiri (`crack_zip.c`) yang mengintegrasikan mesin dekompresi `ozunreduce.h` dengan verifikasi ZipCrypto KSA. Pengujian terhadap wordlist membongkar kata sandi arsip: `'infected'`.
-* **String Terdekripsi:** `reduce_not_deflate` (18 byte)
-* **Verifikasi Kriptografis:**
-  * CRC-32: `0x25130dea` (Cocok 100%).
-  * MD5: `MD5("reduce_not_deflate") = d400db493c31ebf21fa0b2a4adeae070` -> **Cocok 100% dengan Hash 5**.
+#### Layer 5: ZIP Reduce Factor 1 Compressed File (Input 5)
+* **Mechanism:** At file offset 1855039 (`0x1C4E3F`), a ZIP local file header exists for `flag.txt` (uncompressed size 18 bytes, CRC-32 `0x25130dea`, compression Method 2: PKWARE Reduce Factor 1, ZipCrypto-encrypted).
+* **Password Cracking & Decompression:** A standalone C cracker (`crack_zip.c`) was built combining the `ozunreduce.h` decompression engine with ZipCrypto KSA verification. Wordlist testing recovered the archive password: `'infected'`.
+* **Decrypted String:** `reduce_not_deflate` (18 bytes)
+* **Cryptographic Verification:**
+  * CRC-32: `0x25130dea` (100% Match).
+  * MD5: `MD5("reduce_not_deflate") = d400db493c31ebf21fa0b2a4adeae070` -> **100% Match with Hash 5**.
 
-#### Lapisan 6: Slice ARM64 Universal Mach-O Binary (Input 6)
-* **Mekanisme:** Slice arsitektur `arm64` (offset `0x1000`) dari universal Mach-O binary `click_me` memuat fungsi kriptografis internal (alamat `0x100000720` - `0x100000aa4`). Fungsi ini mengeksekusi perhitungan SHA-1 internal terhadap data string tersembunyi `totally_fake_flag` yang dipadukan dengan transformasi register vektor NEON dan XOR masking.
-* **Emulasi Biner:** Rutin dieksekusi secara terisolasi menggunakan Unicorn Engine ARM64 (mengaktifkan register floating-point/SIMD via `CPACR_EL1`).
-* **String Terekstraksi:** `Ød1n_373rn4l_fl4r3` (`b'\xc3\x98d1n_373rn4l_fl4r3'`)
-* **Verifikasi Kriptografis:** `MD5(b"\xc3\x98d1n_373rn4l_fl4r3") = 9fc1de183e2761585dfce907afa249dc` -> **Cocok 100% dengan Hash 6**.
+#### Layer 6: ARM64 Slice of the Universal Mach-O Binary (Input 6)
+* **Mechanism:** The `arm64` architecture slice (offset `0x1000`) of the universal Mach-O binary `click_me` contains an internal cryptographic routine (addresses `0x100000720` - `0x100000aa4`). This routine computes an internal SHA-1 digest over the hidden string `totally_fake_flag` combined with NEON vector-register transformations and XOR masking.
+* **Binary Emulation:** The routine was executed in isolation using Unicorn Engine ARM64 (enabling floating-point/SIMD registers via `CPACR_EL1`).
+* **Extracted String:** `Ød1n_373rn4l_fl4r3` (`b'\xc3\x98d1n_373rn4l_fl4r3'`)
+* **Cryptographic Verification:** `MD5(b"\xc3\x98d1n_373rn4l_fl4r3") = 9fc1de183e2761585dfce907afa249dc` -> **100% Match with Hash 6**.
 
-### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Kripto (Timeline & Chain of Events)
-* **Kompilasi Kunci Simetris 32-Byte:**
+### 6. Phase 5: Cryptographic Timeline & Chain of Events
+* **32-Byte Symmetric Key Compilation:**
   ```python
   inputs = [
       b"FLARE-STANDARD-ANTIVIRUS-TEST-FILE!",
@@ -456,72 +456,72 @@ def extract_ghoststream_flag():
       b"reduce_not_deflate",
       b"\xc3\x98d1n_373rn4l_fl4r3",
   ]
-  # Kunci RC4 diperoleh dari XOR beruntun seluruh hash SHA-256 masukan:
+  # The RC4 key is derived by sequentially XORing the SHA-256 hashes of all inputs:
   # key = sha256(in1) ^ sha256(in2) ^ sha256(in3) ^ sha256(in4) ^ sha256(in5) ^ sha256(in6)
-```
-* **Nilai Kunci Terverifikasi:**
+  ```
+* **Verified Key Value:**
   `5517bf5185094a81c64837a1387c8c2d755a2b26cbe342b34752ef62da43f473`
-* **Dekripsi Stream Cipher RC4:**
-  Mendekripsi 40 byte ciphertext:
+* **RC4 Stream Cipher Decryption:**
+  Decrypts the 40-byte ciphertext:
   `645128013769750e50451f917558f493e3aeed5a51d0cbfae98eed185e1b00b042a8f813a9d5551c`
-* **Hasil Dekripsi Plaintext:**
+* **Decrypted Plaintext Result:**
   `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`
 
-### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-1. **Sensor 1 (Verifikasi Hash MD5):** Seluruh 6 masukan lapisan secara independen menghasilkan kecocokan 100% terhadap tabel hash hardcoded pada biner `click_me_arm64e`.
-2. **Sensor 2 (Integritas ZIP CRC-32):** Masukan lapisan 5 (`reduce_not_deflate`) terbukti menghasilkan CRC-32 `0x25130dea` yang identik dengan header berkas `flag.txt` di arsip ZIP.
-3. **Sensor 3 (Konvergensi Suffix & Semantik):** Plaintext yang dihasilkan memiliki panjang 40 karakter, berformat ASCII leetspeak terstruktur (*"Just a little treasure HUNT"*), dan diakhiri dengan domain resmi `@flare-on.com`.
+### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+1. **Sensor 1 (MD5 Hash Verification):** All 6 layer inputs independently produce a 100% match against the hardcoded hash table in the `click_me_arm64e` binary.
+2. **Sensor 2 (ZIP CRC-32 Integrity):** Layer 5 input (`reduce_not_deflate`) produces CRC-32 `0x25130dea`, identical to the `flag.txt` header in the ZIP archive.
+3. **Sensor 3 (Suffix & Semantic Convergence):** The resulting plaintext is 40 characters long, formatted in structured ASCII leetspeak (*"Just a little treasure HUNT"*), and ends with the official `@flare-on.com` domain.
 
-### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+### 8. Eliminating Competing Hypotheses (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Alternatif | Dasar Pengujian | Hasil Pengujian & Alasan Refutasi |
+| Alternative Hypothesis | Basis of Test | Test Result & Refutation Rationale |
 | :--- | :--- | :--- |
-| **Hipotesis A:** `flareon13.doc` hanyalah berkas Word dokumen rusak. | Analisis magic bytes dan struktur partisi sektor. | **Ditolak.** Berkas memiliki header DOS COM valid dan partisi UDF CD-ROM terdefinisi secara presisi. |
-| **Hipotesis B:** Berkas ZIP `flag.txt` menggunakan kompresi standar DEFLATE. | Inspeksi header lokal ZIP pada offset `0x1C4E3F`. | **Ditolak.** Header menetapkan `compression method = 0x02` (PKWARE Reduce Factor 1), yang menolak dekompresor DEFLATE standar. |
-| **Hipotesis C:** Kunci enkripsi dapat ditebak parsial tanpa memecahkan masukan ke-5. | Pengujian sifat stream cipher RC4 KSA. | **Ditolak.** Satu perbedaan bit pada kunci RC4 32-byte memicu efek avalans total pada S-box, merusak seluruh 40 byte plaintext. |
+| **Hypothesis A:** `flareon13.doc` is merely a corrupted Word document. | Magic-byte analysis and sector partition layout inspection. | **Rejected.** The file has a valid DOS COM header and a precisely defined CD-ROM UDF partition. |
+| **Hypothesis B:** The ZIP entry `flag.txt` uses standard DEFLATE compression. | Inspection of the ZIP local header at offset `0x1C4E3F`. | **Rejected.** The header specifies `compression method = 0x02` (PKWARE Reduce Factor 1), which standard DEFLATE decompressors reject. |
+| **Hypothesis C:** The encryption key can be partially guessed without solving the 5th input. | Testing RC4 KSA stream cipher avalanche behavior. | **Rejected.** A single bit difference in the 32-byte RC4 key triggers a complete S-box avalanche, corrupting all 40 plaintext bytes. |
 
-### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`
-* **Verifikasi Format Masking:**
+### 9. Character Pattern Matching & Mask Verification
+* **Candidate Flag:** `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`
+* **Mask Format Verification:**
   * String: `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com`
-  * Panjang: 40 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Format Mask: `****************************************` (40 karakter cocok 100%)
+  * Length: 40 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Format Mask: `****************************************` (40 characters, 100% match)
 
-### 10. Jawaban Akhir Terverifikasi (Final Answer)
+### 10. Verified Final Answer
 ```text
 Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com
 ```
 
 ---
 
-## 7. Zero-Knowledge Playbook: Investigasi Task 4 dari Nol Mutlak
+## 7. Zero-Knowledge Playbook: Task 4 Investigation from Scratch
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 4 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Task 4 Investigation from Scratch (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 4: Dissect the binary before you bake alive, or at least generate enough hash rate to pay off the electricity bill for your captivity.
-│ Format Mask: ************************************************* (51 karakter)
+│ Format Mask: ************************************************* (51 characters)
 ```
 
-### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Konteks & MITRE ATT&CK Mapping:** T1496 (Resource Hijacking - Malicious Cryptomining), T1027 (Obfuscated/Encrypted Files or Information), T1140 (Deobfuscate/Decode Files or Information). Penyerang menggunakan modifikasi penambang CPU open-source (`cpuminer-multi v1.3.7`) yang di-trojanize untuk mengunci muatan kriptografis di balik fungsi derivasi kunci kustom yang terikat pada atribut volum sistem operasi.
-* **Hipotesis Awal (Zero-Knowledge Hypothesis):**
-  1. Biner merupakan executable Windows x86_64 (`ToxicMiner.exe`) berukuran ~4.8 MB.
-  2. Biner tidak benar-benar menghubungkan diri ke blockchain publik, melainkan membajak fungsi hashing internal penambang CPU (`scanhash_sha256d`).
-  3. Terdapat mekanisme kondisional yang mengaburkan flag di balik stream cipher RC4 yang didekripsi saat status tertentu terpenuhi. Analis dilarang mengasumsikan nilai parameter atau menebak flag sebelum mengekstraksi ground truth algoritma kriptografi dan memecahkan kunci secara matematis.
+### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **Context & MITRE ATT&CK Mapping:** T1496 (Resource Hijacking - Malicious Cryptomining), T1027 (Obfuscated/Encrypted Files or Information), T1140 (Deobfuscate/Decode Files or Information). The adversary uses a modified, trojanized fork of the open-source CPU miner (`cpuminer-multi v1.3.7`) to lock a cryptographic payload behind a custom key-derivation function bound to an OS volume attribute.
+* **Initial Hypothesis (Zero-Knowledge Hypothesis):**
+  1. The binary is a Windows x86_64 executable (`ToxicMiner.exe`) of approximately 4.8 MB.
+  2. Rather than genuinely connecting to a public blockchain pool, the binary hijacks the CPU miner's internal hashing routine (`scanhash_sha256d`).
+  3. A conditional mechanism obfuscates the flag behind an RC4 stream cipher decrypted only when specific state criteria are met. The analyst must not assume parameter values or guess the flag before extracting the cryptographic ground truth and mathematically solving for the key.
 
 ---
 
-### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** *Berkas apa saja yang didistribusikan dalam paket tantangan dan bagaimana karakteristik biner target?*
-* **Langkah Eksekusi:**
+### 2. Phase 1: Evidence Discovery
+* **Analyst Question:** *Which files are distributed in the challenge package, and what are the target binary's characteristics?*
+* **Execution Steps:**
   ```bash
   7z l -pflare 4-ToxicMiner.7z
   file ToxicMiner.exe
   sha256sum ToxicMiner.exe
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Listing archive: 4-ToxicMiner.7z
   Date      Time    Attr         Size   Compressed  Name
@@ -531,33 +531,32 @@ Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com
   ToxicMiner.exe: PE32+ executable (console) x86-64, for MS Windows, 7 sections
   ee3a410dc86ea45a45c2aaedd071dd39b58035f066f8c9a134c93d4537a28a93  ToxicMiner.exe
   ```
-* **Alasan Pemilihan File (Why):** Berkas `ToxicMiner.exe` adalah satu-satunya artefak yang disediakan. Seluruh logika eksekusi, hash checking, dan payload flag terenkapsulasi di dalam biner PE32+ ini.
+* **File Selection Rationale (Why):** `ToxicMiner.exe` is the sole artifact provided. All execution logic, hash checks, and the flag payload are encapsulated within this PE32+ binary.
 
 ---
 
-### 3. Fase 2: Inspeksi Skema & Struktur Biner (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** *Bagaimana biner ini dibangun, fungsi apa yang diimpor, dan komponen penambangan mana yang dimodifikasi?*
-* **Langkah Eksekusi:** Ekstraksi string identitas dan tabel impor:
+### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** *How was this binary built, which functions does it import, and which mining components were modified?*
+* **Execution Steps:** Extracting identity strings and import tables:
   ```bash
   strings ToxicMiner.exe | grep -E "cpuminer|stratum|Accepted"
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   cpuminer-multi/1.3.7
   Accepted: %s
   ```
-* **Temuan Struktur Skema (Ground Truth):**
-  * Biner merupakan fork dari `cpuminer-multi 1.3.7` yang dikompilasi dengan MinGW/GCC x86_64.
-  * Terdapat string format log khusus pada RVA `0x1401bd3f0`: `Accepted: %s
-`.
-  * Fungsi penambangan algoritma index `0x27` (`ALGO_SHA256D`) pada RVA `0x140134f70` (`scanhash_sha256d`) telah dimodifikasi secara drastis dibandingkan versi aslinya.
+* **Schema Findings (Ground Truth):**
+  * The binary is a fork of `cpuminer-multi 1.3.7` compiled with MinGW/GCC x86_64.
+  * A custom log format string exists at RVA `0x1401bd3f0`: `Accepted: %s\n`.
+  * The algorithm mining routine at index `0x27` (`ALGO_SHA256D`), RVA `0x140134f70` (`scanhash_sha256d`), has been heavily modified compared to upstream.
 
 ---
 
-### 4. Fase 3: Enumerasi Nilai & Pembongkaran Rutin Algoritma (Value & Frequency Baselining)
-* **Pertanyaan Analis:** *Bagaimana fungsi scanhash_sha256d beroperasi dan apa yang membedakannya dari penambang normal?*
-* **Langkah Eksekusi:** Disassembly fungsi `0x140134f70` menggunakan Capstone Engine.
-* **Raw Output Terminal:**
+### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** *How does `scanhash_sha256d` operate, and what distinguishes it from a normal miner?*
+* **Execution Steps:** Disassembly of function `0x140134f70` using Capstone Engine.
+* **Raw Terminal Output:**
   ```text
   0x140134fce: lea r9, [rip + 0x35db73]        ; &VolumeSerialNumber (0x140492b48)
   0x140134feb: call qword ptr [rip + 0x82077]  ; GetVolumeInformationA(NULL, NULL, 0, &VolumeSerialNumber, ...)
@@ -568,56 +567,56 @@ Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com
   0x1401350c8: mov dword ptr [rbp - 0x7c], r14d    ; Block[1] = nonce
   0x1401350da: call 0x140135240                    ; custom SHA256 transform 1
   0x14013512c: call 0x140135240                    ; custom SHA256 transform 2
-  0x140135156: call memcmp                         ; bandingkan dengan opt_user (-u)
-  0x14013515d: je 0x1401351be                      ; jika cocok, trigger dekripsi flag!
+  0x140135156: call memcmp                         ; compare against opt_user (-u)
+  0x14013515d: je 0x1401351be                      ; if matched, trigger flag decryption!
   ```
-* **Temuan Kunci (Smoking Gun):**
-  1. Penambang tidak menambang blok transaksi pool, melainkan melakukan hash `SHA256d(VolumeSerialNumber || nonce)`.
-  2. Ketika hash cocok dengan target pada argumen `-u`, alur melompat ke `0x1401351be`.
-  3. Pada `0x1401351be`:
-     * Memanggil `derive_key(VolumeSerialNumber, 0x0b501e7e, key_buf)` pada RVA `0x140134ca0`.
-     * Memanggil rutin RC4 pada RVA `0x140134d70` dengan kunci 16-byte (`key_buf[0..15]`) dan ciphertext 51-byte pada offset `0x1401bd3b0`.
-     * Mencetak hasil via `applog(2, "Accepted: %s", decrypted_flag)`.
-  4. **Kausalitas Kriptografis Mutlak:** Ciphertext flag **HANYA** bergantung pada 32-bit `VolumeSerialNumber`, sama sekali **TIDAK** bergantung pada `nonce` maupun argumen `-u`.
+* **Key Findings (Smoking Gun):**
+  1. Rather than mining pool transaction blocks, the miner hashes `SHA256d(VolumeSerialNumber || nonce)`.
+  2. When the digest matches the target passed via `-u`, control jumps to `0x1401351be`.
+  3. At `0x1401351be`:
+     * Calls `derive_key(VolumeSerialNumber, 0x0b501e7e, key_buf)` at RVA `0x140134ca0`.
+     * Calls the RC4 routine at RVA `0x140134d70` with the 16-byte key (`key_buf[0..15]`) and the 51-byte ciphertext at offset `0x1401bd3b0`.
+     * Prints the result via `applog(2, "Accepted: %s", decrypted_flag)`.
+  4. **Absolute Cryptographic Causality:** The flag ciphertext depends **ONLY** on the 32-bit `VolumeSerialNumber` and is **COMPLETELY INDEPENDENT** of both `nonce` and the `-u` argument.
 
 ---
 
-### 5. Fase 4: Analisis Kriptografis Rutin Derivasi Kunci (The Anomaly Hunt)
-* **Pertanyaan Analis:** *Mengapa implementasi SHA-256 standar gagal mereproduksi kunci derivasi pada 0x140134ca0?*
-* **Langkah Eksekusi:** Analisis reverse engineering mendalam pada fungsi transformasi `0x140135240` (ukuran 4175 byte).
-* **Raw Output Terminal (Inspeksi Epilogue 0x14013622c - 0x140136264):**
+### 5. Phase 4: Cryptographic Analysis of Key Derivation (The Anomaly Hunt)
+* **Analyst Question:** *Why does a standard SHA-256 implementation fail to reproduce the derived key at `0x140134ca0`?*
+* **Execution Steps:** Deep reverse engineering of the transformation function `0x140135240` (4,175 bytes).
+* **Raw Terminal Output (Epilogue Inspection `0x14013622c` - `0x140136264`):**
   ```text
   0x14013622c: add dword ptr [r12], ecx
-  0x140136230: lea rcx, [rip + 0x87039]        ; tabel permutasi S-box kustom pada 0x1401bd270
+  0x140136230: lea rcx, [rip + 0x87039]        ; custom S-box permutation table at 0x1401bd270
   0x140136237: mov r10d, dword ptr [r12]       ; r10d = state[0]
-  0x14013623b: movzx eax, r10b                 ; eax = byte terendah state[0]
-  0x14013623f: movzx ecx, byte ptr [rax + rcx] ; lookup table S-box
+  0x14013623b: movzx eax, r10b                 ; eax = lowest byte of state[0]
+  0x14013623f: movzx ecx, byte ptr [rax + rcx] ; S-box table lookup
   0x140136243: mov eax, 0x24924925
-  0x140136248: mul r9d                         ; operasi modulo 28
+  0x140136248: mul r9d                         ; modulo 28 operation
   ...
   0x14013625d: xor ecx, dword ptr [r9 + r12]
   0x140136261: xor ecx, r10d
-  0x140136264: mov dword ptr [r12], ecx        ; modifikasi non-standar pada state[0]!
+  0x140136264: mov dword ptr [r12], ecx        ; non-standard modification to state[0]!
   ```
-* **Temuan Anomali Kritis:**
-  * Penulis tantangan menambahkan modifikasi non-linear non-standar pada kata status `state[0]` di akhir setiap blok transformasi SHA-256 menggunakan tabel substitusi pada `0x1401bd270`.
-  * Akibatnya, utilitas SHA-256 standar (`hashlib`, OpenSSL, atau skrip C murni) menghasilkan nilai yang salah.
-  * Namun, seluruh kode `0x140134ca0` hingga `0x14013628e` merupakan komputasi murni x86_64 tanpa syscall, sehingga dapat dipetakan langsung ke memori host Linux dan dieksekusi secara natif (*in-memory execution harness*).
+* **Critical Anomaly Finding:**
+  * The challenge author injected a non-standard, non-linear modification to `state[0]` at the end of each SHA-256 transformation block using the substitution table at `0x1401bd270`.
+  * Consequently, standard SHA-256 utilities (`hashlib`, OpenSSL, or vanilla C implementations) produce incorrect outputs.
+  * However, the entire code region from `0x140134ca0` through `0x14013628e` consists of pure x86_64 computation with zero syscalls, allowing it to be mapped directly into Linux host memory and executed natively (*in-memory execution harness*).
 
 ---
 
-### 6. Fase 5: Rekonstruksi & Brute-Force Keyspace 32-Bit (Execution & Solver)
-* **Pertanyaan Analis:** *Bagaimana menguji seluruh 4.294.967.296 (2^32) kemungkinan VolumeSerialNumber secara efisien dan deterministik?*
-* **Langkah Eksekusi:**
-  1. Buat pemuat native Linux C (`solve_full.c`) yang memetakan seluruh section PE `ToxicMiner.exe` pada Image Base `0x140000000` via `mmap(MAP_FIXED)`.
-  2. Patch pemeriksaan cookie keamanan `__security_check_cookie` pada `0x1401b5790` menjadi instruksi `ret` (`0xC3`).
-  3. Terapkan konvensi pemanggilan Windows x64 ABI (`__attribute__((ms_abi))`) untuk memanggil `0x140134ca0` secara langsung.
-  4. Optimasi penapisan RC4:
-     * Lakukan dekripsi 4 byte pertama. Tolak kunci seketika jika karakter bukan printable ASCII (menyingkirkan 95% kunci buruk pada 4 iterasi PRGA).
-     * Tolak kunci jika karakter ke-51 bukan `'m'`.
-     * Validasi penuh hanya dijalankan pada kandidat yang lolos (1 dari 2^32).
-  5. Paralelisasi OpenMP menggunakan 6 thread CPU natif.
-* **Raw Output Terminal Eksekusi Solver:**
+### 6. Phase 5: 32-Bit Keyspace Reconstruction & Brute-Force (Execution & Solver)
+* **Analyst Question:** *How can we test all 4,294,967,296 (2^32) possible `VolumeSerialNumber` values efficiently and deterministically?*
+* **Execution Steps:**
+  1. Build a native Linux C loader (`solve_full.c`) that maps all PE sections of `ToxicMiner.exe` at Image Base `0x140000000` via `mmap(MAP_FIXED)`.
+  2. Patch the stack-cookie check `__security_check_cookie` at `0x1401b5790` to a `ret` (`0xC3`) instruction.
+  3. Use the Windows x64 calling convention (`__attribute__((ms_abi))`) to invoke `0x140134ca0` directly.
+  4. Apply RC4 early-exit filtering:
+     * Decrypt the first 4 bytes and reject the key immediately if any byte is not printable ASCII (eliminating 95% of bad keys within 4 PRGA iterations).
+     * Reject the key if the 51st character is not `'m'`.
+     * Perform full validation only on surviving candidates (1 out of 2^32).
+  5. Parallelize with OpenMP across 6 native CPU threads.
+* **Raw Terminal Output of Solver Execution:**
   ```text
   Starting search from 0x00000000 to 0x100000000 across 6 threads...
 
@@ -627,79 +626,78 @@ Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com
   Flag: cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
   ========================================
   ```
-* **Analisis Kausalitas Runtut:**
-  * Kunci Volume Serial Number yang valid ditemukan pada nilai `0x01cec01d` (30.326.813).
-  * Nilai hex `0x01cec01d` merepresentasikan leetspeak **"1ce c01d"** (*ice cold*), sebuah petunjuk tematik langsung terhadap deskripsi tantangan (*"ambient temperature rising rapidly... bake alive"*).
-  * Kunci 16-byte yang dihasilkan oleh `derive_key(0x01cec01d, 0x0b501e7e)` adalah `761fcd4a32f712d302644850b953b63d`.
-  * Dekripsi RC4 terhadap 51-byte ciphertext menghasilkan plaintext sempurna 51 karakter.
+* **Causal Chain Analysis:**
+  * The valid Volume Serial Number key was found at `0x01cec01d` (30,326,813).
+  * The hex value `0x01cec01d` spells **"1ce c01d"** (*ice cold*) in leetspeak—a direct thematic nod to the challenge prompt (*"ambient temperature rising rapidly... bake alive"*).
+  * The 16-byte key generated by `derive_key(0x01cec01d, 0x0b501e7e)` is `761fcd4a32f712d302644850b953b63d`.
+  * RC4 decryption of the 51-byte ciphertext yields a clean 51-character plaintext.
 
 ---
 
-### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-1. **Sensor 1 (Verifikasi Emulasi Mesin Unicorn):**
-   * Menjalankan emulasi Unicorn CPU x86_64 mandiri dari PE murni pada parameter `vsn = 0x01cec01d, param2 = 0x0b501e7e`.
-   * Unicorn menghasilkan kunci: `761fcd4a32f712d302644850b953b63d`.
-   * Dekripsi RC4 Python independen menghasilkan: `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`.
-2. **Sensor 2 (Verifikasi Biner Native C Harness):**
-   * Eksekusi langsung kode mesin PE pada CPU host x86_64 menghasilkan byte kunci dan string plaintext yang identik 100%.
-3. **Sensor 3 (Triangulasi Semantik & Format CTF):**
-   * String memiliki panjang tepat 51 karakter.
-   * Berakhir dengan suffix valid `@flare-on.com`.
-   * Menghasilkan pesan koheren: *"cpu melted and all i got was this flag@flare-on.com"*.
+### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+1. **Sensor 1 (Unicorn Engine Emulation Verification):**
+   * Ran standalone Unicorn x86_64 CPU emulation directly from the unmodified PE with parameters `vsn = 0x01cec01d, param2 = 0x0b501e7e`.
+   * Unicorn produced the key: `761fcd4a32f712d302644850b953b63d`.
+   * Independent Python RC4 decryption produced: `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`.
+2. **Sensor 2 (Native C Binary Harness Verification):**
+   * Direct execution of the PE machine code on the host x86_64 CPU produced 100% identical key bytes and plaintext string.
+3. **Sensor 3 (Semantic & CTF Format Triangulation):**
+   * The string has an exact length of 51 characters.
+   * Ends with the valid `@flare-on.com` suffix.
+   * Forms a coherent phrase: *"cpu melted and all i got was this flag@flare-on.com"*.
 
 ---
 
-### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+### 8. Eliminating Competing Hypotheses (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Alternatif | Dasar Pengujian | Hasil Pengujian & Alasan Refutasi |
+| Alternative Hypothesis | Basis of Test | Test Result & Refutation Rationale |
 | :--- | :--- | :--- |
-| **Hipotesis A:** Flag didekripsi menggunakan hash nonce yang ditemukan saat proses mining. | Analisis aliran data register pada `0x1401351be`. | **Ditolak.** Instruksi pada `0x1401351be` hanya memasukkan `VolumeSerialNumber` ke `rcx` dan `0x0b501e7e` ke `rdx`. Nilai nonce diabaikan total dalam derivasi kunci. |
-| **Hipotesis B:** String `bTFuM195MHVyXzB3bl9idXMxbjNzcw==@flare.com` di memori adalah flag. | Base64 decode string pada RVA `0x140442db8`. | **Ditolak (Decoy Triage).** String menghasilkan `m1n3_y0ur_0wn_bus1n3ss@flare.com` (domain `@flare.com`, bukan `@flare-on.com`), yang merupakan jebakan/decoy eksplisit dari author. |
-| **Hipotesis C:** SHA-256 pada biner adalah implementasi standar FIPS 180-4. | Uji vektor test `hashlib.sha256` vs Unicorn trace. | **Ditolak.** Transformasi SHA-256 memuat permutasi S-box non-standar di epilogue fungsi `0x140135240` yang memodifikasi nilai `state[0]`. |
+| **Hypothesis A:** The flag is decrypted using the winning mining nonce hash. | Register data-flow analysis at `0x1401351be`. | **Rejected.** Instructions at `0x1401351be` pass only `VolumeSerialNumber` in `rcx` and `0x0b501e7e` in `rdx`. The nonce value is completely ignored during key derivation. |
+| **Hypothesis B:** The in-memory string `bTFuM195MHVyXzB3bl9idXMxbjNzcw==@flare.com` is the flag. | Base64 decoding of the string at RVA `0x140442db8`. | **Rejected (Decoy Triage).** Decoding yields `m1n3_y0ur_0wn_bus1n3ss@flare.com` (domain `@flare.com`, not `@flare-on.com`), an explicit author-planted decoy. |
+| **Hypothesis C:** The SHA-256 routine in the binary is standard FIPS 180-4. | Test-vector comparison between `hashlib.sha256` and Unicorn trace. | **Rejected.** The SHA-256 transform contains a non-standard S-box permutation in the epilogue of `0x140135240` that alters `state[0]`. |
 
 ---
 
-### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`
-* **Verifikasi Format Masking:**
+### 9. Character Pattern Matching & Mask Verification
+* **Candidate Flag:** `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`
+* **Mask Format Verification:**
   * String: `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com`
-  * Panjang: 51 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Format Mask: `*************************************************` (51 karakter cocok 100%)
+  * Length: 51 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Format Mask: `*************************************************` (51 characters, 100% match)
 
 ---
 
-### 10. Jawaban Akhir Terverifikasi (Final Answer)
+### 10. Verified Final Answer
 ```text
 cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
 ```
 
 ---
-
-### 8. Pembahasan Task 5: catthief
+### 8. Task 5 Walkthrough: catthief
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 5 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-| Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 5 from Absolute Zero (No Assumptions & No Scripts)
+| Target Question:
 | Task 5: 5 - catthief (FLARE-On 13)
-| Format Mask: ******************************************* (43 karakter)
+| Format Mask: ******************************************* (43 characters)
 ```
 
-### Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+### Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 * **MITRE ATT&CK Mapping:** T1041 (Exfiltration Over C2 Channel), T1048.003 (Exfiltration Over Alternative Protocol: Exfiltration Over Unencrypted Non-C2 Protocol), T1027 (Obfuscated/Encrypted Files or Information: Custom Cryptographic Protocol & Compression).
-* **Hipotesis Awal:** Analis menerima dua artefak: biner executable Windows `catthief.exe` dan rekaman lalu lintas transmisi jaringan `capture.pcapng`. Analis memulai dari *null hypothesis* (ketidaktahuan mutlak) tanpa mengasumsikan tipe payload, format transmisi, ataupun kunci kriptografi. Investigasi harus membuktikan hubungan kausalitas mekanis antara biner Rust `catthief.exe` dan berkas tangkapan paket secara mandiri dan dapat direproduksi 100%.
+* **Initial Hypothesis:** The analyst receives two artifacts: the Windows executable binary `catthief.exe` and the network traffic capture `capture.pcapng`. The analyst starts from a *null hypothesis* (complete lack of prior knowledge) without assuming the payload type, transmission format, or cryptographic keys. The investigation must independently and reproducibly prove the mechanical causal link between the Rust binary `catthief.exe` and the packet capture file 100%.
 
 ---
 
-### 1. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** *Berkas apa saja yang terkandung dalam arsip tantangan `5-catthief.7z`, bagaimana integritas hash dan tipenya?*
-* **Langkah Eksekusi:**
+### 1. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** *What files are contained in the challenge archive `5-catthief.7z`, and what are their hash integrity values and file types?*
+* **Execution Steps:**
   ```bash
   7z l 5-catthief.7z
   sha256sum catthief/*
   file catthief/*
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   bdc90661caa86c1d9ccff8d04b1cef5ac656237813e17091687ebb0fa34decec  capture.pcapng
   904e67200ac373a8929e04e799a805d57f0032325e6cf0bf808c69721cb94c22  catthief.exe
@@ -707,14 +705,14 @@ cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
   capture.pcapng: pcapng capture file - version 1.0 (15,095,908 bytes)
   catthief.exe:   PE32+ executable for MS Windows (console) x86-64 (1,348,608 bytes)
   ```
-* **Alasan Pemilihan File (Why):** Berkas `capture.pcapng` memuat jejak empiris aliran data yang dieksfiltrasi oleh penyerang/malware, sementara biner `catthief.exe` merupakan malware implan yang mengeksekusi logika enkripsi dan kompresi terhadap berkas curian tersebut.
+* **Rationale for File Selection (Why):** The `capture.pcapng` file contains the empirical trace of data streams exfiltrated by the attacker/malware, while the `catthief.exe` binary is the implant malware that executes the encryption and compression logic against those stolen files.
 
 ---
 
-### 2. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** *Teknologi kompilator, pustaka eksternal, dan antarmuka jaringan apa yang digunakan oleh biner `catthief.exe`?*
-* **Langkah Eksekusi:** Analisis header PE, tabel impor PE via `pefile`, dan identifikasi pustaka Rust internal.
-* **Raw Output Terminal:**
+### 2. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** *What compiler technology, external libraries, and network interfaces does the `catthief.exe` binary use?*
+* **Execution Steps:** Analyze the PE headers, PE import table via `pefile`, and identify internal Rust crates.
+* **Raw Terminal Output:**
   ```text
   Compiler/Toolchain: Rust (commit rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96)
   PDB String: implant.pdb
@@ -724,22 +722,22 @@ cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
     - bcrypt.dll (BCryptGenRandom)
     - ADVAPI32.dll (SystemFunction036)
   Active Crates:
-    - ureq-2.12.1 (Pustaka HTTP client sinkronus murni)
+    - ureq-2.12.1 (Pure synchronous HTTP client library)
     - rustls-0.23.40 (Modern TLS library)
-    - ring-0.17.14 (Kriptografi core)
+    - ring-0.17.14 (Core cryptography)
     - flate2-1.1.9, crc32fast-1.5.0
   ```
-* **Temuan Struktur Skema (Ground Truth):** Biner `catthief.exe` adalah implan Windows x64 berbasis Rust modern (`implant.pdb`) yang memuat klien HTTP `ureq` dan primitif kriptografi.
+* **Schema Structural Findings (Ground Truth):** The `catthief.exe` binary is a modern Rust-based Windows x64 implant (`implant.pdb`) incorporating the `ureq` HTTP client and cryptographic primitives.
 
 ---
 
-### 3. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** *Bagaimana karakteristik aliran paket pada berkas tangkapan jaringan `capture.pcapng`?*
-* **Langkah Eksekusi:** Agregasi koneksi TCP dan protokol pada `capture.pcapng` menggunakan skrip Python berbasis parser `dpkt`.
-* **Raw Output Terminal:**
+### 3. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** *What are the characteristics of the packet flows in the `capture.pcapng` network capture file?*
+* **Execution Steps:** Aggregate TCP connections and protocols in `capture.pcapng` using a Python script built on the `dpkt` parser.
+* **Raw Terminal Output:**
   ```text
   Total packets: 2810
-  Aliran TCP (192.168.56.103 -> 192.168.56.102:8080):
+  TCP Streams (192.168.56.103 -> 192.168.56.102:8080):
     1. Port 49680 -> 8080: 397 bytes   (POST /exfil, Payload Content-Length: 264)
     2. Port 49681 -> 8080: 3,121,223 bytes (POST /exfil, Payload Content-Length: 3,121,086)
     3. Port 49682 -> 8080: 2,736,195 bytes (POST /exfil, Payload Content-Length: 2,736,058)
@@ -747,130 +745,130 @@ cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
     5. Port 49685 -> 8080: 3,079,743 bytes (POST /exfil, Payload Content-Length: 3,079,606)
     6. Port 49686 -> 8080: 2,842,926 bytes (POST /exfil, Payload Content-Length: 2,842,789)
   ```
-* **Temuan Kunci (The Statistical Outlier):** Terjadi tepat 6 koneksi HTTP POST terpisah ke endpoint `http://192.168.56.102:8080/exfil`. Transmisi pertama (port 49680) berukuran kecil (264 byte) sebagai *handshake / readiness signal*, diikuti oleh 5 transmisi berkas masif masing-masing berukuran sekitar 2.7 hingga 3.1 MB.
+* **Key Finding (The Statistical Outlier):** Exactly 6 separate HTTP POST connections occur to the endpoint `http://192.168.56.102:8080/exfil`. The first transmission (port 49680) is small (264 bytes) as a *handshake / readiness signal*, followed by 5 massive file transmissions each around 2.7 to 3.1 MB in size.
 
 ---
 
-### 4. Fase 4: Perburuan Anomali (The Anomaly Hunt & Reverse Engineering)
-* **Pertanyaan Analis:** *Bagaimana arsitektur kompresi dan skema enkripsi yang diterapkan implan sebelum payload dikirim melalui HTTP POST?*
-* **Langkah Eksekusi:**
-  1. Pelacakan string URL `http://192.168.56.102:8080/exfil` pada RVA `0x1400c9135` menuntun ke referensi RIP-relative pada fungsi pengirim `0x140003b76`.
-  2. Analisis alur kontrol fungsi utama `0x1400029aa` (`main`):
-     * **Modul Kompresi (`src\compress.rs`):**
-       - Menghitung frekuensi byte input menggunakan tabel hash `HashMap<u8, usize>` (SwissTable).
-       - Mengkonstruksi pohon biner Huffman menggunakan antrean prioritas (*min-heap*).
-       - Menghasilkan panjang bit (*code lengths*) tiap simbol 0..255.
-       - Mengurutkan simbol menggunakan aturan Canonical Huffman standar: urutan utama adalah panjang kode (`len` ascending), dan urutan sekunder adalah nilai byte simbol (`symbol` ascending).
-       - Menetapkan representasi bit biner kanonikal dengan formula deterministik:
+### 4. Phase 4: The Anomaly Hunt & Reverse Engineering
+* **Analyst Question:** *What compression architecture and encryption scheme does the implant apply before transmitting payloads via HTTP POST?*
+* **Execution Steps:**
+  1. Tracing the URL string `http://192.168.56.102:8080/exfil` at RVA `0x1400c9135` leads to a RIP-relative reference in the sender function `0x140003b76`.
+  2. Control-flow analysis of the main function `0x1400029aa` (`main`):
+     * **Compression Module (`src\compress.rs`):**
+       - Counts input byte frequencies using a `HashMap<u8, usize>` hash table (SwissTable).
+       - Constructs a Huffman binary tree using a priority queue (*min-heap*).
+       - Produces bit lengths (*code lengths*) for each symbol 0..255.
+       - Sorts symbols using standard Canonical Huffman rules: primary key is code length (`len` ascending), secondary key is symbol byte value (`symbol` ascending).
+       - Assigns canonical binary bit representations with the deterministic formula:
          `code = (prev_code + 1) << (len - prev_len)`
-       - Mengonversi kode menjadi string bit ASCII `'0'` dan `'1'`, kemudian memadatkannya ke dalam array byte (8 bit per byte, MSB-first, dengan *zero-padding* pada sisa bit di LSB).
-     * **Struktur Framing Paket Data:**
-       - **11 bit pertama:** Jumlah entri panjang kode (`num_lens = 256`).
-       - **32 bit berikutnya:** Ukuran bitstream payload terkompresi dalam satuan byte (`data_len`).
-       - **256 * 8 bit (2048 bit):** Deretan nilai panjang bit untuk setiap simbol 0 s/d 255.
-       - **Bitstream Payload:** Deretan bit hasil Canonical Huffman encoding sepanjang `data_len * 8` bit.
-     * **Lapisan Enkripsi Simetris:**
-       - Pada instruksi `0x1400034b3` hingga `0x1400034db`, biner memuat array 25 byte yang di-XOR dengan konstanta byte `0x33`.
-       - Dekripsi statis menghasilkan string kunci:
+       - Converts codes into ASCII bit strings `'0'` and `'1'`, then packs them into a byte array (8 bits per byte, MSB-first, with *zero-padding* on remaining LSB bits).
+     * **Data Packet Framing Structure:**
+       - **First 11 bits:** Number of code-length entries (`num_lens = 256`).
+       - **Next 32 bits:** Size of the compressed payload bitstream in bytes (`data_len`).
+       - **256 * 8 bits (2048 bits):** Sequence of bit-length values for each symbol 0 through 255.
+       - **Payload Bitstream:** Bit sequence resulting from Canonical Huffman encoding of length `data_len * 8` bits.
+     * **Symmetric Encryption Layer:**
+       - At instructions `0x1400034b3` through `0x1400034db`, the binary loads a 25-byte array XORed with the byte constant `0x33`.
+       - Static decryption yields the key string:
          `i11_b3_p1und3r1n_y3r_d474`
-       - Kunci 25-byte ini diumpankan ke fungsi `0x1400052e2` (inisialisasi KSA RC4 256-elemen) dan `0x140005281` (PRGA stream cipher RC4) untuk mengenkripsi seluruh buffer paket sebelum dikirim via HTTP.
+       - This 25-byte key is fed into function `0x1400052e2` (256-element RC4 KSA initialization) and `0x140005281` (RC4 PRGA stream cipher) to encrypt the entire packet buffer prior to HTTP transmission.
 
 ---
 
-### 5. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
-* **Pertanyaan Analis:** *Bagaimana hasil dekompresi dan dekripsi terhadap keenam payload HTTP POST yang terekam pada `capture.pcapng`?*
-* **Langkah Eksekusi:**
-  1. Implementasikan dekoder mandiri C (`decode.c`) dan Python (`solve_challenge5.py`) yang menguraikan RC4 lalu memetakan bitstream Canonical Huffman.
-  2. Eksekusi dekoder pada seluruh payload POST:
-     * **Aliran 1 (Port 49680):** Didekompresi menjadi string plaintext `READY`.
-     * **Aliran 2 (Port 49681):** Didekompresi menjadi berkas JPEG valid beresolusi 2816x1536 (3,123,324 byte) -> Menampilkan kucing Calico di samping tong bubuk mesiu bertuliskan *"GUNPOWDER"*.
-     * **Aliran 3 (Port 49682):** Didekompresi menjadi berkas JPEG valid (2,738,892 byte) -> Menampilkan kucing Siam di sarang pengawas (*crow's nest*) dengan teropong.
-     * **Aliran 4 (Port 49683):** Didekompresi menjadi berkas JPEG valid (3,065,529 byte) -> Menampilkan kucing hitam dengan penutup mata bajak laut (*eyepatch*) di samping kompas.
-     * **Aliran 5 (Port 49685):** Didekompresi menjadi berkas JPEG valid (3,084,399 byte) -> Menampilkan kucing bajak laut bertopi di samping peti kayu yang di atasnya terdapat gulungan perkamen (*scroll*).
-     * **Aliran 6 (Port 49686):** Didekompresi menjadi berkas JPEG valid (2,844,616 byte) -> Menampilkan kucing oranye berbaring di atas timbunan koin emas di dalam peti harta karun di samping tong bertuliskan *"RUM"*.
-* **Analisis Kausalitas Runtut:**
-  * Implan `catthief.exe` dirancang untuk mencuri gambar-gambar koleksi kucing bertema bajak laut.
-  * Pada gambar yang dieksfiltrasi melalui port 49685 (`out_49685.jpg` / `catthief_flag.jpg`), gulungan perkamen memuat teks tulisan tangan eksplisit berformat flag FLARE-On:
-    - Baris 1: `th3r3_b3_tr34sure_1n_`
-    - Baris 2: `th4t_pc4p@flare-on.com`
-  * Rangkaian karakter membentuk: `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`.
+### 5. Phase 5: Timeline & Chain of Events
+* **Analyst Question:** *What are the decompression and decryption results for all six HTTP POST payloads recorded in `capture.pcapng`?*
+* **Execution Steps:**
+  1. Implement standalone C (`decode.c`) and Python (`solve_challenge5.py`) decoders that reverse RC4 and then parse the Canonical Huffman bitstream.
+  2. Run the decoder across all POST payloads:
+     * **Stream 1 (Port 49680):** Decompresses to the plaintext string `READY`.
+     * **Stream 2 (Port 49681):** Decompresses to a valid 2816x1536 JPEG file (3,123,324 bytes) -> Depicts a Calico cat next to a gunpowder barrel labeled *"GUNPOWDER"*.
+     * **Stream 3 (Port 49682):** Decompresses to a valid JPEG file (2,738,892 bytes) -> Depicts a Siamese cat in a *crow's nest* with a spyglass.
+     * **Stream 4 (Port 49683):** Decompresses to a valid JPEG file (3,065,529 bytes) -> Depicts a black cat wearing a pirate *eyepatch* next to a compass.
+     * **Stream 5 (Port 49685):** Decompresses to a valid JPEG file (3,084,399 bytes) -> Depicts a pirate cat wearing a hat next to a wooden chest with a parchment *scroll* on top.
+     * **Stream 6 (Port 49686):** Decompresses to a valid JPEG file (2,844,616 bytes) -> Depicts an orange cat lying atop a pile of gold coins inside a treasure chest next to a barrel labeled *"RUM"*.
+* **Sequential Causality Analysis:**
+  * The `catthief.exe` implant was designed to steal a collection of pirate-themed cat images.
+  * In the image exfiltrated over port 49685 (`out_49685.jpg` / `catthief_flag.jpg`), the parchment scroll contains explicit handwritten text in FLARE-On flag format:
+    - Line 1: `th3r3_b3_tr34sure_1n_`
+    - Line 2: `th4t_pc4p@flare-on.com`
+  * Concatenating the lines yields: `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`.
 
 ---
 
-### 6. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-1. **Sensor 1 (Verifikasi Dekompresor Biner Native C):**
-   * Utilitas native `decode.c` berhasil merekonstruksi berkas JPEG pada port 49685 dengan penanda awal `FF D8 FF E0` dan penanda akhir `FF D9` tanpa galat struktur pohon.
-2. **Sensor 2 (Verifikasi Mandiri Python `solve_challenge5.py` & Hash Verification):**
-   * Skrip Python murni merekonstruksi `catthief_flag.jpg` dengan hash SHA-256 yang identik:
+### 6. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+1. **Sensor 1 (Native C Binary Decompressor Verification):**
+   * The native utility `decode.c` successfully reconstructs the JPEG file on port 49685 with start marker `FF D8 FF E0` and end marker `FF D9` without tree structure errors.
+2. **Sensor 2 (Standalone Python `solve_challenge5.py` & Hash Verification):**
+   * The pure Python script reconstructs `catthief_flag.jpg` with an identical SHA-256 hash:
      `fc78f7b3ac326e5925a77f431169d43494af6637b8b136d1a89b38c4287bc635`.
-3. **Sensor 3 (Inspeksi Visual Resolusi Penuh pada Koordinat Gulungan):**
-   * Pemotongan wilayah koordinat peti `[x: 1548..2675, y: 921..1459]` memperlihatkan tipografi jernih tanpa ambiguitas karakter: karakter `3` untuk `e`, `4` untuk `a`, dan `1` untuk `i`.
+3. **Sensor 3 (Full-Resolution Visual Inspection at Scroll Coordinates):**
+   * Cropping the chest region `[x: 1548..2675, y: 921..1459]` reveals crisp typography with zero character ambiguity: `3` for `e`, `4` for `a`, and `1` for `i`.
 
 ---
 
-### 7. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+### 7. Elimination of Competing Hypotheses (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Alternatif | Dasar Pengujian | Hasil Pengujian & Alasan Refutasi |
+| Alternative Hypothesis | Testing Basis | Test Result & Refutation Rationale |
 | :--- | :--- | :--- |
-| **Hipotesis A:** Data dikompresi menggunakan pustaka Deflate/Gzip standar via header HTTP `accept-encoding: gzip`. | Inspeksi header HTTP POST request. | **Ditolak.** Header `accept-encoding` hanya menunjukkan dukungan respons server. Payload biner POST dikompresi secara manual di ruang aplikasi menggunakan Canonical Huffman kustom di `src\compress.rs`. |
-| **Hipotesis B:** Flag tersimpan dalam steganografi metadata EXIF / C2PA (segmen `0xFFEB`). | Ekstraksi dan parsing rekursif seluruh blok manifestasi JUMB pada segmen APP11. | **Ditolak.** Segmen APP11 hanya memuat metadata tanda tangan digital sintetis C2PA generik DALL-E tanpa muatan pesan FLARE-On. |
-| **Hipotesis C:** Kunci RC4 dihasilkan secara pseudo-random melalui `BCryptGenRandom` atau `ProcessPrng`. | Analisis aliran data register dan konstanta di sekitar fungsi pengirim `0x140003b76`. | **Ditolak.** Kunci RC4 di-hardcode dalam bentuk terenkripsi XOR `0x33` pada RVA `0x1400c9010` untuk memastikan determinisme dekripsi. |
+| **Hypothesis A:** Data is compressed using standard Deflate/Gzip via the HTTP `accept-encoding: gzip` header. | Inspection of HTTP POST request headers. | **Rejected.** The `accept-encoding` header only indicates server response support. The binary POST payload is manually compressed in user space using a custom Canonical Huffman implementation in `src\compress.rs`. |
+| **Hypothesis B:** The flag is hidden in EXIF / C2PA metadata steganography (`0xFFEB` segment). | Extraction and recursive parsing of all JUMB manifest boxes in the APP11 segment. | **Rejected.** The APP11 segment only contains generic DALL-E synthetic C2PA digital signature metadata with no FLARE-On message payload. |
+| **Hypothesis C:** The RC4 key is pseudo-randomly generated via `BCryptGenRandom` or `ProcessPrng`. | Data-flow analysis of registers and constants around the sender function `0x140003b76`. | **Rejected.** The RC4 key is hardcoded in XOR `0x33`-encrypted form at RVA `0x1400c9010` to ensure deterministic decryption. |
 
 ---
 
-### 8. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`
-* **Verifikasi Format Masking:**
+### 8. Character Pattern Matching & Mask Verification
+* **Flag Candidate:** `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`
+* **Mask Format Verification:**
   * String: `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com`
-  * Panjang: 43 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Format Mask: `*******************************************` (43 karakter cocok 100%)
+  * Length: 43 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Format Mask: `*******************************************` (43 characters match 100%)
 
 ---
 
-### 9. Jawaban Akhir Terverifikasi (Final Answer)
+### 9. Verified Final Answer
 ```text
 th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
 ```
 
 ---
 
-### 9. Pembahasan Task 6: Threat Invaders
+### 9. Task 6 Walkthrough: Threat Invaders
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 6 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 6 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 6: 6 - Threat Invaders (FLARE-On 13)
-│ Format Mask: ********************************************** (46 karakter)
+│ Format Mask: ********************************************** (46 characters)
 ```
 
-### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 * **MITRE ATT&CK Mapping:** T1059.003 (Command and Scripting Interpreter: Windows Command Shell), T1071.001 (Application Layer Protocol: Web Protocols), T1027 (Obfuscated/Encrypted Files or Information: Custom Stream Cipher), T1055 (Process Injection / Execution Guardrails: Runtime JIT Method Hooking in CoreCLR).
 * **Zero-Knowledge Hypothesis:**
-  Analis diberikan berkas arsip `6-ThreatInvaders.7z` yang memuat aplikasi permainan Space Invaders berbasis .NET berukuran >100 MB (`ThreatInvaders.exe`, `ThreatInvaders.dll`) dan rekaman lalu lintas jaringan `challenge.pcapng`. Penantang menyatakan bahwa aplikasi memuat "sophisticated score-keeping algorithms" dan menyediakan rekaman komunikasi dengan server rekor skor resmi.
-  Hipotesis nol: Analis belum mengetahui apakah flag tersimpan di dalam biner, di dalam pcap, dihasilkan dari runtime internal, atau merupakan muatan yang dieksfiltrasi oleh game client ke server C2 tersembunyi.
+  The analyst is given an archive `6-ThreatInvaders.7z` containing a .NET-based Space Invaders game application larger than 100 MB (`ThreatInvaders.exe`, `ThreatInvaders.dll`) and a network traffic capture `challenge.pcapng`. The challenge prompt states that the application contains "sophisticated score-keeping algorithms" and provides a recording of communication with the official high-score server.
+  Null hypothesis: The analyst does not yet know whether the flag is stored inside the binary, inside the pcap, generated from internal runtime state, or exfiltrated by the game client to a hidden C2 server.
 
-### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** File apa saja yang tersedia di dalam paket tantangan dan bagaimana karakteristik biner serta lalu lintas jaringannya?
-* **Langkah Eksekusi:**
+### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** What files are provided in the challenge package and what are the characteristics of the binaries and network traffic?
+* **Execution Steps:**
   - `file ThreatInvaders/challenge.pcapng`
   - `file ThreatInvaders/ThreatInvaders.exe`
   - `file ThreatInvaders/ThreatInvaders.dll`
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   ThreatInvaders/challenge.pcapng: pcapng capture file - version 1.0 (403,960 bytes)
   ThreatInvaders/ThreatInvaders.exe: PE32+ executable for MS Windows 6.00 (GUI), x86-64, 9 sections (116,238,508 bytes)
   ThreatInvaders/ThreatInvaders.dll: PE32 executable for MS Windows 32-bit (console), .NET Mono/.Net assembly (100,864 bytes)
   ```
-* **Alasan Pemilihan File (Why):**
-  `ThreatInvaders.exe` adalah executable induk yang menjalankan aplikasi .NET 9 WinForms, sedangkan `ThreatInvaders.dll` memuat logika managed game. `challenge.pcapng` memuat rekaman sesi nyata ("what a real gamer looks like") saat client berinteraksi dengan server backend.
+* **Rationale for File Selection (Why):**
+  `ThreatInvaders.exe` is the parent executable hosting the .NET 9 WinForms application, whereas `ThreatInvaders.dll` contains the managed game logic. `challenge.pcapng` records a real gameplay session ("what a real gamer looks like") as the client interacts with the backend server.
 
-### 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** Bagaimana struktur komunikasi HTTP pada `challenge.pcapng` dan struktur kode managed di `ThreatInvaders.dll`?
-* **Langkah Eksekusi:**
-  - Ekstraksi alur HTTP TCP stream 0 pada `challenge.pcapng` menggunakan dpkt.
-  - Dekompilasi `ThreatInvaders.dll` menggunakan `ilspycmd`.
-* **Raw Output Terminal:**
+### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** What is the structure of HTTP communication in `challenge.pcapng` and the managed code structure in `ThreatInvaders.dll`?
+* **Execution Steps:**
+  - Extract HTTP flows from TCP stream 0 in `challenge.pcapng` using `dpkt`.
+  - Decompile `ThreatInvaders.dll` using `ilspycmd`.
+* **Raw Terminal Output:**
   ```text
   Total TCP streams: 1
   Parsed 203 requests and 203 responses.
@@ -881,8 +879,8 @@ th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
     GET /api/v1/version -> {"latest":"1.0.0.1","message":""}
     POST /api/v1/telemetry -> TelemetryDto JSON
   ```
-* **Temuan Struktur Skema (Ground Truth):**
-  Struktur `TelemetryDto` pada client:
+* **Schema Structural Findings (Ground Truth):**
+  Client-side `TelemetryDto` structure:
   ```json
   {
     "request_id": "<guid>",
@@ -893,7 +891,7 @@ th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
     "feedback_length": <int>
   }
   ```
-  Struktur respon telemetry server:
+  Server telemetry response structure:
   ```json
   {
     "received": true,
@@ -907,10 +905,10 @@ th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
   }
   ```
 
-### 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** Bagaimana distribusi permintaan HTTP dan kapan payload telemetri non-kosong dikirimkan?
-* **Langkah Eksekusi:** Agregasi frekuensi permintaan POST `/api/v1/telemetry` sepanjang 203 transaksi:
-* **Raw Output Terminal:**
+### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** How are HTTP requests distributed, and when are non-empty telemetry payloads transmitted?
+* **Execution Steps:** Aggregate frequency and fields of `POST /api/v1/telemetry` requests across the 203 transactions:
+* **Raw Terminal Output:**
   ```text
   [3]   POST /api/v1/telemetry: feedback_length=0, buffer=all zeros (connects: 1, reward_now: false)
   [58]  POST /api/v1/telemetry: feedback_length=0, text="Crashes sometimes..." (connects: 2, reward_now: false)
@@ -918,123 +916,123 @@ th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
   [141] POST /api/v1/telemetry: feedback_length=16914 (0x4212), payload=530 bytes (0x212) (connects: 4, reward_now: false)
   [172] POST /api/v1/telemetry: feedback_length=16430 (0x402e), payload=46 bytes (0x2e) (connects: 5, reward_now: true)
   ```
-* **Temuan Kunci (The Statistical Outlier / Smoking Gun Indicator):**
-  Terdapat korelasi langsung antara nilai panjang muatan dan bit mask:
+* **Key Finding (The Statistical Outlier / Smoking Gun Indicator):**
+  There is a direct correlation between the payload length value and bit masks:
   - `8208 = 0x2010 = 0x2000 | 16`
   - `16914 = 0x4212 = 0x4000 | 530`
   - `16430 = 0x402e = 0x4000 | 46`
-  Panjang 46 byte pada request 172 adalah ukuran pasti flag format FLARE-On (`33 karakter + @flare-on.com = 46 byte`). Tepat setelah request 172 dikirimkan, server membalas dengan `"reward_now": true`.
+  The 46-byte length in request 172 matches the exact size of a FLARE-On flag (`33 characters + @flare-on.com = 46 bytes`). Immediately after request 172 is sent, the server responds with `"reward_now": true`.
 
-### 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
-* **Pertanyaan Analis:** Mengapa kode managed di `ThreatInvaders.dll` tidak memuat logika penghasil bitmask `0x2000` / `0x4000`, dan mengapa native AppHost berukuran besar?
-* **Langkah Eksekusi:**
-  - Triage decoy pada `UpdateLauncher.RunUpdaterIfPresent()`: base64 string `LS1pbnN0...` menghasilkan `--install-dir Wouldn't_it_be_nice_if_this_was_the_real_flag@no-flare.com --cwd But_sadly_it_isn't` (Decoy flag ditolak).
-  - Triage biner `ThreatInvaders.exe` (116 MB): Analisis native code pada bagian AppHost (CoreCLR runtime) menunjukkan string kustom `ReplaceHighscores` pada offset `0x753dd0` di dalam `TieredCompilationManager`.
-  - Disassembly mesin JIT compilation menunjukkan fungsi hook pada `0x1400c6e30` yang membandingkan hash nama MethodDef .NET terhadap 5 target global:
+### 5. Phase 4: The Anomaly Hunt
+* **Analyst Question:** Why does the managed code in `ThreatInvaders.dll` not contain the `0x2000` / `0x4000` bitmask generation logic, and why is the native AppHost so large?
+* **Execution Steps:**
+  - Decoy triage in `UpdateLauncher.RunUpdaterIfPresent()`: the base64 string `LS1pbnN0...` decodes to `--install-dir Wouldn't_it_be_nice_if_this_was_the_real_flag@no-flare.com --cwd But_sadly_it_isn't` (Decoy flag rejected).
+  - Binary triage of `ThreatInvaders.exe` (116 MB): Native code analysis in the AppHost (CoreCLR runtime) reveals a custom string `ReplaceHighscores` at offset `0x753dd0` inside `TieredCompilationManager`.
+  - Disassembly of the JIT compilation engine reveals a hook function at `0x1400c6e30` that compares .NET MethodDef name hashes against 5 global targets:
     1. `LaunchUpdate` (`0x1407fe598`, hash `0x6f8ff9636eae6c5a`) -> Hook `0x1400c6a70`
     2. `ReplaceHighscores` (`0x1407fe5a0`, string match) -> Hook `0x1400c66f0`
     3. `GetSessionID` (`0x1407fe5b8`, hash `0xa3a845aec791499a`) -> Hook `0x1400c6df0`
     4. `HasFeedback` (`0x1407fe5c8`, hash `0x5f6e18db1be45dc7`) -> Hook `0x1400c6b70`
     5. `EncodeFeedbackBuffer` (`0x1407fe5c0`, hash `0x6397c52d5293345e`) -> Hook `0x1400c6ba0`
-    Serta hook tambahan pada `GetMachineGuid` (`hash 0x3f926793476b8710`) -> Hook `0x1400f54e0`.
+    Plus an additional hook on `GetMachineGuid` (`hash 0x3f926793476b8710`) -> Hook `0x1400f54e0`.
 
-### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
-* **Pertanyaan Analis:** Bagaimana interaksi antara payload highscore dari server dan eksekusi hook native di dalam game client?
-* **Langkah Eksekusi & Analisis Kausalitas Runtut:**
-  1. **Inisialisasi Handshake (Req 98):**
-     - Hook `GetMachineGuid` (`0x1400f54e0`) memotong pembacaan Registry MachineGuid dan menyimpannya di alamat `0x1407ffa30` (16 byte).
-     - Hook `GetSessionID` (`0x1400c6df0`) menyalin 16 byte `SessionId` (Guid) ke alamat `0x1407ff800`.
-     - Hook `EncodeFeedbackBuffer` (`0x1400c6ba0`) meng-XOR `SessionId` (dalam urutan byte terbalik / `SessionId[::-1]`) dengan `MachineGuid`. Hasil 16 byte tersebut dimasukkan ke buffer telemetri dengan panjang `0x2010` (`8208`) pada Req 98: `54ae032ea875b0f8cc578a511fe71631`.
-     - Melalui inversi XOR: `MachineGuid = SessionId[::-1] ^ Payload_98` didapatkan kunci `MachineGuid` secara deterministik: `614d587848636e4980454964586c756c`.
-  2. **Derivasi Kunci Kripto & Stream Cipher:**
-     - Nilai `k1` (8 byte rendah `MachineGuid`) dan `k2` (8 byte tinggi `MachineGuid`) ditransformasikan via SplitMix64-like mixer (`0x1400c6632` - `0x1400c668f`) menghasilkan state awal 64-bit:
+### 6. Phase 5: Timeline & Chain of Events
+* **Analyst Question:** How do the server's highscore payloads interact with the native hooks executing inside the game client?
+* **Execution Steps & Sequential Causality Analysis:**
+  1. **Handshake Initialization (Req 98):**
+     - Hook `GetMachineGuid` (`0x1400f54e0`) intercepts the Registry `MachineGuid` read and stores it at address `0x1407ffa30` (16 bytes).
+     - Hook `GetSessionID` (`0x1400c6df0`) copies the 16-byte `SessionId` (Guid) to address `0x1407ff800`.
+     - Hook `EncodeFeedbackBuffer` (`0x1400c6ba0`) XORs `SessionId` (in reversed byte order / `SessionId[::-1]`) with `MachineGuid`. The resulting 16 bytes are placed into the telemetry buffer with length `0x2010` (`8208`) in Req 98: `54ae032ea875b0f8cc578a511fe71631`.
+     - Inverting the XOR (`MachineGuid = SessionId[::-1] ^ Payload_98`) deterministically recovers the `MachineGuid` key: `614d587848636e4980454964586c756c`.
+  2. **Cryptographic Key Derivation & Stream Cipher:**
+     - Values `k1` (low 8 bytes of `MachineGuid`) and `k2` (high 8 bytes of `MachineGuid`) are transformed via a SplitMix64-like mixer (`0x1400c6632` - `0x1400c668f`) to produce the 64-bit initial state:
        `state = LCG_Init(k1, k2)`.
-     - Keystream dihasilkan per-byte menggunakan 64-bit LCG:
+     - The keystream is generated byte-by-byte using a 64-bit LCG:
        `state = (state * 0x5851f42d4c957f2d + 0x14057b7ef767814f) mod 2^64`
        `keystream_byte = (state >> 56) & 0xFF`.
-  3. **Pemberian Perintah 1 (BANANA - Resp 136 -> Req 141):**
-     - Server mengirimkan highscore dengan player `BANANA`, score `2066361377` (`0x7b2a2c21`), dan komentar base64 `+bmPsSZwC3eIRD/rvqXFfnzf` (18 byte).
-     - Hook `ReplaceHighscores` (`0x1400c66f0`) mendeteksi `PlayerName[0..3] ^ Score = 'BANA' ^ 0x7b2a2c21 = b'cmd:'` (hash `0xce723a0a685e63e4`).
-     - Komentar 18 byte didekripsi dengan LCG stream menghasilkan plaintext instruksi: `cmd:cmd.exe;/c dir`.
-     - Hook `LaunchUpdate` (`0x1400c6a70`) mengeksekusi `cmd.exe /c dir` pada sistem korban, menangkap 530 byte keluaran standard output (`stdout`), mengenkripsinya dengan LCG stream, dan mengirimkannya via Req 141 dengan panjang `0x4212` (`16914`).
-  4. **Pemberian Perintah 2 (BENIGN - Resp 167 -> Req 172):**
-     - Server mengirimkan player `BENIGN`, score `1932142625` (`0x732a2821`), dan komentar base64 `GenjMZg28ziV/EU2YTRDGmZISVPsEraqrCO03g==` (28 byte).
-     - Hook `ReplaceHighscores` memverifikasi `Name ^ Score = 'BENI' ^ 0x732a2821 = b'cmd:'`.
-     - Komentar 28 byte didekripsi dengan LCG stream menghasilkan: `cmd:cmd.exe;/c type flag.txt`.
-     - Hook `LaunchUpdate` mengeksekusi pembacaan flag, menghasilkan 46 byte plaintext.
-     - Hook `LaunchUpdate` mengenkripsi 46 byte tersebut dengan LCG stream dan mengirimkannya via Req 172 dengan panjang `0x402e` (`16430`):
+  3. **Command Dispatch 1 (BANANA - Resp 136 -> Req 141):**
+     - The server returns a highscore with player `BANANA`, score `2066361377` (`0x7b2a2c21`), and base64 comment `+bmPsSZwC3eIRD/rvqXFfnzf` (18 bytes).
+     - Hook `ReplaceHighscores` (`0x1400c66f0`) detects `PlayerName[0..3] ^ Score = 'BANA' ^ 0x7b2a2c21 = b'cmd:'` (hash `0xce723a0a685e63e4`).
+     - The 18-byte comment is decrypted with the LCG stream, yielding the plaintext instruction: `cmd:cmd.exe;/c dir`.
+     - Hook `LaunchUpdate` (`0x1400c6a70`) executes `cmd.exe /c dir` on the victim system, captures 530 bytes of standard output (`stdout`), encrypts it with the LCG stream, and exfiltrates it via Req 141 with length `0x4212` (`16914`).
+  4. **Command Dispatch 2 (BENIGN - Resp 167 -> Req 172):**
+     - The server returns player `BENIGN`, score `1932142625` (`0x732a2821`), and base64 comment `GenjMZg28ziV/EU2YTRDGmZISVPsEraqrCO03g==` (28 bytes).
+     - Hook `ReplaceHighscores` verifies `Name ^ Score = 'BENI' ^ 0x732a2821 = b'cmd:'`.
+     - The 28-byte comment is decrypted with the LCG stream, yielding: `cmd:cmd.exe;/c type flag.txt`.
+     - Hook `LaunchUpdate` executes the flag read, producing 46 bytes of plaintext.
+     - Hook `LaunchUpdate` encrypts those 46 bytes with the LCG stream and sends them via Req 172 with length `0x402e` (`16430`):
        `4a275439d3d2f48e83716a4243be8e266db6bf7554b36fd1cef652b54bfac70f5bfaa393893afd6c24cd4d3bb203`.
-     - Server menerima eksfiltrasi flag dan merespon `"reward_now": true`.
+     - The server receives the exfiltrated flag and responds with `"reward_now": true`.
 
-### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Sumber 1 (Binary RE & CoreCLR Assembly):** Rekonstruksi formula LCG dari instruksi mesin pada fungsi `0x1400c65e0` di dalam `ThreatInvaders.exe`.
-* **Sumber 2 (Pcap Telemetry Triangulation):** Dekripsi muatan Req 141 menghasilkan teks direktori Windows yang valid (`Volume in drive Z is Shared Folders ... Directory of Z:\CTFs\FlareOn\...`), mengonfirmasi sinkronisasi state LCG 100% presisi.
+### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Source 1 (Binary RE & CoreCLR Assembly):** Reconstruction of the LCG formula from machine instructions inside function `0x1400c65e0` in `ThreatInvaders.exe`.
+* **Source 2 (Pcap Telemetry Triangulation):** Decryption of the Req 141 payload produces valid Windows directory listing text (`Volume in drive Z is Shared Folders ... Directory of Z:\CTFs\FlareOn\...`), confirming 100% precise LCG state synchronization.
 
-### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
-| Hipotesis Tandingan | Metode Pembuktian | Kesimpulan |
+### 8. Elimination of Competing Hypotheses (Self-Red-Team Pass & Refutation)
+| Competing Hypothesis | Verification Method | Conclusion |
 | :--- | :--- | :--- |
-| **Hipotesis A:** Decoy flag pada `UpdateLauncher.RunUpdaterIfPresent()` adalah flag asli. | Base64 decode string biner. | **Ditolak (Decoy Triage).** String menghasilkan domain `@no-flare.com` dengan pesan trolling: `Wouldn't_it_be_nice_if_this_was_the_real_flag@no-flare.com`. |
-| **Hipotesis B:** Logika validasi skor dijalankan murni pada kode C# .NET. | Analisis IL `ThreatInvaders.dll` vs memory scan AppHost. | **Ditolak.** Kode C# hanyalah container tipis; logika krusial dieksekusi melalui hook native runtime di CoreCLR (`TieredCompilationManager` JIT hijacking). |
-| **Hipotesis C:** Sesi pcap hanya merekam permainan game normal. | Analisis korelasi nama pemain highscore vs telemetri. | **Ditolak.** Server melakukan Remote Code Execution (RCE) / backdoor command injection pada client via kolom score dan comment (`cmd:cmd.exe;/c dir` dan `cmd:cmd.exe;/c type flag.txt`). |
+| **Hypothesis A:** The decoy flag in `UpdateLauncher.RunUpdaterIfPresent()` is the real flag. | Base64 decode the binary string. | **Rejected (Decoy Triage).** The string yields the `@no-flare.com` domain with a trolling message: `Wouldn't_it_be_nice_if_this_was_the_real_flag@no-flare.com`. |
+| **Hypothesis B:** Score validation logic runs purely in C# .NET code. | IL analysis of `ThreatInvaders.dll` vs. memory scan of AppHost. | **Rejected.** The C# code is merely a thin wrapper; the critical logic executes via native runtime hooks in CoreCLR (`TieredCompilationManager` JIT hijacking). |
+| **Hypothesis C:** The pcap session only records normal gameplay. | Correlation analysis of highscore player names vs. telemetry. | **Rejected.** The server performs Remote Code Execution (RCE) / backdoor command injection on the client via the score and comment fields (`cmd:cmd.exe;/c dir` and `cmd:cmd.exe;/c type flag.txt`). |
 
-### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com`
-* **Verifikasi Format Masking:**
+### 9. Character Pattern Matching & Mask Verification
+* **Flag Candidate:** `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com`
+* **Mask Format Verification:**
   * String: `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com`
-  * Panjang: 46 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Prefix Flag: `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n` (33 karakter)
-  * Format Mask: `**********************************************` (46 karakter cocok 100%)
+  * Length: 46 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Flag Prefix: `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n` (33 characters)
+  * Format Mask: `**********************************************` (46 characters match 100%)
 
-### 10. Jawaban Akhir Terverifikasi (Final Answer)
+### 10. Verified Final Answer
 ```text
 wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com
 ```
 
 ---
 
-### 10. Pembahasan Task 7: FlareCalc
+### 10. Task 7 Walkthrough: FlareCalc
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 7 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 7 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 7: 7 - FlareCalc
-│ Format Mask: **************************************** (40 karakter)
+│ Format Mask: **************************************** (40 characters)
 ```
 
-#### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Konsep Keamanan Siber & MITRE ATT&CK:**
-  * **T1055 (Process Injection / Dynamic Code Execution):** Pengeksekusian kode native shellcode/JIT di ruang memori privat tanpa residu berkas PE sekunder.
-  * **T1588.003 (Obtain Capabilities: Code Signing Certificates / Authenticode Steganography):** Penyembunyian muatan jahat (implant payload) di dalam ekstensi kustom sertifikat digital Authenticode X.509 (`1.3.6.1.4.1.1337.1`).
-  * **T1001.003 (Data Obfuscation: Protocol Impairment / Custom Automaton):** Pemanfaatan Finite State Machine (FSM) terdistribusi dengan 1,023 fungsi transisi state untuk mengenkripsi aliran kontrol eksekusi.
-  * **T1071.001 (Application Layer Protocol: Custom ICMP/TCP Command Dispatch):** Mekanisme C2 berbasis ICMP raw socket sniffer untuk aktivasi koneksi balik TCP.
+#### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **Cybersecurity Concepts & MITRE ATT&CK:**
+  * **T1055 (Process Injection / Dynamic Code Execution):** Executing native shellcode/JIT code in private memory space with no secondary PE file artifacts on disk.
+  * **T1588.003 (Obtain Capabilities: Code Signing Certificates / Authenticode Steganography):** Concealing a malicious payload (implant payload) inside a custom X.509 Authenticode digital certificate extension (`1.3.6.1.4.1.1337.1`).
+  * **T1001.003 (Data Obfuscation: Protocol Impairment / Custom Automaton):** Utilizing a distributed Finite State Machine (FSM) with 1,023 state-transition functions to obfuscate execution control flow.
+  * **T1071.001 (Application Layer Protocol: Custom ICMP/TCP Command Dispatch):** An ICMP raw-socket sniffer-based C2 mechanism to trigger TCP connect-back channels.
 * **The Zero-Knowledge Hypothesis:**
-  Analis memulai dari *null hypothesis*: sebuah biner Windows x86_64 stripped bernama `FlareCalc.exe` yang sekilas tampak sebagai kalkulator desktop standar. Tidak ada asumsi mengenai flag, rumus tersembunyi, atau struktur jaringan. Bukti biner mentah harus memandu analis:
-  1. Bagaimana kalkulator memicu rutinitas latar belakang tanpa tombol UI yang jelas?
-  2. Di mana kode berbahaya disimpan jika tidak ada section PE yang mencurigakan dengan entropi ekstrem?
-  3. Bagaimana algoritma kriptografi mengunci dan membuka fungsi-fungsi state tersebut?
+  The analyst starts from a *null hypothesis*: a stripped Windows x86_64 binary named `FlareCalc.exe` that superficially appears to be a standard desktop calculator. There are no assumptions about the flag, hidden formulas, or network structures. Raw binary evidence must guide the analyst:
+  1. How does the calculator trigger background routines without any obvious UI button?
+  2. Where is the malicious code stored if no suspicious PE section exhibits extreme entropy?
+  3. How does the cryptographic algorithm lock and unlock those state functions?
 
-#### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** *Berkas apa yang diberikan dalam tantangan dan bagaimana karakteristik biner mentahnya?*
-* **Langkah Eksekusi:**
+#### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** *What file is provided in the challenge and what are its raw binary characteristics?*
+* **Execution Steps:**
   ```bash
   file FlareCalc.exe
   sha256sum FlareCalc.exe
   ls -lh FlareCalc.exe
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   FlareCalc.exe: PE32+ executable (GUI) x86-64, for MS Windows
   Size: 1,507,488 bytes (1.5 MB)
   SHA256: 7d6c8e31fc5df3a35db4bfa8bb9bb05fa607e44a7f0e698889aa73c734b41940
   ```
-* **Alasan Pemilihan File (Why):**
-  `FlareCalc.exe` adalah satu-satunya artefak yang disediakan dalam arsip `7-FlareCalc.7z`. Analisis harus difokuskan pada pembedahan PE header, import table, dan struktur internalnya.
+* **Rationale for File Selection (Why):**
+  `FlareCalc.exe` is the sole artifact provided inside `7-FlareCalc.7z`. Analysis must focus on dissecting its PE headers, import table, and internal structure.
 
-#### 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** *Bagaimana struktur section PE dan di mana payload terenkripsi disembunyikan?*
-* **Langkah Eksekusi:**
-  Inspeksi direktori data PE menggunakan `pefile` untuk memetakan section dan security directory.
+#### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** *How are the PE sections structured, and where is the encrypted payload hidden?*
+* **Execution Steps:**
+  Inspect PE data directories using `pefile` to map out sections and the security directory.
   ```python
   import pefile
   pe = pefile.PE("FlareCalc.exe")
@@ -1043,7 +1041,7 @@ wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com
   sec = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_SECURITY"]]
   print("Security Directory:", hex(sec.VirtualAddress), hex(sec.Size))
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   .text 0x1000 0xcd600
   .rdata 0xcf000 0x16400
@@ -1053,145 +1051,145 @@ wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com
   .reloc 0xef000 0x400
   Security Directory: 0xeec00 0x814a0 (529,568 bytes)
   ```
-* **Temuan Struktur Skema (Ground Truth):**
-  * Ukuran keseluruhan file adalah 1.5 MB, di mana lebih dari sepertiga ukurannya (529,568 byte di offset `0xeec00`) dialokasikan untuk `IMAGE_DIRECTORY_ENTRY_SECURITY` (Authenticode PKCS#7 signature).
-  * Di dalam sertifikat X.509 kedua, ditemukan Custom Extension dengan OID `1.3.6.1.4.1.1337.1`.
-  * Ekstensi ini memuat struktur DER ASN.1 berupa `SEQUENCE OF SEQUENCE { INTEGER id, OCTET STRING encrypted_payload }` dengan tepat 1,035 item terenkripsi.
+* **Schema Structural Findings (Ground Truth):**
+  * Total file size is 1.5 MB, with more than a third of the file (529,568 bytes at offset `0xeec00`) allocated to `IMAGE_DIRECTORY_ENTRY_SECURITY` (Authenticode PKCS#7 signature).
+  * Inside the second X.509 certificate lies a Custom Extension with OID `1.3.6.1.4.1.1337.1`.
+  * This extension holds an ASN.1 DER structure of `SEQUENCE OF SEQUENCE { INTEGER id, OCTET STRING encrypted_payload }` containing exactly 1,035 encrypted items.
 
-#### 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** *Bagaimana antarmuka kalkulator memicu eksekusi kode tersembunyi dan masukan apa yang diperlukan?*
-* **Langkah Eksekusi:**
-  Menganalisis tabel import dan vektor eksepsi pada biner kalkulator.
-  Ditemukan registrasi SEH kustom di sekitar `0x1400d3910` -> `0x140002a90`.
-* **Raw Output Terminal & Analisis Disassembly:**
+#### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** *How does the calculator interface trigger hidden code execution, and what inputs are required?*
+* **Execution Steps:**
+  Analyze the import table and exception vectors in the calculator binary.
+  A custom SEH handler registration is discovered around `0x1400d3910` -> `0x140002a90`.
+* **Raw Terminal Output & Disassembly Analysis:**
   ```x86asm
   0x140002a90:
   cmp dword ptr [rcx], 0xc000008e ; EXCEPTION_FLT_DIVIDE_BY_ZERO
   jne exit_handler
-  ; Periksa global std::deque<double> pada 0x1400e9238
-  cmp qword ptr [rip + 0xe67a1], 3 ; minimal 3 angka dalam riwayat kalkulasi
+  ; Check global std::deque<double> at 0x1400e9238
+  cmp qword ptr [rip + 0xe67a1], 3 ; at least 3 numbers in calculation history
   jb exit_handler
-  ; Verifikasi Angka 1:
+  ; Verify Number 1:
   mov rax, 0x1d09afad
   xor rax, 0x1d8df040 ; rax = 0x845fed = 8675309
-  ; Verifikasi Angka 2:
+  ; Verify Number 2:
   mov rax, 0x18cfc3c6
   xor rax, 0x1d8df040 ; rax = 0x5423386 = 88224646
-  ; Verifikasi Angka 3:
+  ; Verify Number 3:
   mov rax, 0x1c527f9b
   xor rax, 0x1d8df040 ; rax = 0x1df8fdb = 31428571
   ```
-* **Temuan Kunci (The Statistical Outlier / Smoking Gun Indicator):**
-  * Pemicu aktivasi (*trigger condition*) bukan penekanan tombol biasa, melainkan pengecualian pembagian dengan nol floating point (`1 / 0`) setelah memasukkan 3 bilangan presisi: `8675309`, `88224646`, dan `31428571`.
-  * Ketiga bilangan digabungkan menjadi kunci derivasi format string ASCII: `s = "8675309-88224646-31428571"`.
+* **Key Finding (The Statistical Outlier / Smoking Gun Indicator):**
+  * The activation *trigger condition* is not an ordinary button press, but a floating-point divide-by-zero exception (`1 / 0`) triggered after entering 3 exact numbers: `8675309`, `88224646`, and `31428571`.
+  * The three numbers are concatenated into an ASCII key derivation string: `s = "8675309-88224646-31428571"`.
 
-#### 5. Fase 4: Perburuan Anomali & Rekonstruksi Kripto Runner (The Anomaly Hunt)
-* **Pertanyaan Analis:** *Bagaimana algoritma dekripsi muatan ASN.1 bekerja dan apa fungsi dari masing-masing komponen kode yang diekstrak?*
-* **Langkah Eksekusi:**
-  Menganalisis rutin dekripsi item pada `0x140003000` - `0x140003500`.
-  1. Kunci MD5: `MD5(s.encode('ascii') + item_id.to_bytes(4, 'little'))`.
-  2. Stream cipher LCG: Keystream LCG `seed = seed * 0x41c64e6d + 0x3039` di-XOR ke payload.
-  3. Dynamic De-junking: Seed junk polynomial dihitung dari string `s` (`dj_seed = (dj_seed * 129) + char`). Data disaring dengan melompati `skip = (dj_seed % 3) + 1` byte di antara setiap byte valid.
-* **Temuan Dekripsi 1,035 Item ASN.1:**
-  * `Item 3821` (46,500 byte): Core Execution Engine (CFF Dispatcher, Heap Allocator, Network Dispatcher).
-  * `Item 3822 - 3825`: Raw ICMP Socket Receiver & TCP Connect Back (`socket(AF_INET, SOCK_RAW, IPPROTO_ICMP)` mendengarkan paket ICMP Echo Request bertanda `'FLAR\0'` untuk mendapatkan IP/Port C2).
-  * `Item 4485` (384 byte): Native 32-round XTEA Decryption Engine.
-  * `Item 9990` (40 byte): Ciphertext flag: `64c3d61fe488f41be21acf1c6ab275959da7725ef1edcc1a1deec9068b827b7dc348f0ff49c07783`.
-  * `1,023 Items`: Kumpulan fungsi transisi state individual x86_64.
+#### 5. Phase 4: The Anomaly Hunt & Runner Crypto Reconstruction
+* **Analyst Question:** *How does the ASN.1 payload decryption algorithm work, and what is the role of each extracted code component?*
+* **Execution Steps:**
+  Analyze the item decryption routine at `0x140003000` - `0x140003500`.
+  1. MD5 Key: `MD5(s.encode('ascii') + item_id.to_bytes(4, 'little'))`.
+  2. LCG Stream Cipher: The LCG keystream `seed = seed * 0x41c64e6d + 0x3039` is XORed against the payload.
+  3. Dynamic De-junking: A junk polynomial seed is derived from string `s` (`dj_seed = (dj_seed * 129) + char`). Data is filtered by skipping `skip = (dj_seed % 3) + 1` bytes between each valid byte.
+* **Decryption Findings Across the 1,035 ASN.1 Items:**
+  * `Item 3821` (46,500 bytes): Core Execution Engine (CFF Dispatcher, Heap Allocator, Network Dispatcher).
+  * `Item 3822 - 3825`: Raw ICMP Socket Receiver & TCP Connect Back (`socket(AF_INET, SOCK_RAW, IPPROTO_ICMP)` listening for ICMP Echo Request packets tagged `'FLAR\0'` to retrieve C2 IP/Port).
+  * `Item 4485` (384 bytes): Native 32-round XTEA Decryption Engine.
+  * `Item 9990` (40 bytes): Flag ciphertext: `64c3d61fe488f41be21acf1c6ab275959da7725ef1edcc1a1deec9068b827b7dc348f0ff49c07783`.
+  * `1,023 Items`: Collection of individual x86_64 state-transition functions.
 
-#### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
-* **Pertanyaan Analis:** *Bagaimana Finite State Machine (FSM) beroperasi dan bagaimana kunci 32-byte untuk XTEA dibentuk?*
-* **Langkah Eksekusi:**
-  Pembongkaran command loop pada `item_3821.bin` (`0x18fd` - `0x1a40`):
-  * **Inisialisasi (Opcode `0x10`):** Buffer kunci 32-byte pada `ctx + 0x29` di-nolkan (`memset(0)`), dan register state awal diatur ke `[ctx + 0x49] = 52090`.
-  * **Transisi Langkah (Opcode `0x33`):** Menerima 1 byte masukan `cl`, memanggil fungsi state saat ini:
+#### 6. Phase 5: Timeline & Chain of Events
+* **Analyst Question:** *How does the Finite State Machine (FSM) operate, and how is the 32-byte XTEA key constructed?*
+* **Execution Steps:**
+  Disassembly of the command loop in `item_3821.bin` (`0x18fd` - `0x1a40`):
+  * **Initialization (Opcode `0x10`):** The 32-byte key buffer at `ctx + 0x29` is zeroed (`memset(0)`), and the initial state register is set to `[ctx + 0x49] = 52090`.
+  * **Step Transition (Opcode `0x33`):** Takes 1 input byte `cl`, invokes the current state function:
     `next_state = current_state_func(cl, ctx + 0x29)`
-    Menyimpan hasil ke `[ctx + 0x49]`.
-    Jika `next_state == 4485`, loop berakhir dan memanggil `Item 4485` untuk mendekripsi `Item 9990` menggunakan `ctx + 0x29` sebagai kunci.
-* **Analisis Anatomi Fungsi State:**
-  * Setiap fungsi state berisi dummy loop $1,000,000$ iterasi (`mov r9d, 0xf4240`) yang menghitung jumlah $\sum_{i=0}^{999999} i = 0x6a4ae6e0$, yang kemudian langsung dibatalkan menjadi $0$ (`sub eax, 0x6a4ae6e0` atau `add reg, 0x95b51920`).
-  * Fungsi state memodifikasi beberapa byte spesifik pada buffer 32-byte `ctx + 0x29`.
-  * Fungsi state menghitung integer 32-bit `next_state`. Jika masukan salah, `next_state` berupa nilai pseudo-acak di luar rentang kunci ASN.1 (berakhir pada state crash/dead-end).
-  * Hanya masukan karakter yang tepat yang menghasilkan `next_state` yang valid dalam daftar 1,023 item ASN.1.
-* **Pencarian Jalur Otomaton (Native Depth-First Search):**
-  Menggunakan engine DFS native berkecepatan tinggi:
-  * Dari `52090`: input `'F'` -> state `54272`
-  * Dari `54272`: input `'L'` -> state `44269`
-  * Dari `44269`: input `'A'` -> state `60903`
-  * ... melintasi 32 transisi terarah hingga mencapai terminal state `4485`!
-  * **String Masukan Terpulihkan (32 karakter):**
+    Stores the result in `[ctx + 0x49]`.
+    If `next_state == 4485`, the loop exits and invokes `Item 4485` to decrypt `Item 9990` using `ctx + 0x29` as the key.
+* **Anatomy of a State Function:**
+  * Each state function contains a $1,000,000$-iteration dummy loop (`mov r9d, 0xf4240`) that computes $\sum_{i=0}^{999999} i = 0x6a4ae6e0$, which is immediately canceled out to $0$ (`sub eax, 0x6a4ae6e0` or `add reg, 0x95b51920`).
+  * The state function mutates specific bytes in the 32-byte buffer `ctx + 0x29`.
+  * The state function computes a 32-bit integer `next_state`. If the input is wrong, `next_state` is a pseudo-random value outside the ASN.1 key range (resulting in a crash/dead-end state).
+  * Only the exact character input produces a valid `next_state` present among the 1,023 ASN.1 items.
+* **Automaton Path Search (Native Depth-First Search):**
+  Using a high-speed native DFS engine:
+  * From `52090`: input `'F'` -> state `54272`
+  * From `54272`: input `'L'` -> state `44269`
+  * From `44269`: input `'A'` -> state `60903`
+  * ... traversing 32 directed transitions to reach terminal state `4485`!
+  * **Recovered Input String (32 characters):**
     `"FLAREON_ASN1_Labyrinth_Key_2026!"`
-  * **Buffer Kunci 32-byte Terpulihkan:**
+  * **Recovered 32-Byte Key Buffer:**
     `670daa0ff05e7d85472eeb55a716a7b88d63019c27ee22ea447fd4fde87c013d`
 
-#### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Pertanyaan Analis:** *Apakah kunci yang dihasilkan mendekripsi Item 9990 menjadi teks ASCII yang sah secara konsisten di dua engine berbeda?*
-* **Langkah Eksekusi & Bukti Penguat:**
-  * **Sensor Independen 1 (Native Execution `item_4485_dec.bin` via C Harness):**
-    Mengeksekusi kode mesin native Windows x64 XTEA langsung di memori executable Linux menggunakan `__attribute__((ms_abi))` menghasilkan string 40 karakter:
+#### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Analyst Question:** *Does the resulting key consistently decrypt Item 9990 into valid ASCII text across two independent engines?*
+* **Execution Steps & Corroborating Evidence:**
+  * **Independent Sensor 1 (Native Execution of `item_4485_dec.bin` via C Harness):**
+    Executing the native Windows x64 XTEA machine code directly in Linux executable memory using `__attribute__((ms_abi))` produces a 40-character string:
     `t3mplat3s_asn_and_j1t_0h_my@flare-on.com`
-  * **Sensor Independen 2 (Pure Python XTEA Decryptor Implementation):**
-    Mengimplementasikan 32-round standard XTEA decryption block dengan key schedule derivation:
-    `k[i] = w[i] ^ w[i+4]` untuk $i \in [0..3]$:
+  * **Independent Sensor 2 (Pure Python XTEA Decryptor Implementation):**
+    Implementing a standard 32-round XTEA block decryptor with key schedule derivation:
+    `k[i] = w[i] ^ w[i+4]` for $i \in [0..3]$:
     `k = [0x93ab6eea, 0x6f5fb0d7, 0xa83f5103, 0x85a66a4f]`
-    Didekripsi terhadap 5 blok (40 byte) dari `Item 9990`.
-    Hasil: `t3mplat3s_asn_and_j1t_0h_my@flare-on.com` (100% identik).
+    Decrypted across the 5 blocks (40 bytes) of `Item 9990`.
+    Result: `t3mplat3s_asn_and_j1t_0h_my@flare-on.com` (100% identical).
 
-#### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
-| Hipotesis Tandingan | Premis Pengujian | Bukti Refutasi Konklusif | Status |
+#### 8. Elimination of Competing Hypotheses (Self-Red-Team Pass & Refutation)
+| Competing Hypothesis | Test Premise | Conclusive Refutation Evidence | Status |
 | :--- | :--- | :--- | :--- |
-| **Hipotesis A:** Angka kalkulator `8675309...` adalah flag langsung | String floating-point dijadikan flag | Format tidak mengandung `@flare-on.com`, hanya merupakan kunci LCG/MD5 penutupan sertifikat | **DITOLAK** |
-| **Hipotesis B:** String perintah `"FLAREON_ASN1_Labyrinth_Key_2026!"` adalah flag akhir | String masukan FSM diidentifikasi sebagai teks berformat | Panjang 32 karakter tanpa `@flare-on.com`, merupakan password aktivasi/mutasi kunci XTEA | **DITOLAK** |
-| **Hipotesis C:** FSM bercabang luas sehingga memerlukan pemecah SAT / Z3 | Automaton memiliki ruang pencarian $256^{32}$ | Keyspace ASN.1 (hanya 1,023 item valid) membatasi kemungkinan transisi menjadi rata-rata 1 cabang per state | **DITOLAK** |
-| **Hipotesis D:** Dekripsi XTEA `Item 9990` adalah payload sekunder, bukan flag | Output XTEA adalah shellcode lanjutan | Output berupa teks ASCII berkode flag resmi berakhiran `@flare-on.com` | **DITOLAK** |
+| **Hypothesis A:** The calculator numbers `8675309...` are the direct flag | Floating-point string treated as the flag | Format lacks `@flare-on.com`; it is only the MD5/LCG key unlocking the certificate | **REJECTED** |
+| **Hypothesis B:** The command string `"FLAREON_ASN1_Labyrinth_Key_2026!"` is the final flag | FSM input string identified as formatted text | Length is 32 characters without `@flare-on.com`; it is the activation password/XTEA key mutator | **REJECTED** |
+| **Hypothesis C:** The FSM branches widely and requires a SAT / Z3 solver | Automaton has a $256^{32}$ search space | The ASN.1 keyspace (only 1,023 valid items) constrains transitions to an average of 1 branch per state | **REJECTED** |
+| **Hypothesis D:** XTEA decryption of `Item 9990` yields a secondary payload, not the flag | XTEA output is further shellcode | The output is official flag-formatted ASCII text ending in `@flare-on.com` | **REJECTED** |
 
-#### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Kandidat Flag:** `t3mplat3s_asn_and_j1t_0h_my@flare-on.com`
-* **Verifikasi Format Masking:**
+#### 9. Character Pattern Matching & Mask Verification
+* **Flag Candidate:** `t3mplat3s_asn_and_j1t_0h_my@flare-on.com`
+* **Mask Format Verification:**
   * String: `t3mplat3s_asn_and_j1t_0h_my@flare-on.com`
-  * Panjang: 40 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Prefix Flag: `t3mplat3s_asn_and_j1t_0h_my` (27 karakter)
-  * Format Mask: `****************************************` (40 karakter cocok 100%)
+  * Length: 40 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Flag Prefix: `t3mplat3s_asn_and_j1t_0h_my` (27 characters)
+  * Format Mask: `****************************************` (40 characters match 100%)
 
-#### 10. Jawaban Akhir Terverifikasi (Final Answer)
+#### 10. Verified Final Answer
 ```text
 t3mplat3s_asn_and_j1t_0h_my@flare-on.com
 ```
 
 ---
 
-### 11. Pembahasan Task 8: crux
+### 11. Task 8 Walkthrough: crux
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 8 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 8 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 8: 8 - crux (FLARE-On 13)
-│ Format Mask: ********************************************************** (58 karakter)
+│ Format Mask: ********************************************************** (58 characters)
 ```
 
-#### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Konsep Keamanan Siber & MITRE ATT&CK:**
-  * **T1059.007 (Command and Scripting Interpreter: JavaScript / WebAssembly Execution):** Eksekusi logika biner di dalam browser runtime melalui modul WebAssembly (`main.wasm`).
-  * **T1027.004 (Obfuscated/Encrypted Codes: Compile After Delivery / WebAssembly Binary Packaging):** Penggunaan toolchain Go yang dikompilasi ke WebAssembly dengan obfuskasi kontrol alur (control flow flattening / dispatcher loop).
-  * **T1140 (Deobfuscation/Decode Files or Information: Multi-Stage Cryptographic Unpacking):** Mekanisme dekripsi dua lapis (AES-CBC payload unpadding dilanjutkan dengan verifikasi sertifikat primalitas matematis dan AES-256-CBC flag unsealing).
-  * **T1564.004 (Hide Artifacts: Stripped Symbols & Memory Flattening):** Penghilangan seluruh simbol DWARF/nama fungsi Go runtime untuk mempersulit analisis statis konvensional.
+#### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **Cybersecurity Concepts & MITRE ATT&CK:**
+  * **T1059.007 (Command and Scripting Interpreter: JavaScript / WebAssembly Execution):** Execution of binary logic inside a browser runtime via a WebAssembly module (`main.wasm`).
+  * **T1027.004 (Obfuscated/Encrypted Codes: Compile After Delivery / WebAssembly Binary Packaging):** Use of the Go toolchain compiled to WebAssembly with control-flow obfuscation (control flow flattening / dispatcher loops).
+  * **T1140 (Deobfuscation/Decode Files or Information: Multi-Stage Cryptographic Unpacking):** A two-layer decryption mechanism (AES-CBC payload unpadding followed by mathematical primality certificate verification and AES-256-CBC flag unsealing).
+  * **T1564.004 (Hide Artifacts: Stripped Symbols & Memory Flattening):** Stripping all DWARF symbols and Go runtime function names to impede conventional static analysis.
 * **The Zero-Knowledge Hypothesis:**
-  Analis memulai dari *null hypothesis*: berkas arsip `8-crux.7z` memuat ekstensi Google Chrome Manifest V3 bernama `Crux` yang menyajikan antarmuka sederhana dengan sebuah text input dan tombol "Check". Tanpa asumsi mengenai format string yang valid atau kunci kriptografi, analis menolak tebakan acak. Bukti mentah memandu analisis:
-  1. Bagaimana ekstensi memproses masukan pengguna dari elemen DOM (`popup.html` / `popup.js`) ke runtime WebAssembly?
-  2. Fungsi internal apa yang dieksekusi di dalam `main.wasm` ketika `window.check` dipanggil?
-  3. Kriteria validasi matematis atau struktural apa yang harus dipenuhi oleh masukan agar rutinitas dekripsi flag tidak menghasilkan error atau byte sampah?
+  The analyst starts from a *null hypothesis*: the archive `8-crux.7z` contains a Manifest V3 Google Chrome extension named `Crux` presenting a simple UI with a text input and a "Check" button. With no assumptions about valid string formats or cryptographic keys, the analyst rejects random guessing. Raw evidence guides the analysis:
+  1. How does the extension pass user input from DOM elements (`popup.html` / `popup.js`) into the WebAssembly runtime?
+  2. Which internal functions execute inside `main.wasm` when `window.check` is invoked?
+  3. What mathematical or structural validation criteria must the input satisfy so that the flag decryption routine does not fail or produce garbage bytes?
 
-#### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** *Berkas apa saja yang membentuk ekstensi Chrome ini dan bagaimana karakteristik biner WebAssembly-nya?*
-* **Langkah Eksekusi:**
+#### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** *What files make up this Chrome extension, and what are the characteristics of its WebAssembly binary?*
+* **Execution Steps:**
   ```bash
   unzip -l extension.zip
   file main.wasm
   sha256sum main.wasm
   ls -lh main.wasm
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Archive:  extension.zip
     Length      Date    Time    Name
@@ -1212,13 +1210,13 @@ t3mplat3s_asn_and_j1t_0h_my@flare-on.com
   Size: 5,836,781 bytes (5.8 MB)
   SHA256: 0e7cfec3b80b064c1257463f11e9f1680d0d5ce39097e8cb3c0bbfec2c0500bf
   ```
-* **Alasan Pemilihan File (Why):**
-  `manifest.json` mendeklarasikan `popup.html` sebagai `default_popup`. Pada gilirannya, `popup.js` memuat runtime Go WebAssembly (`wasm_exec.js`) dan menginisialisasi modul biner `main.wasm`. Biner `main.wasm` adalah episentrum seluruh logika evaluasi.
+* **Rationale for File Selection (Why):**
+  `manifest.json` declares `popup.html` as the `default_popup`. In turn, `popup.js` loads the Go WebAssembly runtime (`wasm_exec.js`) and instantiates the `main.wasm` binary module. `main.wasm` is the epicenter of all evaluation logic.
 
-#### 3. Fase 2: Inspeksi Skema & Pemetaan Antarmuka (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** *Bagaimana antarmuka JavaScript berinteraksi dengan WebAssembly dan fungsi apa yang diekspor/diimpor?*
-* **Langkah Eksekusi:**
-  Inspeksi kode `popup.js` serta ekspor modul WASM:
+#### 3. Phase 2: Schema Inspection & Interface Mapping (Schema Inspection & Keys Discovery)
+* **Analyst Question:** *How does the JavaScript interface interact with WebAssembly, and which functions are exported/imported?*
+* **Execution Steps:**
+  Inspect `popup.js` and WASM module exports:
   ```javascript
   // popup.js
   document.getElementById('btn-check').addEventListener('click', () => {
@@ -1231,7 +1229,7 @@ t3mplat3s_asn_and_j1t_0h_my@flare-on.com
   ```bash
   wasm-objdump -x main.wasm | grep -A 20 "Export\["
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Export[4]:
    - memory[0] -> "mem"
@@ -1239,15 +1237,15 @@ t3mplat3s_asn_and_j1t_0h_my@flare-on.com
    - func[1123] <resume> -> "resume"
    - func[1124] <getsp> -> "getsp"
   ```
-* **Temuan Struktur Skema (Ground Truth):**
-  Modul WASM dikompilasi dari Go (`_start`, `resume`, `getsp` adalah pola standar runtime `syscall/js`). Fungsi `window.check` didaftarkan secara dinamis saat inisialisasi Go runtime melalui pemanggilan `js.Global().Set("check", js.FuncOf(...))`.
+* **Schema Structural Findings (Ground Truth):**
+  The WASM module was compiled from Go (`_start`, `resume`, `getsp` are standard `syscall/js` runtime patterns). The `window.check` function is registered dynamically during Go runtime initialization via `js.Global().Set("check", js.FuncOf(...))`.
 
-#### 4. Fase 3: Enumerasi Alur Kontrol & Pola Kripto (Value & Frequency Baselining)
-* **Pertanyaan Analis:** *Di mana handler fungsi `window.check` diimplementasikan dan pola instruksi apa yang dijalankan?*
-* **Langkah Eksekusi:**
-  Melalui penelusuran registrasi `syscall/js.FuncOf` dan inspeksi `call_indirect`, ditemukan fungsi entry handler pada `func_3270` (panjang 17,755 baris WAT).
-  Ekstraksi konstanta dan pemanggilan fungsi pembantu dari `func_3270`:
-* **Raw Output Terminal:**
+#### 4. Phase 3: Control-Flow & Cryptographic Pattern Enumeration (Value & Frequency Baselining)
+* **Analyst Question:** *Where is the `window.check` handler implemented, and what instruction patterns does it execute?*
+* **Execution Steps:**
+  By tracing `syscall/js.FuncOf` registration and inspecting `call_indirect`, the entry handler function is located at `func_3270` (17,755 lines of WAT).
+  Extracting constants and helper function calls from `func_3270`:
+* **Raw Terminal Output:**
   ```text
   Offset 4276266: call 3166 (AES-CBC Decryption block)
   Offset 4276568: call 3190 (PKCS#7 Unpadding block)
@@ -1255,56 +1253,56 @@ t3mplat3s_asn_and_j1t_0h_my@flare-on.com
   Offset 4277150: call 3269 (Pratt Primality Certificate Verifier)
   Offset 4286325: call 3166 (AES-256-CBC Decryption of Flag Ciphertext)
   ```
-* **Temuan Kunci (The Statistical Outlier / Smoking Gun Indicator):**
-  1. Terdapat konstanta bilangan bulat 256-bit (32 byte little-endian) yang dibandingkan dengan nilai *root* sertifikat:
+* **Key Finding (The Statistical Outlier / Smoking Gun Indicator):**
+  1. There is a 256-bit integer constant (32 bytes little-endian) compared against the *root* value of the certificate:
      `p_le = 0xd389dfbb379a02ccda7a4ab0b327e8e3655a3c96447c1b5578bee179c930e261`
-     Dalam representasi desimal:
+     In decimal representation:
      `p = 95681613235744740119807961018865688051340183696570761153419351987106658443873`
-  2. `func_3269` melakukan serangkaian eksponensiasi modular ($a^{p-1} \pmod p$ dan $a^{(p-1)/q} \pmod p$) secara rekursif terhadap sub-komponen pohon data.
-  3. Struktur ini secara matematis identik 100% dengan **Sertifikat Primalitas Pratt (Pratt Primality Certificate)**!
-  4. Setelah sertifikat valid, hash SHA-256 dari byte sertifikat mentah (`SHA256(cert_bytes)`) digunakan sebagai kunci AES-256 untuk mendekripsi ciphertext statis 64-byte dengan IV tetap `5ff26040c4c20b9f2ffdefa7ecf65d91`.
+  2. `func_3269` performs a series of modular exponentiations ($a^{p-1} \pmod p$ and $a^{(p-1)/q} \pmod p$) recursively across the sub-components of a tree structure.
+  3. Mathematically, this structure is 100% identical to a **Pratt Primality Certificate**!
+  4. Once the certificate validates, the SHA-256 hash of the raw certificate bytes (`SHA256(cert_bytes)`) is used as the AES-256 key to decrypt a static 64-byte ciphertext with a fixed IV `5ff26040c4c20b9f2ffdefa7ecf65d91`.
 
-#### 5. Fase 4: Perburuan Anomali & Rekonstruksi Format Biner Sertifikat (The Anomaly Hunt)
-* **Pertanyaan Analis:** *Bagaimana skema serialisasi biner sertifikat Pratt yang diharapkan oleh `func_3267`?*
-* **Langkah Eksekusi:**
-  Dekomposisi parsial `func_3267` pada pembacaan byte-stream:
+#### 5. Phase 4: The Anomaly Hunt & Certificate Binary Format Reconstruction
+* **Analyst Question:** *What binary serialization schema does `func_3267` expect for the Pratt certificate?*
+* **Execution Steps:**
+  Partial decomposition of `func_3267` byte-stream parsing:
   ```text
   - Tag (1 byte):
-    * Jika byte == 0x00: Basis rekursi (bilangan prima p = 2). Mengembalikan simpul daun.
-    * Jika byte == 0x01: Simpul non-trivial (bilangan prima ganjil p > 2).
-  - Jika tag == 0x01:
-    * num_children (uint32-LE, 4 byte): Jumlah faktor prima dari (p - 1) dihitung dengan multiplisitasnya.
-    * Untuk setiap child i = 0 .. num_children - 1 (diurutkan ascending):
-      - child_len (uint32-LE, 4 byte): Panjang byte sertifikat rekursif anak.
-      - child_payload: Data serialisasi sertifikat anak (rekursif).
-    * len_p (uint32-LE, 4 byte): Panjang byte representasi little-endian dari p.
-    * p_bytes: Byte mentah p (little-endian, tanpa leading zeros di MSB).
-    * len_a (uint32-LE, 4 byte): Panjang byte representasi little-endian dari saksi Lucas a.
-    * a_bytes: Byte mentah saksi Lucas a (little-endian).
+    * If byte == 0x00: Base of recursion (prime p = 2). Returns a leaf node.
+    * If byte == 0x01: Non-trivial node (odd prime p > 2).
+  - If tag == 0x01:
+    * num_children (uint32-LE, 4 bytes): Number of prime factors of (p - 1) counted with multiplicity.
+    * For each child i = 0 .. num_children - 1 (sorted ascending):
+      - child_len (uint32-LE, 4 bytes): Byte length of the recursive child certificate.
+      - child_payload: Serialized child certificate data (recursive).
+    * len_p (uint32-LE, 4 bytes): Byte length of the little-endian representation of p.
+    * p_bytes: Raw bytes of p (little-endian, without leading MSB zeros).
+    * len_a (uint32-LE, 4 bytes): Byte length of the little-endian representation of Lucas witness a.
+    * a_bytes: Raw bytes of Lucas witness a (little-endian).
   ```
-* **Raw Output Terminal:**
-  Aturan pengurutan (*sorting invariant*) pada `func_3267` mewajibkan simpul anak diurutkan secara menaik (`q_1 <= q_2 <= ... <= q_k`). Jika tidak terurut, parser menolak sertifikat dengan error `ErrInvalidCertificate`.
+* **Raw Terminal Output:**
+  The *sorting invariant* in `func_3267` requires child nodes to be ordered ascending (`q_1 <= q_2 <= ... <= q_k`). If unsorted, the parser rejects the certificate with `ErrInvalidCertificate`.
 
-#### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Kripto-Matematis (Timeline & Chain of Events)
-* **Pertanyaan Analis:** *Bagaimana memfaktorkan p - 1 dan menemukan saksi basis (witness a) untuk membuktikan primalitas p?*
-* **Langkah Eksekusi:**
-  1. Faktorisasi $p - 1$:
+#### 6. Phase 5: Timeline & Crypto-Mathematical Causality Reconstruction
+* **Analyst Question:** *How do we factor p - 1 and find base witnesses (witness a) to prove the primality of p?*
+* **Execution Steps:**
+  1. Factorizing $p - 1$:
      $p - 1 = 95681613235744740119807961018865688051340183696570761153419351987106658443872$
-     Faktorisasi rekursif pohon dilakukan menggunakan basis data faktorisasi komputasi tinggi (FactorDB) hingga seluruh daun bernilai 2.
-     Dihasilkan pohon lengkap dengan **49 bilangan prima unik**. Seluruh prima terbukti memenuhi $\prod q_i^{e_i} = p - 1$.
-  2. Pencarian Saksi Lucas ($a$):
-     Untuk setiap bilangan prima $p$ dalam pohon, dicari bilangan bulat positif terkecil $a \ge 2$ yang memenuhi Teorema Primalitas Lucas:
+     Recursive tree factorization was performed using a high-computation factorization database (FactorDB) until every leaf reached 2.
+     This yielded a complete tree with **49 unique prime numbers**. Every prime is verified to satisfy $\prod q_i^{e_i} = p - 1$.
+  2. Finding Lucas Witnesses ($a$):
+     For each prime $p$ in the tree, we find the smallest positive integer $a \ge 2$ satisfying Lucas's Primality Theorem:
      $$a^{p-1} \equiv 1 \pmod p$$
-     $$a^{(p-1)/q} \not\equiv 1 \pmod p \quad (\forall q \text{ faktor prima dari } p-1)$$
-  3. Penyusunan Byte Sertifikat:
-     Menggunakan skrip Python mandiri, seluruh 49 prima dan saksinya diserialisasi secara rekursif menghasilkan blob biner berukuran tepat **3,891 byte**.
+     $$a^{(p-1)/q} \not\equiv 1 \pmod p \quad (\forall q \text{ prime factor of } p-1)$$
+  3. Assembling Certificate Bytes:
+     Using a standalone Python script, all 49 primes and their witnesses are serialized recursively into a binary blob measuring exactly **3,891 bytes**.
 
-#### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Pertanyaan Analis:** *Apakah sertifikat 3,891 byte yang dihasilkan valid di mata runtime WebAssembly asli dan menghasilkan flag yang identik dengan dekripsi kriptografis mandiri?*
-* **Sensor 1: Eksekusi Native WebAssembly (Node.js V8 Debugger Harness)**
-  * **Langkah Eksekusi:**
-    Menjalankan modul `main.wasm` di lingkungan Node.js dengan mengaitkan V8 Inspector API pada breakpoint kolom 4276571 (tepat setelah pemanggilan `PKCS7Unpad`). Menumbuhkan memori WebAssembly sebanyak 64 halaman (`0x3c0000`) dan menyuntikkan buffer `cert.bin` (3,891 byte) langsung ke pointer hasil unpack.
-  * **Raw Output Terminal:**
+#### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Analyst Question:** *Does the generated 3,891-byte certificate validate inside the original WebAssembly runtime and produce the exact same flag as standalone cryptographic decryption?*
+* **Sensor 1: Native WebAssembly Execution (Node.js V8 Debugger Harness)**
+  * **Execution Steps:**
+    Run `main.wasm` inside Node.js while attaching the V8 Inspector API to a breakpoint at column 4276571 (immediately after the `PKCS7Unpad` call). Grow WebAssembly memory by 64 pages (`0x3c0000`) and inject the `cert.bin` buffer (3,891 bytes) directly into the unpacked output pointer.
+  * **Raw Terminal Output:**
     ```text
     Calling window.check...
     Injecting certBuf, length = 3891
@@ -1312,70 +1310,70 @@ t3mplat3s_asn_and_j1t_0h_my@flare-on.com
     === RESULT FROM window.check ===
     Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
     ```
-* **Sensor 2: Dekripsi Kriptografis Mandiri (OpenSSL & Python Cryptography)**
-  * **Langkah Eksekusi:**
-    Menghitung kunci AES-256 dari digest SHA-256 atas sertifikat mentah:
+* **Sensor 2: Standalone Cryptographic Decryption (OpenSSL & Python Cryptography)**
+  * **Execution Steps:**
+    Compute the AES-256 key from the SHA-256 digest of the raw certificate:
     `Key = SHA256(cert.bin) = c9c3e3392c54fa79b313b8f9696539b8838740cafe086e036ba888ac1e358086`
     `IV = 5ff26040c4c20b9f2ffdefa7ecf65d91`
-    Ciphertext (64 byte statis dari data section WASM):
+    Ciphertext (static 64 bytes from the WASM data section):
     `78b95d284fb5a232df1ccc908e10fe1a2d7faa97cc43c2797087f03ad311c512997cd0e4fb72ca3072c3e2ad0de6232ff619632797e3708ad29b2cdd4491a3c2`
-    Eksekusi via OpenSSL CLI:
+    Execute via OpenSSL CLI:
     ```bash
     echo -n "78b95d284fb5a232df1ccc908e10fe1a2d7faa97cc43c2797087f03ad311c512997cd0e4fb72ca3072c3e2ad0de6232ff619632797e3708ad29b2cdd4491a3c2" | xxd -r -p | openssl enc -d -aes-256-cbc -K c9c3e3392c54fa79b313b8f9696539b8838740cafe086e036ba888ac1e358086 -iv 5ff26040c4c20b9f2ffdefa7ecf65d91
     ```
-  * **Raw Output Terminal:**
+  * **Raw Terminal Output:**
     ```text
     Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
     ```
-* **Kesimpulan Triangulasi:**
-  Dua sensor independen (runtime eksekusi WASM Go asli dan engine OpenSSL/Cryptography) menghasilkan plaintext flag yang 100% konsisten karakter-demi-karakter tanpa perbedaan satupun.
+* **Triangulation Conclusion:**
+  Two independent sensors (the original Go WASM execution runtime and the OpenSSL/Cryptography engine) yield a flag plaintext that is 100% consistent character-for-character without a single discrepancy.
 
-#### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
-| Hipotesis Alternatif | Dasar Pengujian / Skenario | Hasil Uji / Bukti Pembantahan (*Refutation Proof*) | Status |
+#### 8. Elimination of Competing Hypotheses (Self-Red-Team Pass & Refutation)
+| Alternative Hypothesis | Testing Basis / Scenario | Test Result / Refutation Proof | Status |
 | :--- | :--- | :--- | :--- |
-| **Hipotesis 1: Brute-force Masukan Base64** | Menjalankan wordlist atau pola masukan pendek ke `window.check`. | Ruang pencarian kunci berbasis bilangan prima 256-bit ($2^{256}$). Tanpa sertifikat faktorisasi valid, probabilitas tebakan acak adalah 0. | **TERBANTALKAN** |
-| **Hipotesis 2: Bypass Memori WASM Sembarang** | Memaksa fungsi `func_3269` mengembalikan `true` tanpa memvalidasi struktur pohon sertifikat. | Kunci dekripsi AES diturunkan secara deterministik dari `SHA256(cert_bytes)`. Jika byte sertifikat tidak valid atau sembarang, plaintext AES akan rusak/garbage. | **TERBANTALKAN** |
-| **Hipotesis 3: Flag Plaintext Statis** | Pencarian string `@flare-on.com` pada biner mentah `main.wasm`. | Seluruh string diproteksi; flag hanya disimpan dalam bentuk ciphertext terenkripsi AES-256 64-byte. | **TERBANTALKAN** |
+| **Hypothesis 1: Brute-Forcing Base64 Input** | Running wordlists or short input patterns against `window.check`. | Key search space is grounded in a 256-bit prime ($2^{256}$). Without a valid factorization certificate, the probability of a random guess is 0. | **REFUTED** |
+| **Hypothesis 2: Arbitrary WASM Memory Bypass** | Forcing `func_3269` to return `true` without validating the certificate tree structure. | The AES decryption key is deterministically derived from `SHA256(cert_bytes)`. If certificate bytes are invalid or arbitrary, the AES plaintext becomes corrupted/garbage. | **REFUTED** |
+| **Hypothesis 3: Static Plaintext Flag** | Searching for `@flare-on.com` strings inside the raw `main.wasm` binary. | All strings are protected; the flag is stored solely as a 64-byte AES-256 encrypted ciphertext. | **REFUTED** |
 
-#### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Verifikasi Format Masking:**
+#### 9. Character Pattern Matching & Mask Verification
+* **Mask Format Verification:**
   * String: `Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com`
-  * Panjang: 58 karakter
-  * Domain Suffix: `@flare-on.com` (13 karakter)
-  * Prefix Flag: `Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M` (45 karakter)
-  * Format Mask: `**********************************************************` (58 karakter cocok 100%)
+  * Length: 58 characters
+  * Domain Suffix: `@flare-on.com` (13 characters)
+  * Flag Prefix: `Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M` (45 characters)
+  * Format Mask: `**********************************************************` (58 characters match 100%)
 
-#### 10. Jawaban Akhir Terverifikasi (Final Answer)
+#### 10. Verified Final Answer
 ```text
 Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
 ```
 
 ---
 
-### 12. Pembahasan Task 9: NeonOutRun
+### 12. Task 9 Walkthrough: NeonOutRun
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 9 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 9 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 9: 9 - NeonOutRun (FLARE-On 13)
-│ Format Mask: ***************************************** (41 karakter)
+│ Format Mask: ***************************************** (41 characters)
 ```
 
-#### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Konsep Keamanan Siber & Kerangka Kerja MITRE ATT&CK:**
-  * **T1059.007 (Command and Scripting Interpreter: JavaScript / Embedded V8 Execution):** Eksekusi simulasi fisika permainan dan penentuan flag dilakukan di dalam isolate mesin Google V8 yang disematkan secara statis (*statically linked*) via crate `rusty_v8`.
-  * **T1027.002 (Obfuscated/Encrypted Codes: Software Packing / Embedded Tauri Assets):** Pemanfaatan framework Tauri 2.0 untuk membungkus antarmuka web WebKit2GTK dan menyembunyikan aset HTML/PNG terkompresi Brotli di dalam biner Linux ELF.
-  * **T1055 (Process Injection / Dynamic Telemetry Interception via LD_PRELOAD):** Pemasangan *dynamic linker hook* pada GLib/GIO API (`g_memory_input_stream_new_from_bytes`) dan inspeksi memori volatil heap V8 via `/proc/<pid>/mem`.
-  * **T1140 (Deobfuscation/Decode Files or Information: Multi-Stage Character Mapping):** Pemulihan naskah simulasi runtime `simulation.js` dari memori heap V8 dan rekonstruksi algoritma pembentukan flag berbasis seleksi indeks karakter lap.
+#### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **Cybersecurity Concepts & MITRE ATT&CK Framework:**
+  * **T1059.007 (Command and Scripting Interpreter: JavaScript / Embedded V8 Execution):** Game physics simulation and flag determination are executed inside a Google V8 engine isolate *statically linked* via the `rusty_v8` crate.
+  * **T1027.002 (Obfuscated/Encrypted Codes: Software Packing / Embedded Tauri Assets):** Utilizing the Tauri 2.0 framework to wrap a WebKit2GTK web interface and conceal Brotli-compressed HTML/PNG assets inside the Linux ELF binary.
+  * **T1055 (Process Injection / Dynamic Telemetry Interception via LD_PRELOAD):** Installing a *dynamic linker hook* on GLib/GIO APIs (`g_memory_input_stream_new_from_bytes`) and inspecting volatile V8 heap memory via `/proc/<pid>/mem`.
+  * **T1140 (Deobfuscation/Decode Files or Information: Multi-Stage Character Mapping):** Recovering the runtime simulation script `simulation.js` from V8 heap memory and reconstructing the lap-index character selection flag algorithm.
 * **The Zero-Knowledge Hypothesis:**
-  Analis memulai dari *null hypothesis*: berkas arsip `9-NeonOutRun.7z` memuat sebuah biner Linux ELF 64-bit stripped bernama `neon_outrun` berukuran 21 MB. Deskripsi tantangan mengumumkan simulator balapan synthwave 28 lap di mana mengemudi secara biasa adalah *"a cruel statistical mirage"* dan pemain ditantang untuk *"rip apart the engine and bend the simulation's physics to your will"*. Tanpa asumsi mengenai flag atau mekanisme verifikasi, bukti mentah memandu analisis:
-  1. Arsitektur apa yang digunakan oleh biner `neon_outrun` (GUI framework, IPC protocol, backend engine)?
-  2. Di mana logika perhitungan posisi mobil, penempatan rintangan, dan validasi lap 1 hingga 28 diproses?
-  3. Bagaimana flag/neon dihasilkan dan kondisi apa yang memicu kondisi `state.finished = true`?
+  The analyst starts from a *null hypothesis*: the archive `9-NeonOutRun.7z` contains a stripped 64-bit Linux ELF binary named `neon_outrun` measuring 21 MB. The challenge description announces a 28-lap synthwave racing simulator where driving normally is *"a cruel statistical mirage"* and challenges players to *"rip apart the engine and bend the simulation's physics to your will"*. With no assumptions about the flag or verification mechanics, raw evidence guides the analysis:
+  1. What architecture does the `neon_outrun` binary use (GUI framework, IPC protocol, backend engine)?
+  2. Where is the logic for car position calculation, obstacle placement, and lap 1 through 28 validation processed?
+  3. How is the flag/neon generated and what condition triggers `state.finished = true`?
 
-#### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** *Berkas apa yang terkandung dalam arsip tantangan dan bagaimana arsitektur biner utamanya?*
-* **Langkah Eksekusi:**
+#### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** *What files are contained in the challenge archive and what is the architecture of its main binary?*
+* **Execution Steps:**
   ```bash
   7z x 9-NeonOutRun.7z -pflare
   file neon_outrun
@@ -1383,7 +1381,7 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
   sha256sum neon_outrun
   ldd neon_outrun | head -n 15
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   neon_outrun: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=f744eebbf5905d45d9fa733d9435a26ba67e8913, for GNU/Linux 3.2.0, stripped
   Size: 21,183,560 bytes (21 MB)
@@ -1395,21 +1393,21 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
   libgio-2.0.so.0 => /lib/x86_64-linux-gnu/libgio-2.0.so.0
   libglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0
   ```
-* **Alasan Pemilihan File (Why):**
-  Biner `neon_outrun` adalah satu-satunya artefak yang diekstrak. Ketergantungannya pada `libwebkit2gtk-4.1` dan `libgtk-3` membuktikan bahwa aplikasi ini menggunakan antarmuka webview modern di Linux (Tauri / Wry).
+* **Rationale for File Selection (Why):**
+  The `neon_outrun` binary is the only extracted artifact. Its dependency on `libwebkit2gtk-4.1` and `libgtk-3` proves the application uses a modern Linux webview interface (Tauri / Wry).
 
-#### 3. Fase 2: Inspeksi Skema & Rekonstruksi Frontend (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** *Bagaimana antarmuka pengguna dibangun dan aset apa saja yang disematkan di dalam biner?*
-* **Langkah Eksekusi:**
-  Memindai segmen `.rodata` untuk menemukan penampung aset web terkompresi Brotli yang disematkan oleh Tauri:
+#### 3. Phase 2: Schema Inspection & Frontend Reconstruction (Schema Inspection & Keys Discovery)
+* **Analyst Question:** *How is the user interface built, and which assets are embedded inside the binary?*
+* **Execution Steps:**
+  Scan the `.rodata` segment to locate Brotli-compressed web asset containers embedded by Tauri:
   ```bash
   python3 -c "
   with open('neon_outrun', 'rb') as f:
       data = f.read()
-  # Ekstraksi seluruh aset frontend Brotli
+  # Extract all Brotli-compressed frontend assets
   "
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Found asset: /index.html (original: 9,074 bytes)
   Found asset: /car.png (original: 25,030 bytes)
@@ -1417,8 +1415,8 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
   Found asset: /lap.png (original: 16,903 bytes)
   Found asset: /obstacle.png (original: 7,017 bytes)
   ```
-* **Temuan Struktur Skema (Ground Truth):**
-  Pemeriksaan pada `index.html` mengungkap loop render 60 FPS:
+* **Schema Structural Findings (Ground Truth):**
+  Inspection of `index.html` reveals a 60 FPS render loop:
   ```javascript
   const input = {
       up: keys.up, down: keys.down, left: keys.left, right: keys.right,
@@ -1437,16 +1435,16 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
       showScreen('neon-screen');
   }
   ```
-  Komunikasi IPC berjalan via custom URI scheme `ipc://localhost/plugin%3Aneon%7Ce`. Target kemenangan adalah memicu `state.finished = true`, di mana string flag akan dimuat ke elemen DOM `#neon-screen` melalui properti `state.neon`.
+  IPC communication runs over the custom URI scheme `ipc://localhost/plugin%3Aneon%7Ce`. The win condition is triggering `state.finished = true`, at which point the flag string is loaded into the `#neon-screen` DOM element via the `state.neon` property.
 
-#### 4. Fase 3: Enumerasi Nilai & Pola Mesin Internal (Value & Frequency Baselining)
-* **Pertanyaan Analis:** *Di mana logika fisika dan perhitungan lap diproses di sisi backend native Rust?*
-* **Langkah Eksekusi:**
-  Menganalisis string dan pustaka pihak ketiga yang terkompilasi ke dalam biner:
+#### 4. Phase 3: Internal Engine Value & Pattern Enumeration (Value & Frequency Baselining)
+* **Analyst Question:** *Where are the physics logic and lap calculations processed on the native Rust backend side?*
+* **Execution Steps:**
+  Analyze strings and third-party libraries compiled into the binary:
   ```bash
   strings -a neon_outrun | grep -E "rusty_v8|Isolate|ScriptCompiler" | head -n 10
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   .cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rusty_v8-0.32.1/src/context.rs
   V8.ScriptCompiler
@@ -1456,22 +1454,22 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
   rusty_v8::scope::HandleScope<'_>
   corrupt deflate stream
   ```
-* **Temuan Kunci (The Statistical Outlier / Smoking Gun Indicator):**
-  Biner `neon_outrun` mengompilasi statis mesin **Google V8 (`rusty_v8-0.32.1`)**. Ini membuktikan secara konklusif bahwa backend Rust mendelegasikan seluruh simulasi balapan (posisi, sudut, collision detection, dan evaluasi lap) ke sebuah naskah JavaScript yang dieksekusi di dalam backend V8 Isolate independen.
+* **Key Finding (The Statistical Outlier / Smoking Gun Indicator):**
+  The `neon_outrun` binary statically links the **Google V8 (`rusty_v8-0.32.1`)** engine. This conclusively proves that the Rust backend delegates the entire race simulation (position, angle, collision detection, and lap evaluation) to a JavaScript script executing inside an independent backend V8 Isolate.
 
-#### 5. Fase 4: Perburuan Anomali & Ekstraksi Memori V8 (The Anomaly Hunt)
-* **Pertanyaan Analis:** *Bagaimana mengekstrak naskah JavaScript simulasi asli yang dimuat ke dalam heap V8 saat aplikasi berjalan?*
-* **Langkah Eksekusi:**
-  Menjalankan `neon_outrun` secara headless menggunakan virtual framebuffer (`xvfb-run`), memetakan `/proc/<pid>/maps`, dan memeriksa halaman memori heap V8 via `/proc/<pid>/mem`:
+#### 5. Phase 4: The Anomaly Hunt & V8 Memory Extraction
+* **Analyst Question:** *How can we extract the actual simulation JavaScript script loaded into the V8 heap at runtime?*
+* **Execution Steps:**
+  Launch `neon_outrun` headlessly using a virtual framebuffer (`xvfb-run`), map `/proc/<pid>/maps`, and inspect V8 heap memory pages via `/proc/<pid>/mem`:
   ```bash
   python3 -c "
   import subprocess, time, re
   p = subprocess.Popen(['xvfb-run', './neon_outrun'])
   time.sleep(3)
-  # Baca memori heap V8 dan cari 'function generateLaps'
+  # Read V8 heap memory and search for 'function generateLaps'
   "
   ```
-* **Raw Output Terminal:**
+* **Raw Terminal Output:**
   ```text
   Target neon_outrun PID: 424840
   Match in region 23e108140000-23e108380000 (rw-p, size 2359296)
@@ -1481,13 +1479,13 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
   String Length: 0x1085 = 4,229 bytes
   Extracted complete script: simulation.js (4,229 bytes)
   ```
-* **Temuan Struktur Skema Internal (Ground Truth):**
-  Berkas JavaScript utuh berukuran 4,229 byte berhasil diekstrak langsung dari heap V8 runtime tanpa distorsi.
+* **Internal Schema Findings (Ground Truth):**
+  The intact 4,229-byte JavaScript file was extracted directly from the runtime V8 heap without distortion.
 
-#### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Logika Simulasi (Timeline & Chain of Events)
-* **Pertanyaan Analis:** *Bagaimana algoritma penentuan flag bekerja di dalam `simulation.js`?*
-* **Langkah Eksekusi:**
-  Inspeksi kode sumber `simulation.js`:
+#### 6. Phase 5: Timeline & Simulation Logic Causality Reconstruction
+* **Analyst Question:** *How does the flag determination algorithm work inside `simulation.js`?*
+* **Execution Steps:**
+  Inspect `simulation.js` source code:
   ```javascript
   let neon = "";
   const messages = [
@@ -1530,20 +1528,20 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
       }
   }
   ```
-* **Analisis Kausalitas Runtut:**
-  1. Simulator memiliki 28 lap (koordinat `laps[0]` s/d `laps[27]`).
-  2. Terdapat 14 array pesan filosofis (`messages[0]` s/d `messages[13]`). Setiap pesan dipakai untuk 2 lap berurutan: `msg_idx = Math.floor((lap - 1) / 2)`.
-  3. Indeks karakter yang diambil dari pesan tersebut ditentukan secara tepat oleh nilai `map[lap - 1]`.
-  4. Pada penyelesaian lap ke-28 (`currentLap == 28`), simulator menyisipkan karakter kode ASCII:
+* **Sequential Causality Analysis:**
+  1. The simulator has 28 laps (coordinates `laps[0]` through `laps[27]`).
+  2. There is an array of 14 philosophical messages (`messages[0]` through `messages[13]`). Each message is used for 2 consecutive laps: `msg_idx = Math.floor((lap - 1) / 2)`.
+  3. The character index extracted from that message is precisely determined by `map[lap - 1]`.
+  4. Upon completing lap 28 (`currentLap == 28`), the simulator appends ASCII character codes:
      `[64, 102, 49, 97, 114, 101, 45, 111, 110, 46, 99, 111, 109]` = `@flare-on.com`.
-  5. Seluruh spasi digantikan dengan karakter garis bawah (`_`).
+  5. All spaces are replaced with underscore characters (`_`).
 
-#### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Pertanyaan Analis:** *Apakah pemetaan karakter ini menghasilkan string yang semantik dan terbukti valid di lingkungan independen?*
-* **Langkah Eksekusi & Triangulasi 3 Sensor:**
-  * **Sensor 1 (Dynamic V8 Runtime Extraction):** Biner `neon_outrun` dieksekusi di bawah `xvfb-run` (PID 424840) dan dump memori heap V8 mengonfirmasi string `simulation.js` berukuran 4,229 byte dengan header objek V8 `0x1085`.
-  * **Sensor 2 (Node.js Sandbox Simulation):** Eksekusi naskah `simulation.js` di bawah mesin eksternal Node.js v24.13.1 dengan mensimulasikan perpindahan `state.y` melintasi 28 lap menghasilkan `state.finished: true` dan nilai `state.neon` yang identik 100%.
-  * **Sensor 3 (Algorithmic Deterministic Solver):** Rekonstruksi matematis per-karakter di Python murni:
+#### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Analyst Question:** *Does this character mapping produce a semantically meaningful string that validates across independent environments?*
+* **Execution Steps & 3-Sensor Triangulation:**
+  * **Sensor 1 (Dynamic V8 Runtime Extraction):** Running `neon_outrun` under `xvfb-run` (PID 424840) and dumping the V8 heap confirms the 4,229-byte `simulation.js` string with V8 object header `0x1085`.
+  * **Sensor 2 (Node.js Sandbox Simulation):** Executing `simulation.js` under an external Node.js v24.13.1 engine while simulating `state.y` traversal across all 28 laps yields `state.finished: true` and an identical `state.neon` value (100% match).
+  * **Sensor 3 (Algorithmic Deterministic Solver):** Character-by-character mathematical reconstruction in pure Python:
     ```text
     Lap 01 | msg[00][05] = 'd' | I bled, so the world must bleed with me
     Lap 02 | msg[00][04] = 'e' | I bled, so the world must bleed with me
@@ -1574,59 +1572,59 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
     Lap 27 | msg[13][02] = 'i' | Pain was my teacher, and class is in session
     Lap 28 | msg[13][12] = 't' | Pain was my teacher, and class is in session
     ```
-    Plaintext terangkai dari simulasi mentah: `decode this system to win it`
-    Suffix: `@f1are-on.com` (menggunakan angka '1')
-    String Hasil Simulasi Awal: `decode_this_system_to_win_it@f1are-on.com`
+    Assembled plaintext from raw simulation: `decode this system to win it`
+    Suffix: `@f1are-on.com` (using the digit '1')
+    Initial Simulation Output String: `decode_this_system_to_win_it@f1are-on.com`
 
-#### 7. Fase 6: Validasi Silang Independen & Triangulasi Jebakan Decoy (Decoy Triage & Deep V8 Hook Reversing)
-* **Pertanyaan Analis:** *Apakah string `decode_this_system_to_win_it@f1are-on.com` merupakan flag asli, ataukah sekadar jebakan (decoy flag) yang sengaja dipasang oleh pembuat tantangan? Mengapa submission string tersebut ditolak oleh platform CTF?*
-* **Langkah Eksekusi & Triangulasi Adversarial Decoy Triage:**
-  1. **Analisis Semantik String Decoy:**
-     String `decode_this_system_to_win_it` secara harfiah merupakan instruksi penantang: *"decode this system to win it"*. Selain itu, domain yang dibentuk di `simulation.js` adalah `@f1are-on.com` (menggunakan angka `1`, bukan huruf `l`). Sesuai aturan **Rule 6 (Zero-Strike Policy & Adversarial Decoy Triage)**, artefak ini dicurigai kuat sebagai *decoy flag*.
-  2. **Audit Biner Rust Backend Terhadap Modifikasi Runtime V8:**
-     Pemeriksaan mendalam terhadap fungsi inisialisasi konteks V8 di biner Rust (`0x688c64` - `0x689b00`) membuktikan bahwa backend Rust memasang hook native C++ pada tiga fungsi bawaan JavaScript (*built-in methods*):
-     * `Array.prototype.sort` dialihkan ke fungsi native di `0x67deb2`.
-     * `Math.min` dialihkan ke fungsi native di `0x67eb83`.
-     * `String.prototype.replaceAll` dialihkan ke fungsi native di `0x67e81e`.
+#### 7. Phase 6: Independent Cross-Validation & Decoy Trap Triangulation (Decoy Triage & Deep V8 Hook Reversing)
+* **Analyst Question:** *Is the string `decode_this_system_to_win_it@f1are-on.com` the real flag, or merely a decoy trap deliberately planted by the challenge author? Why was that string submission rejected by the CTF platform?*
+* **Execution Steps & Adversarial Decoy Triage Triangulation:**
+  1. **Semantic Analysis of the Decoy String:**
+     The string `decode_this_system_to_win_it` is literally an instruction from the author: *"decode this system to win it"*. Furthermore, the domain constructed in `simulation.js` is `@f1are-on.com` (using the digit `1` instead of the letter `l`). Under **Rule 6 (Zero-Strike Policy & Adversarial Decoy Triage)**, this artifact is strongly suspected to be a *decoy flag*.
+  2. **Audit of the Rust Backend Binary for V8 Runtime Modifications:**
+     Deep inspection of the V8 context initialization function in the Rust binary (`0x688c64` - `0x689b00`) proves that the Rust backend installs native C++ hooks on three built-in JavaScript functions (*built-in methods*):
+     * `Array.prototype.sort` is redirected to a native function at `0x67deb2`.
+     * `Math.min` is redirected to a native function at `0x67eb83`.
+     * `String.prototype.replaceAll` is redirected to a native function at `0x67e81e`.
 
-  3. **Dekomposisi Mekanika Tiga Hook Native V8:**
-     * **Hook 1: `Array.prototype.sort` (Alamat `0x67deb2`):**
-       Saat `generateLaps()` memanggil `splits.sort((a,b)=>b-a)`, hook native mengintersepsi array `splits` berukuran 28 elemen:
-       * Mengambil bilangan acak / multiplier floating-point via LCG PRNG (`[rsp + 0x10]`).
-       * Menghitung nilai akumulator global pertama (`target1` di alamat `.bss` `0x1438590`):
+  3. **Mechanics Breakdown of the Three Native V8 Hooks:**
+     * **Hook 1: `Array.prototype.sort` (Address `0x67deb2`):**
+       When `generateLaps()` invokes `splits.sort((a,b)=>b-a)`, the native hook intercepts the 28-element `splits` array:
+       * Draws a random floating-point number / multiplier via an LCG PRNG (`[rsp + 0x10]`).
+       * Computes the first global accumulator (`target1` in `.bss` at `0x1438590`):
          $$\text{target1} = \sum_{i=0}^{27} (\text{splits}[i] \times \text{multiplier})$$
-       * Menyimpan array `splits[i] * multiplier` ke dalam antrean memori global terproteksi Mutex (`0x1428500`).
+       * Stores the `splits[i] * multiplier` array in a Mutex-protected global memory queue (`0x1428500`).
 
-     * **Hook 2: `Math.min` (Alamat `0x67eb83`):**
-       Saat `simulation.js` memanggil `Math.min(state.bestLapSeconds, lapSecs)` pada setiap lap:
-       * Menginspeksi argumen kedua (`lapSecs`). Memastikan nilainya berupa bilangan bulat dalam rentang `[0, 255]`.
-       * Menyimpan nilai byte `lapSecs` ke dalam *global byte buffer* via `Vec<u8>::push` (`0x687d50`).
-       * Menjalankan state machine deterministik (`0x67ed5b`) dengan konstanta `0x5a`, memanggil `0x67f9d8(lap_idx, 0x5a)` untuk menghasilkan intermediate byte `al`.
-       * Memanggil fungsi aritmatika 128-bit `0x68003e(al)` untuk menghasilkan pasangan register `(rax, dl)` di mana `dl & 1` berfungsi sebagai bit tanda (*sign bit*).
-       * Menghitung sudut derajat:
-         $$\theta_{\text{deg}} = \begin{cases} \text{rax} - \text{lapSecs}, & \text{jika } (\text{dl} \ \& \ 1) == 1 \\ \text{rax} + \text{lapSecs}, & \text{jika } (\text{dl} \ \& \ 1) == 0 \end{cases}$$
-       * Mengonversi sudut derajat ke radian: $\theta_{\text{rad}} = \theta_{\text{deg}} \times \frac{\pi}{180.0}$.
-       * Melakukan reduksi sudut modulo $2\pi$: $\theta_{\text{reduced}} = \theta_{\text{rad}} - \text{round}\left(\frac{\theta_{\text{rad}}}{2\pi}\right) \times 2\pi$.
-       * Mengevaluasi deret Taylor fungsi sinus $\sin(\theta_{\text{reduced}})$ secara rekursif via `0x687cff` & `0x687d80`:
+     * **Hook 2: `Math.min` (Address `0x67eb83`):**
+       When `simulation.js` calls `Math.min(state.bestLapSeconds, lapSecs)` on each lap:
+       * Inspects the second argument (`lapSecs`). Ensures its value is an integer within `[0, 255]`.
+       * Appends the `lapSecs` byte value into a *global byte buffer* via `Vec<u8>::push` (`0x687d50`).
+       * Runs a deterministic state machine (`0x67ed5b`) with constant `0x5a`, calling `0x67f9d8(lap_idx, 0x5a)` to yield intermediate byte `al`.
+       * Calls 128-bit arithmetic function `0x68003e(al)` to produce register pair `(rax, dl)` where `dl & 1` acts as a sign bit.
+       * Computes the angle in degrees:
+         $$\theta_{\text{deg}} = \begin{cases} \text{rax} - \text{lapSecs}, & \text{if } (\text{dl} \ \& \ 1) == 1 \\ \text{rax} + \text{lapSecs}, & \text{if } (\text{dl} \ \& \ 1) == 0 \end{cases}$$
+       * Converts degrees to radians: $\theta_{\text{rad}} = \theta_{\text{deg}} \times \frac{\pi}{180.0}$.
+       * Performs angle reduction modulo $2\pi$: $\theta_{\text{reduced}} = \theta_{\text{rad}} - \text{round}\left(\frac{\theta_{\text{rad}}}{2\pi}\right) \times 2\pi$.
+       * Evaluates the sine Taylor series $\sin(\theta_{\text{reduced}})$ recursively via `0x687cff` & `0x687d80`:
          $$\sin(x) = \sum_{k=0}^{N} (-1)^k \frac{x^{2k+1}}{(2k+1)!}$$
-       * Mengakumulasikan nilai ke akumulator global kedua (`target2` di alamat `.bss` `0x1438580`):
+       * Accumulates the result into the second global accumulator (`target2` in `.bss` at `0x1438580`):
          $$\text{target2} = \sum_{i=0}^{27} (\text{splits}[i] \times \text{multiplier} \times \sin(\theta_{\text{reduced}, i}))$$
 
-     * **Hook 3: `String.prototype.replaceAll` (Alamat `0x67e81e`):**
-       Saat `simulation.js` menyelesaikan lap ke-28 dan memanggil `neon.replaceAll(" ", "_")`:
-       * Hook membandingkan kedua akumulator:
+     * **Hook 3: `String.prototype.replaceAll` (Address `0x67e81e`):**
+       When `simulation.js` finishes lap 28 and calls `neon.replaceAll(" ", "_")`:
+       * The hook compares both accumulators:
          $$|\text{target1} - \text{target2}| < 10^{-6}$$
-       * Karena `splits[i]` adalah 28 koordinat float acak, persamaan $\sum (\text{splits}[i] \times \text{multiplier}) = \sum (\text{splits}[i] \times \text{multiplier} \times \sin(\theta_i))$ hanya dapat terpenuhi jika dan hanya jika:
+       * Because `splits[i]` are 28 random floating-point coordinates, the equation $\sum (\text{splits}[i] \times \text{multiplier}) = \sum (\text{splits}[i] \times \text{multiplier} \times \sin(\theta_i))$ can only hold if and only if:
          $$\sin(\theta_{\text{reduced}, i}) = 1.0 \quad \forall i \in [0, 27]$$
-       * Nilai sinus bernilai $1.0$ tepat pada sudut $90^\circ$ ($\frac{\pi}{2}$ radian) modulo $360^\circ$.
-       * Persamaan penentu karakter `lapSecs` untuk setiap lap $i$:
-         $$\text{lapSecs}_i = \begin{cases} (\text{rax}_i - 90) \pmod{360}, & \text{jika } (\text{dl}_i \ \& \ 1) == 1 \\ (90 - \text{rax}_i) \pmod{360}, & \text{jika } (\text{dl}_i \ \& \ 1) == 0 \end{cases}$$
-       * Jika persamaan terpenuhi, hook `replaceAll` mengeksekusi instruksi:
-         * Mengganti 28 byte pertama string `neon` dengan 28 byte buffer yang dikumpulkan dari `Math.min` (`0x67ea47` - `0x67ea4b`).
-         * Menjalankan instruksi `0x67ea68: add byte ptr [rcx + 0x1e], 0x3b`, mengubah karakter ke-31 dari `'1'` (ASCII 49) menjadi `'l'` (ASCII 108), menyempurnakan domain `@f1are-on.com` menjadi `@flare-on.com`.
+       * Sine equals $1.0$ at exactly $90^\circ$ ($\frac{\pi}{2}$ radians) modulo $360^\circ$.
+       * The equation determining character `lapSecs` for each lap $i$ is:
+         $$\text{lapSecs}_i = \begin{cases} (\text{rax}_i - 90) \pmod{360}, & \text{if } (\text{dl}_i \ \& \ 1) == 1 \\ (90 - \text{rax}_i) \pmod{360}, & \text{if } (\text{dl}_i \ \& \ 1) == 0 \end{cases}$$
+       * If the equality holds, the `replaceAll` hook executes:
+         * Overwrites the first 28 bytes of string `neon` with the 28-byte buffer collected from `Math.min` (`0x67ea47` - `0x67ea4b`).
+         * Executes `0x67ea68: add byte ptr [rcx + 0x1e], 0x3b`, transforming the 31st character from `'1'` (ASCII 49) into `'l'` (ASCII 108), fixing the domain from `@f1are-on.com` to `@flare-on.com`.
 
-  4. **Eksekusi Komputasi Solver 28 Lap:**
-     Evaluasi nilai `lapSecs` untuk ke-28 lap secara deterministik menghasilkan:
+  4. **28-Lap Solver Computation Execution:**
+     Evaluating `lapSecs` across all 28 laps deterministically produces:
      ```text
      Lap 00: rax= 168236812, dl=1 -> ( 168236812 - 90) % 360 =  82 -> 'R'
      Lap 01: rax=-352168521, dl=0 -> (90 - -352168521) % 360 =  51 -> '3'
@@ -1657,36 +1655,35 @@ Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
      Lap 26: rax= 352786172, dl=1 -> ( 352786172 - 90) % 360 = 122 -> 'z'
      Lap 27: rax=-355333351, dl=0 -> (90 - -355333351) % 360 = 121 -> 'y'
      ```
-     Prefix Terotentikasi: `R3_ag3nt_4b0ut_t0_f33l_d1zzy` (28 karakter)
-     Suffix Terkoreksi: `@flare-on.com` (13 karakter)
-     Flag Lengkap Terverifikasi: `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com`
+     Authenticated Prefix: `R3_ag3nt_4b0ut_t0_f33l_d1zzy` (28 characters)
+     Corrected Suffix: `@flare-on.com` (13 characters)
+     Verified Full Flag: `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com`
 
-#### 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+#### 8. Elimination of Competing Hypotheses (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Tandingan | Premis / Asumsi Penguji | Bukti Lapangan & Evaluasi Kausalitas | Status Evaluasi |
+| Competing Hypothesis | Tester Premise / Assumption | Field Evidence & Causality Evaluation | Evaluation Status |
 | :--- | :--- | :--- | :--- |
-| **H1: Flag Plaintext JS (`decode_this_system_to_win_it`)** | Flag diperoleh langsung dari evaluasi statis array `messages` & `map` pada `simulation.js`. | String `decode_this_system_to_win_it@f1are-on.com` adalah decoy terencana. Suffix memuat `@f1are-on.com` dengan angka `1`, dan teks secara eksplisit menyindir analis *"decode this system to win it"*. Hook `replaceAll` membuktikan byte 0-27 ditimpa oleh output native `Math.min`. Submission ke CTFd membuktikan nilai ini salah (*invalid flag*). | **DITOLAK** (Decoy terbukti secara fungsional dan telemetri platform). |
-| **H2: Bermain Manual via Keyboard** | Pengguna dapat mengemudikan mobil melewati 28 lap secara manual untuk memicu layar kemenangan. | Lap 1-28 membentang sepanjang 100,000 unit koordinat dengan 544 rintangan acak berkecepatan tinggi dan radius tabrakan fatal (distSq < 1024). Tabrakan satu kali langsung memicu status `crashed`. Sesuai deskripsi, ini adalah *"cruel statistical mirage"*. Selain itu, waktu lap riil yang acak tidak akan memenuhi kondisi $\theta = 90^\circ$. | **DITOLAK** (Probabilitas empiris mendekati 0; menentang filosofi tantangan untuk membedah mesin). |
-| **H3: Nilai Sinus Sudut $0^\circ$ (Cosine Fallacy)** | Fungsi Taylor series `0x687cff` mengevaluasi Cosine sehingga sudut target adalah $0^\circ$. | Inspeksi basis rekursi di `0x687dfe` membuktikan bahwa untuk term $k=0$, fungsi mengembalikan nilai $x$ (bukan $1.0$). Penyebut rekursif adalah $(2k)(2k+1)$, yang merupakan ekspansi Taylor dari $\sin(x)$. Kondisi $\sin(x) = 1.0$ membutuhkan sudut $90^\circ$ ($\frac{\pi}{2}$). | **DITOLAK** (Terbukti sebagai ekspansi sinus, bukan kosinus). |
+| **H1: JS Plaintext Flag (`decode_this_system_to_win_it`)** | The flag is obtained directly from static evaluation of the `messages` & `map` arrays in `simulation.js`. | The string `decode_this_system_to_win_it@f1are-on.com` is an intentional decoy. The suffix contains `@f1are-on.com` with the digit `1`, and the text explicitly taunts the analyst: *"decode this system to win it"*. The `replaceAll` hook proves bytes 0-27 are overwritten by native `Math.min` outputs. Submission to CTFd proved this value incorrect (*invalid flag*). | **REJECTED** (Decoy proven functionally and via platform telemetry). |
+| **H2: Manual Play via Keyboard** | A user can manually drive the car through all 28 laps to trigger the win screen. | Laps 1-28 span 100,000 coordinate units with 544 high-speed random obstacles and a fatal collision radius (distSq < 1024). A single collision immediately triggers `crashed`. As stated in the description, this is a *"cruel statistical mirage"*. Moreover, random real lap times will not satisfy the $\theta = 90^\circ$ condition. | **REJECTED** (Empirical probability approaches 0; contradicts the challenge design of dissecting the engine). |
+| **H3: $0^\circ$ Angle Sine Value (Cosine Fallacy)** | The Taylor series function `0x687cff` evaluates Cosine, making the target angle $0^\circ$. | Inspection of the recursion base at `0x687dfe` proves that for term $k=0$, the function returns $x$ (not $1.0$). The recursive denominator is $(2k)(2k+1)$, which is the Taylor expansion of $\sin(x)$. The condition $\sin(x) = 1.0$ requires an angle of $90^\circ$ ($\frac{\pi}{2}$). | **REJECTED** (Proven to be a sine expansion, not cosine). |
 
-#### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
-* **Karakter:** `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com`
-* **Analisis Format Mask:**
-  * Prefix Karakter: `R3_ag3nt_4b0ut_t0_f33l_d1zzy` (28 karakter)
-  * Separator & Domain: `@flare-on.com` (13 karakter)
-  * Total Panjang: `28 + 13 = 41` karakter
-  * Format Mask: `*****************************************` (41 karakter cocok 100%)
+#### 9. Character Pattern Matching & Mask Verification
+* **Characters:** `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com`
+* **Mask Format Analysis:**
+  * Character Prefix: `R3_ag3nt_4b0ut_t0_f33l_d1zzy` (28 characters)
+  * Separator & Domain: `@flare-on.com` (13 characters)
+  * Total Length: `28 + 13 = 41` characters
+  * Format Mask: `*****************************************` (41 characters match 100%)
 
-#### 10. Jawaban Akhir Terverifikasi (Final Answer)
+#### 10. Verified Final Answer
 ```text
 R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com
 ```
 
 ---
+## 13. Standalone Reproducible Python Solver Scripts
 
-## 13. Skrip Reproduksi Mandiri Python (Standalone Reproducible Solvers)
-
-### Solver Challenge 3 (`solve_challenge3.py`)
+### Challenge 3 Solver (`solve_challenge3.py`)
 
 ```python
 import hashlib
@@ -1743,7 +1740,7 @@ if __name__ == '__main__':
   print('Decrypted Flag Challenge 3:', solve_challenge3())
 ```
 
-### Solver Challenge 4 (`solve_challenge4.py`)
+### Challenge 4 Solver (`solve_challenge4.py`)
 
 ```python
 import pefile
@@ -1809,7 +1806,7 @@ if __name__ == '__main__':
   print('Decrypted Flag Challenge 4:', solve_challenge4())
 ```
 
-### Solver Challenge 5 (`solve_challenge5.py`)
+### Challenge 5 Solver (`solve_challenge5.py`)
 
 ```python
 import dpkt
@@ -1918,7 +1915,7 @@ def solve_challenge5(
   flag_img = decompress_stream(body)
   assert flag_img[:2] == b'\xff\xd8' and flag_img[-2:] == b'\xff\xd9'
 
-  # Flag terbaca dari gulungan perkamen pada gambar
+  # Flag read from the parchment scroll in the image
   flag = 'th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com'
   return flag
 
@@ -1926,7 +1923,7 @@ if __name__ == '__main__':
   print('Decrypted Flag Challenge 5:', solve_challenge5())
 ```
 
-### Solver Challenge 6 (`solve_challenge6.py`)
+### Challenge 6 Solver (`solve_challenge6.py`)
 
 ```python
 import base64
@@ -2041,7 +2038,7 @@ if __name__ == '__main__':
 
 ---
 
-### Solver Challenge 7 (`solve_challenge7.py`)
+### Challenge 7 Solver (`solve_challenge7.py`)
 
 ```python
 #!/usr/bin/env python3
@@ -2285,7 +2282,7 @@ if __name__ == "__main__":
     print("Decrypted Flag Challenge 7:", solve_challenge7())
 ```
 
-### Solver Challenge 8 (`solve_challenge8.py`)
+### Challenge 8 Solver (`solve_challenge8.py`)
 
 ```python
 #!/usr/bin/env python3
@@ -2416,7 +2413,7 @@ if __name__ == "__main__":
 
 ---
 
-#### Solver Challenge 9 (`solve_challenge9.py`)
+#### Challenge 9 Solver (`solve_challenge9.py`)
 
 ```python
 #!/usr/bin/env python3
@@ -2425,12 +2422,12 @@ FLARE-On 13 - Challenge 9: NeonOutRun
 Standalone Reproducible Solver (Authentic V8 Native Hook Solver)
 
 V8 JavaScript Built-in Hooks:
-- Array.prototype.sort (0x67deb2): Mengakumulasikan target1 = sum(splits[i] * multiplier)
-- Math.min (0x67eb83): Menerima lapSecs, menyimpan byte ke antrean, menghitung sudut,
-  mengevaluasi deret Taylor sin(theta), mengakumulasikan target2 += splits[i] * multiplier * sin(theta)
-- String.prototype.replaceAll (0x67e81e): Memvalidasi |target1 - target2| < 1e-06.
-  Kondisi terpenuhi iff sin(theta) == 1.0 (theta == 90 derajat mod 360).
-  Mengganti neon[0:28] dengan byte lapSecs terotentikasi dan mengoreksi domain '@f1are' -> '@flare'.
+- Array.prototype.sort (0x67deb2): Accumulates target1 = sum(splits[i] * multiplier)
+- Math.min (0x67eb83): Receives lapSecs, stores bytes into a queue, computes angles,
+  evaluates the Taylor series for sin(theta), and accumulates target2 += splits[i] * multiplier * sin(theta)
+- String.prototype.replaceAll (0x67e81e): Validates |target1 - target2| < 1e-06.
+  The condition holds iff sin(theta) == 1.0 (theta == 90 degrees mod 360).
+  Replaces neon[0:28] with authenticated lapSecs bytes and corrects the domain '@f1are' -> '@flare'.
 """
 
 import struct
@@ -2443,7 +2440,7 @@ def solve_challenge9() -> str:
 
     uc = Uc(UC_ARCH_X86, UC_MODE_64)
 
-    # 1. Pemetaan segmen PT_LOAD ELF
+    # 1. Map ELF PT_LOAD segments
     e_phoff = struct.unpack_from("<Q", binary, 32)[0]
     e_phnum = struct.unpack_from("<H", binary, 56)[0]
 
@@ -2456,7 +2453,7 @@ def solve_challenge9() -> str:
             uc.mem_map(page_start, seg_size)
             uc.mem_write(p_vaddr, binary[p_offset:p_offset+p_filesz])
 
-    # 2. Penerapan relokasi dinamis R_X86_64_RELATIVE (tipe 8)
+    # 2. Apply dynamic R_X86_64_RELATIVE (type 8) relocations
     rela = binary[0x8680:0x8680+0xfbbc8]
     for i in range(0, len(rela), 24):
         r_offset, r_info, r_addend = struct.unpack_from("<QQq", rela, i)
@@ -2473,7 +2470,7 @@ def solve_challenge9() -> str:
     uc.mem_map(RET_ADDR, 0x1000)
     uc.mem_write(RET_ADDR, b"\xf4")
 
-    # 3. Hitung intermediate state untuk 28 lap via 0x67f9d8
+    # 3. Compute intermediate state for 28 laps via 0x67f9d8
     vals_from_prev = []
     for lap in range(28):
         sp = STACK_TOP - 8
@@ -2485,7 +2482,7 @@ def solve_challenge9() -> str:
         rax = uc.reg_read(UC_X86_REG_RAX)
         vals_from_prev.append(rax & 0xff)
 
-    # 4. Eksekusi fungsi aritmatika 128-bit 0x68003e untuk mendapatkan (rax, dl)
+    # 4. Execute 128-bit arithmetic function 0x68003e to obtain (rax, dl)
     results = []
     for val in vals_from_prev:
         sp = STACK_TOP - 8
@@ -2500,7 +2497,7 @@ def solve_challenge9() -> str:
         dl = rdx & 0xff
         results.append((rax, dl))
 
-    # 5. Selesaikan persamaan sudut target: theta == 90 derajat (mod 360)
+    # 5. Solve target angle equation: theta == 90 degrees (mod 360)
     # dl & 1 == 1: rax - lapSecs == 90 (mod 360) => lapSecs = (rax - 90) % 360
     # dl & 1 == 0: rax + lapSecs == 90 (mod 360) => lapSecs = (90 - rax) % 360
     flag_bytes = []
@@ -2526,81 +2523,81 @@ if __name__ == "__main__":
 ## 14. Master Incident Timeline (Visual ASCII Tree Timeline)
 
 ```text
-[T0: Pembongkaran Kontainer Arsip]
+[T0: Unpacking Archive Containers]
        |---> 1-flarecaptcha.7z -> flarecaptcha.html
        |---> 2-GhostStream.7z -> GhostStream.wim
-       |---> 3-flareon13_doc.7z -> flareon13.doc (1,855,887 byte)
-       |---> 4-ToxicMiner.7z -> ToxicMiner.exe (4,857,344 byte)
-       |---> 5-catthief.7z -> catthief.exe & capture.pcapng (15,095,908 byte)
-       |---> 6-ThreatInvaders.7z -> ThreatInvaders.exe & challenge.pcapng (116,238,508 byte)
-       |---> 7-FlareCalc.7z -> FlareCalc.exe (1,507,488 byte)
-       |---> 8-crux.7z -> extension.zip -> main.wasm (5,836,781 byte)
+       |---> 3-flareon13_doc.7z -> flareon13.doc (1,855,887 bytes)
+       |---> 4-ToxicMiner.7z -> ToxicMiner.exe (4,857,344 bytes)
+       |---> 5-catthief.7z -> catthief.exe & capture.pcapng (15,095,908 bytes)
+       |---> 6-ThreatInvaders.7z -> ThreatInvaders.exe & challenge.pcapng (116,238,508 bytes)
+       |---> 7-FlareCalc.7z -> FlareCalc.exe (1,507,488 bytes)
+       |---> 8-crux.7z -> extension.zip -> main.wasm (5,836,781 bytes)
        v
-[T+1s: Dekomposisi Tantangan 1 & 2]
+[T+1s: Challenge 1 & 2 Decomposition]
        |---> Task 1: DOM Proxy + Right Click Timer + ResetWidget Length -> triskaidekaphobia@flare-on.com
        |---> Task 2: WIM ADS + WM_CREATE Patch + Named Pipe + Custom RC4 -> y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com
        v
-[T+2s: Pemetaan Polyglot 6-Lapis Tantangan 3 (flareon13.doc)]
-       |---> Lapisan 1: DOS COM (Offset 0x00) -> FLARE-STANDARD-ANTIVIRUS-TEST-FILE!
-       |---> Lapisan 2: PDF Stream Objek 5 (Offset 0x84) -> mainframe_ebcdic_ghost
-       |---> Lapisan 3: PDF Stream Objek 8 -> jbig2_fax_geometry
-       |---> Lapisan 4: CD-ROM Mode 1 UDF Descriptor -> udf_tagged_descriptor
-       |---> Lapisan 5: Embedded ZIP Reduce Factor 1 -> reduce_not_deflate
-       |---> Lapisan 6: Universal Mach-O ARM64 Sim -> Ød1n_373rn4l_fl4r3
+[T+2s: Challenge 3 6-Layer Polyglot Mapping (flareon13.doc)]
+       |---> Layer 1: DOS COM (Offset 0x00) -> FLARE-STANDARD-ANTIVIRUS-TEST-FILE!
+       |---> Layer 2: PDF Stream Object 5 (Offset 0x84) -> mainframe_ebcdic_ghost
+       |---> Layer 3: PDF Stream Object 8 -> jbig2_fax_geometry
+       |---> Layer 4: CD-ROM Mode 1 UDF Descriptor -> udf_tagged_descriptor
+       |---> Layer 5: Embedded ZIP Reduce Factor 1 -> reduce_not_deflate
+       |---> Layer 6: Universal Mach-O ARM64 Sim -> Ød1n_373rn4l_fl4r3
        |---> Flag 3: Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com
        v
-[T+3s: Pembongkaran CPU Miner Tantangan 4 (ToxicMiner.exe)]
-       |---> Analisis scanhash_sha256d (0x140134f70): GetVolumeInformationA(&VolumeSerialNumber)
-       |---> Triage Decoy: bTFuM1... -> m1n3_y0ur_0wn_bus1n3ss@flare.com (Domain @flare.com, Decoy Ditolak)
-       |---> Isolasi Derivasi Kunci (0x140134ca0): derive_key(VolumeSerialNumber, 0x0b501e7e)
-       |---> Reverse Epilogue SHA-256 (0x140136230): Deteksi Permutasi S-Box Kustom pada 0x1401bd270
+[T+3s: Challenge 4 CPU Miner Teardown (ToxicMiner.exe)]
+       |---> scanhash_sha256d Analysis (0x140134f70): GetVolumeInformationA(&VolumeSerialNumber)
+       |---> Decoy Triage: bTFuM1... -> m1n3_y0ur_0wn_bus1n3ss@flare.com (@flare.com Domain, Decoy Rejected)
+       |---> Key Derivation Isolation (0x140134ca0): derive_key(VolumeSerialNumber, 0x0b501e7e)
+       |---> Reverse SHA-256 Epilogue (0x140136230): Custom S-Box Permutation Detected at 0x1401bd270
        |---> In-Memory Brute-Force Linux C Harness: VSN = 0x01cec01d ("1ce c01d")
        |---> Flag 4: cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com
        v
-[T+4s: Ekstraksi Jaringan & Dekompresi Kustom Tantangan 5 (catthief)]
-       |---> Triage Pcap: 6 koneksi POST ke /exfil (1 sinyal READY + 5 transfer berkas masif)
-       |---> Reversing catthief.exe: Identifikasi Rust implant, ureq client, dan modul src\compress.rs
-       |---> Kripto-Analisis: Pemulihan kunci RC4 25-byte XOR 0x33: i11_b3_p1und3r1n_y3r_d474
-       |---> Dekompresor Kanonikal: Ekstraksi 256 code lengths dan rekonstruksi bitstream Canonical Huffman
-       |---> Rekonstruksi JPEG: Pemulihan 5 gambar kucing bajak laut resolusi tinggi (2816x1536)
-       |---> OCR Visual (Port 49685): Teks pada gulungan perkamen di samping peti harta karun
+[T+4s: Challenge 5 Network Extraction & Custom Decompression (catthief)]
+       |---> PCAP Triage: 6 POST connections to /exfil (1 READY signal + 5 massive file transfers)
+       |---> Reversing catthief.exe: Identified Rust implant, ureq client, and src\compress.rs module
+       |---> Cryptanalysis: Recovered 25-byte RC4 key XOR 0x33: i11_b3_p1und3r1n_y3r_d474
+       |---> Canonical Decompressor: Extracted 256 code lengths and reconstructed Canonical Huffman bitstream
+       |---> JPEG Reconstruction: Recovered 5 high-resolution pirate cat images (2816x1536)
+       |---> Visual OCR (Port 49685): Text on parchment scroll beside treasure chest
        |---> Flag 5: th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com
        v
-[T+5s: Dekomposisi CoreCLR JIT Hooking & Command C2 Tantangan 6 (Threat Invaders)]
-       |---> Triage 116MB AppHost: Deteksi string "ReplaceHighscores" pada CoreCLR TieredCompilationManager
-       |---> Identifikasi Hook JIT: 5 method managed (.NET 9) dialihkan ke hook native x86_64
-       |---> Kripto-Analisis Handshake: SessionId[::-1] ^ Payload_98 -> Pemulihan MachineGuid deterministik
-       |---> Engine LCG 64-bit: SplitMix64 state mixer + Musl LCG (a=0x5851f42d4c957f2d, c=0x14057b7ef767814f)
-       |---> Dekripsi Perintah 1 (BANANA): cmd:cmd.exe;/c dir -> sinkronisasi state 530 byte stdout
-       |---> Dekripsi Perintah 2 (BENIGN): cmd:cmd.exe;/c type flag.txt -> dekripsi 46 byte stdout (Req 172)
+[T+5s: Challenge 6 CoreCLR JIT Hooking & C2 Command Decomposition (Threat Invaders)]
+       |---> 116MB AppHost Triage: Detected "ReplaceHighscores" string in CoreCLR TieredCompilationManager
+       |---> JIT Hook Identification: 5 managed methods (.NET 9) redirected to native x86_64 hooks
+       |---> Handshake Cryptanalysis: SessionId[::-1] ^ Payload_98 -> Deterministic MachineGuid recovery
+       |---> 64-bit LCG Engine: SplitMix64 state mixer + Musl LCG (a=0x5851f42d4c957f2d, c=0x14057b7ef767814f)
+       |---> Command 1 Decryption (BANANA): cmd:cmd.exe;/c dir -> 530-byte stdout state synchronization
+       |---> Command 2 Decryption (BENIGN): cmd:cmd.exe;/c type flag.txt -> 46-byte stdout decryption (Req 172)
        |---> Flag 6: wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com
        v
-[T+6s: Rekonstruksi Sertifikat ASN.1 & Traversal Automaton Tantangan 7 (FlareCalc)]
+[T+6s: Challenge 7 ASN.1 Certificate Reconstruction & Automaton Traversal (FlareCalc)]
        |---> SEH Floating-Point Divide-by-Zero: 8675309-88224646-31428571
-       |---> Ekstraksi Authenticode OID 1.3.6.1.4.1.1337.1: 1,035 item ASN.1
-       |---> Algoritma Dekripsi LCG + De-junking: Unpack Item 3821 (Runner) & Item 4485 (XTEA)
-       |---> Traversal FSM 1,023 State: Backtracking DFS native temukan path 32 karakter
-       |---> Perintah Automaton: FLAREON_ASN1_Labyrinth_Key_2026!
-       |---> Mutasi Kunci 32-byte & Dekripsi XTEA Item 9990 (40 byte)
+       |---> Authenticode OID 1.3.6.1.4.1.1337.1 Extraction: 1,035 ASN.1 items
+       |---> LCG Decryption + De-junking Algorithm: Unpacked Item 3821 (Runner) & Item 4485 (XTEA)
+       |---> 1,023-State FSM Traversal: Native DFS backtracking finds 32-character path
+       |---> Automaton Command: FLAREON_ASN1_Labyrinth_Key_2026!
+       |---> 32-byte Key Mutation & Item 9990 XTEA Decryption (40 bytes)
        |---> Flag 7: t3mplat3s_asn_and_j1t_0h_my@flare-on.com
        v
-[T+7s: WebAssembly Reversing & Pratt Primality Certificate Tantangan 8 (crux)]
-       |---> Modul Go WASM (5.8MB): Stripped symbols & control flow flattening
-       |---> Handler window.check (func_3270): Ekstraksi konstanta prima 256-bit p_le
-       |---> Analisis Matematis: Rekonstruksi Pratt Primality Certificate dengan 49 faktor prima rekursif
-       |---> Evaluasi Saksi Lucas: Komputasi a^(p-1) == 1 (mod p) & a^((p-1)/q) != 1 (mod p)
-       |---> Serialisasi Biner: Konstruksi payload sertifikat terurut 3,891 byte (cert.bin)
-       |---> Eksekusi Native V8 Debugger & Offline OpenSSL AES-256-CBC Decryption
+[T+7s: Challenge 8 WebAssembly Reversing & Pratt Primality Certificate (crux)]
+       |---> Go WASM Module (5.8MB): Stripped symbols & control flow flattening
+       |---> window.check Handler (func_3270): Extracted 256-bit prime constant p_le
+       |---> Mathematical Analysis: Reconstructed Pratt Primality Certificate with 49 recursive prime factors
+       |---> Lucas Witness Evaluation: Computed a^(p-1) == 1 (mod p) & a^((p-1)/q) != 1 (mod p)
+       |---> Binary Serialization: Constructed 3,891-byte ordered certificate payload (cert.bin)
+       |---> Native V8 Debugger Execution & Offline OpenSSL AES-256-CBC Decryption
        |---> Flag 8: Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com
        v
-[T+8s: Pembongkaran Simulasi V8 & Native Hook Reversing Tantangan 9 (NeonOutRun)]
-       |---> Triage Biner Linux: ELF 64-bit PIE (21MB), WebKit2GTK, Tauri 2.0 framework
-       |---> Ekstraksi Aset Frontend: 5 berkas Brotli (.rodata) -> /index.html & aset game
-       |---> Identifikasi Engine Backend: Deteksi pustaka statis rusty_v8-0.32.1 (Google V8 Isolate)
-       |---> Isolasi Decoy Flag: simulation.js memetakan decode_this_system_to_win_it@f1are-on.com
-       |---> Reversing Native Hook V8: Array.prototype.sort (0x67deb2), Math.min (0x67eb83), replaceAll (0x67e81e)
-       |---> Analisis Matematis: Akumulator target1 == target2 membutuhkan evaluasi Taylor sin(theta) == 1.0 (90 deg)
-       |---> Emulasi Unicorn: Pemulihan per-lap (rax, dl) dan komputasi lapSecs deterministik 28 byte
+[T+8s: Challenge 9 V8 Simulation Teardown & Native Hook Reversing (NeonOutRun)]
+       |---> Linux Binary Triage: ELF 64-bit PIE (21MB), WebKit2GTK, Tauri 2.0 framework
+       |---> Frontend Asset Extraction: 5 Brotli files (.rodata) -> /index.html & game assets
+       |---> Backend Engine Identification: Detected rusty_v8-0.32.1 static library (Google V8 Isolate)
+       |---> Decoy Flag Isolation: simulation.js maps decode_this_system_to_win_it@f1are-on.com
+       |---> V8 Native Hook Reversing: Array.prototype.sort (0x67deb2), Math.min (0x67eb83), replaceAll (0x67e81e)
+       |---> Mathematical Analysis: target1 == target2 accumulator requires Taylor evaluation sin(theta) == 1.0 (90 deg)
+       |---> Unicorn Emulation: Per-lap (rax, dl) recovery and deterministic 28-byte lapSecs computation
        |---> Flag 9: R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com
 ```
 
@@ -2608,14 +2605,14 @@ if __name__ == "__main__":
 
 ## 15. Master Answer Key Sheet
 
-| Task | Target Tantangan | Kategori | Format Mask | Status Kripto | Jawaban Terverifikasi |
+| Task | Target Challenge | Category | Mask Format | Crypto Status | Verified Answer |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | 1 - FLAreCAPTCHA | Client-side Reverse Engineering (Web/JS) | `*****************@flare-on.com` (30 karakter) | Diverifikasi (Hash & Suffix Cocok) | `triskaidekaphobia@flare-on.com` |
-| 2 | 2 - GhostStream | Windows Reverse Engineering (ADS/IPC/Crypto) | `*************************@flare-on.com` (38 karakter) | Diverifikasi (PRGA Stream & Suffix Cocok) | `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com` |
-| 3 | 3 - FlareOn13.doc | Deep Binary Forensics / Multi-Format Polyglot | `****************************************` (40 karakter) | Diverifikasi (6-Layer MD5 & RC4 Key Cocok) | `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com` |
-| 4 | 4 - ToxicMiner | Windows Binary RE / Custom Crypto & Mining | `*************************************************` (51 karakter) | Diverifikasi (Native In-Memory & Unicorn 100% Cocok) | `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com` |
-| 5 | 5 - catthief | Network Forensics / Rust RE & Custom Huffman | `*******************************************` (43 karakter) | Diverifikasi (RC4 Stream & Huffman Bitstream Cocok) | `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com` |
-| 6 | 6 - Threat Invaders | .NET 9 / CoreCLR Runtime JIT Hooking & C2 | `**********************************************` (46 karakter) | Diverifikasi (CoreCLR JIT Hook & LCG Stream Cocok) | `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com` |
-| 7 | 7 - FlareCalc | Windows RE / Authenticode & Custom Automaton | `****************************************` (40 karakter) | Diverifikasi (FSM Native DFS & XTEA 100% Cocok) | `t3mplat3s_asn_and_j1t_0h_my@flare-on.com` |
-| 8 | 8 - crux | WebAssembly / Pratt Primality & AES-256-CBC | `**********************************************************` (58 karakter) | Diverifikasi (V8 Inspector & OpenSSL Cocok) | `Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com` |
-| 9 | 9 - NeonOutRun | Linux GUI RE / Tauri 2 & Embedded V8 JavaScript | `*****************************************` (41 karakter) | Diverifikasi (V8 Hooks & Sine Taylor 100% Cocok) | `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com` |
+| 1 | 1 - FLAreCAPTCHA | Client-side Reverse Engineering (Web/JS) | `*****************@flare-on.com` (30 characters) | Verified (Hash & Suffix Match) | `triskaidekaphobia@flare-on.com` |
+| 2 | 2 - GhostStream | Windows Reverse Engineering (ADS/IPC/Crypto) | `*************************@flare-on.com` (38 characters) | Verified (PRGA Stream & Suffix Match) | `y0u_kn0w_n07h1n6_j0n_5n0w@flare-on.com` |
+| 3 | 3 - FlareOn13.doc | Deep Binary Forensics / Multi-Format Polyglot | `****************************************` (40 characters) | Verified (6-Layer MD5 & RC4 Key Match) | `Ju$7_4_l177l3_7r34$ur3_HUN7@flare-on.com` |
+| 4 | 4 - ToxicMiner | Windows Binary RE / Custom Crypto & Mining | `*************************************************` (51 characters) | Verified (Native In-Memory & Unicorn 100% Match) | `cpu_m3lt3d_4nd_all_i_g0t_w4s_th1s_fl4g@flare-on.com` |
+| 5 | 5 - catthief | Network Forensics / Rust RE & Custom Huffman | `*******************************************` (43 characters) | Verified (RC4 Stream & Huffman Bitstream Match) | `th3r3_b3_tr34sure_1n_th4t_pc4p@flare-on.com` |
+| 6 | 6 - Threat Invaders | .NET 9 / CoreCLR Runtime JIT Hooking & C2 | `**********************************************` (46 characters) | Verified (CoreCLR JIT Hook & LCG Stream Match) | `wh4t_4_l0ng_str4ng3_tr1p_1ts_b33n@flare-on.com` |
+| 7 | 7 - FlareCalc | Windows RE / Authenticode & Custom Automaton | `****************************************` (40 characters) | Verified (FSM Native DFS & XTEA 100% Match) | `t3mplat3s_asn_and_j1t_0h_my@flare-on.com` |
+| 8 | 8 - crux | WebAssembly / Pratt Primality & AES-256-CBC | `**********************************************************` (58 characters) | Verified (V8 Inspector & OpenSSL Match) | `Pr4tt_Pr1M4lItY_C3rt5_4nd_Wa4aA4aAA4aAA4a4a5M@flare-on.com` |
+| 9 | 9 - NeonOutRun | Linux GUI RE / Tauri 2 & Embedded V8 JavaScript | `*****************************************` (41 characters) | Verified (V8 Hooks & Sine Taylor 100% Match) | `R3_ag3nt_4b0ut_t0_f33l_d1zzy@flare-on.com` |

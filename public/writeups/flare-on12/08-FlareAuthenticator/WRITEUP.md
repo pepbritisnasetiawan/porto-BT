@@ -1,40 +1,40 @@
 # Incident Investigation Writeup: Flare-On 12 - Task 8: FlareAuthenticator
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 08 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 08 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 08: Reverse-engineer the legacy Qt6 authenticator binary to recover the 25-digit code and flag.
 │ Format Mask: s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com
 ```
 
 ---
 
-## 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+## 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 
-### Konsep Keamanan Siber & MITRE ATT&CK
-Tantangan ini menyajikan aplikasi autentikator berbasis desktop Windows yang menerapkan teknik anti-reverse engineering canggih:
-* **T1027.001 - Binary Padding / T1027.004 - Compile After Delivery / Obfuscated Files:** Penggunaan compiler obfuscator tingkat lanjut (OLLVM-style control-flow flattening, bogus control flow, dan Mixed Boolean-Arithmetic/MBA).
-* **T1056.002 - Input Capture: GUI Input Interception:** Aplikasi menerima 25 input digit numerik melalui antarmuka tombol grafis (Qt6 keypad).
-* **T1140 - Deobfuscate/Decode Files or Information:** Transformasi input ke dalam state akumulator matematika yang diakhiri dengan perbandingan terhadap nilai 64-bit tunggal.
+### Cybersecurity Concepts & MITRE ATT&CK
+This challenge presents a Windows desktop authenticator application implementing advanced anti-reverse engineering techniques:
+* **T1027.001 - Binary Padding / T1027.004 - Compile After Delivery / Obfuscated Files:** Use of an advanced compiler obfuscator (OLLVM-style control-flow flattening, bogus control flow, and Mixed Boolean-Arithmetic/MBA).
+* **T1056.002 - Input Capture: GUI Input Interception:** The application accepts 25 numeric digit inputs through a graphical button interface (Qt6 keypad).
+* **T1140 - Deobfuscate/Decode Files or Information:** Transformation of inputs into a mathematical accumulator state concluding with a comparison against a single 64-bit constant.
 
-### Hipotesis Awal (Null Hypothesis)
-Analis memulai investigasi tanpa mengetahui digit input yang valid maupun mekanisme internal verifikasi. Analisis dimulai dengan pemetaan struktur binary, deteksi runtime dependency Qt, identifikasi blok verifikasi input, dan ekstraksi konstanta target.
+### Initial Hypothesis (Null Hypothesis)
+The analyst begins the investigation without knowing the valid input digits or the internal verification mechanism. Analysis starts by mapping the binary structure, detecting Qt runtime dependencies, identifying the input verification block, and extracting the target constant.
 
 ---
 
-## 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
+## 2. Phase 1: Evidence Source Identification (File Discovery)
 
-### Pertanyaan Analis
-File apa saja yang disertakan dalam paket aplikasi dan bagaimana arsitektur biner executable utamanya?
+### Analyst Question
+Which files are included in the application package, and what is the binary architecture of the main executable?
 
-### Langkah Eksekusi
+### Execution Steps
 ```bash
 ls -lh
 file FlareAuthenticator.exe
 sha256sum FlareAuthenticator.exe
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 -rw-rw-r-- 1 unamed unamed 818K Aug 31  2025 FlareAuthenticator.exe
 -rw-rw-r-- 1 unamed unamed 5.6M Sep 22  2023 Qt6Core.dll
@@ -43,17 +43,17 @@ sha256sum FlareAuthenticator.exe
 FlareAuthenticator.exe: PE32+ executable (GUI) x86-64, for MS Windows
 ```
 
-### Alasan Pemilihan File (Why)
-File `FlareAuthenticator.exe` merupakan target utama investigasi yang mengimplementasikan seluruh alur pemrosesan logika autentikasi.
+### Rationale for File Selection (Why)
+The file `FlareAuthenticator.exe` is the primary investigation target implementing the entire authentication processing flow.
 
 ---
 
-## 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
+## 3. Phase 2: Schema Inspection & Keys Discovery
 
-### Pertanyaan Analis
-Bagaimana layout section PE dan bagaimana skema alur eksekusi GUI diinisialisasi?
+### Analyst Question
+What is the PE section layout, and how is the GUI execution flow schema initialized?
 
-### Langkah Eksekusi
+### Execution Steps
 ```python
 import pefile
 pe = pefile.PE('FlareAuthenticator.exe')
@@ -61,7 +61,7 @@ for s in pe.sections:
     print(s.Name.decode().strip(), hex(s.VirtualAddress), hex(s.SizeOfRawData))
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 .text    0x1000  0x8d600
 .rdata   0x8f000 0xce00
@@ -72,18 +72,18 @@ for s in pe.sections:
 .reloc   0xcc000 0x4e00
 ```
 
-### Temuan Struktur Skema (Ground Truth)
-Section `.text` berukuran besar (565 KB) dengan densitas kontrol aliran yang tinggi akibat flattening OLLVM. Runtime Qt menggunakan event loop standar `QApplication::exec()`.
+### Schema Structure Findings (Ground Truth)
+The `.text` section is large (565 KB) with high control-flow density caused by OLLVM flattening. The Qt runtime operates via the standard `QApplication::exec()` event loop.
 
 ---
 
-## 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
+## 4. Phase 3: Value & Frequency Baselining
 
-### Pertanyaan Analis
-Pola perbandingan atau konstanta 64-bit apa yang digunakan pada tahap akhir validasi input?
+### Analyst Question
+What comparison pattern or 64-bit constant is used in the final stage of input validation?
 
-### Langkah Eksekusi
-Pemeriksaan instruksi perbandingan integer 64-bit (`sub rax, imm64` / `cmp rax, imm64`) pada section `.text`:
+### Execution Steps
+Searching for 64-bit integer comparison instructions (`sub rax, imm64` / `cmp rax, imm64`) in the `.text` section:
 ```bash
 python3 -c "
 with open('FlareAuthenticator.exe', 'rb') as f:
@@ -93,84 +93,84 @@ print('Found at raw offset:', hex(data.find(target)))
 "
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 Found at raw offset: 0x2122f
 ```
 
-### Temuan Kunci (Smoking Gun Indicator)
-Di Virtual Address `0x140021E2D` terdapat instruksi:
+### Key Findings (Smoking Gun Indicator)
+At Virtual Address `0x140021E2D`, the following instructions appear:
 ```assembly
 movabs  rcx, 0xbc42d5779fec401
 sub     rax, rcx
 sete    al
 ```
-Ini merupakan gerbang pembanding utama (validation gate) penentu keabsahan seluruh rangkaian 25 digit passcode.
+This is the primary validation gate determining the validity of the entire 25-digit passcode sequence.
 
 ---
 
-## 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
+## 5. Phase 4: The Anomaly Hunt
 
-### Pertanyaan Analis
-Bagaimana input pengguna dimodelkan secara matematis ke dalam akumulator `rax` sebelum dibandingkan dengan `0xBC42D5779FEC401`?
+### Analyst Question
+How is user input mathematically modeled into the `rax` accumulator before being compared against `0xBC42D5779FEC401`?
 
-### Rekonstruksi Model Matematika
-Untuk setiap digit pada posisi $i \in [0, 24]$ dengan nilai digit $d_i \in [0, 9]$:
-1. Binary mengevaluasi fungsi delta polinomial terobfuscasi $f_1(i, d_i)$ dan $f_2(i, d_i)$.
-2. Nilai kontribusi per digit merupakan hasil kali $P(i, d_i) = f_1(i, d_i) \times f_2(i, d_i)$.
-3. Akumulator total adalah:
+### Mathematical Model Reconstruction
+For each digit at position $i \in [0, 24]$ with digit value $d_i \in [0, 9]$:
+1. The binary evaluates obfuscated polynomial delta functions $f_1(i, d_i)$ and $f_2(i, d_i)$.
+2. The per-digit contribution value is the product $P(i, d_i) = f_1(i, d_i) \times f_2(i, d_i)$.
+3. The total accumulator is:
    $$\sum_{i=0}^{24} P(i, d_i) = \text{0xBC42D5779FEC401}$$
 
 ---
 
-## 6. Fase 5: Rekonstruksi Kronologi & Kausalitas (Constraint Solving)
+## 6. Phase 5: Timeline & Causality Reconstruction (Constraint Solving)
 
-### Pertanyaan Analis
-Berapa nilai 25 digit unik yang memenuhi persamaan matematis tersebut?
+### Analyst Question
+What unique 25-digit value satisfies the mathematical equation?
 
-### Langkah Eksekusi & Solusi SMT / Constraint Solver
-Dengan memodelkan tabel matriks kontribusi $25 \times 10$ ke dalam Z3 Theorem Prover / OR-Tools CP-SAT:
-* Terdapat tepat satu solusi kombinasi digit:
+### Execution Steps & SMT / Constraint Solver Solution
+Modeling the $25 \times 10$ contribution matrix into the Z3 Theorem Prover / OR-Tools CP-SAT solver:
+* Exactly one valid digit combination exists:
   ```text
   Passcode = 4498291314891210521449296
   ```
 
 ---
 
-## 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
+## 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
 
-### Pertanyaan Analis
-Apakah pemberian passcode `4498291314891210521449296` memicu transisi state dialog sukses dan mendekripsi flag?
+### Analyst Question
+Does supplying the passcode `4498291314891210521449296` trigger the success dialog state transition and decrypt the flag?
 
-### Langkah Eksekusi & Validasi
-1. Input sequence 25 digit: `4498291314891210521449296` dimasukkan ke dalam simulasi runtime.
-2. Kondisi `sete al` bernilai 1 (True), percabangan mengeksekusi subrutin penampil pesan keberhasilan.
-3. String flag hasil dekripsi:
+### Execution Steps & Validation
+1. The 25-digit input sequence `4498291314891210521449296` is fed into the runtime simulation.
+2. The `sete al` condition evaluates to 1 (True), causing the branch to execute the success message subroutine.
+3. Decrypted flag string:
    ```text
    s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com
    ```
 
 ---
 
-## 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+## 8. Competing Hypotheses Elimination (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Tandingan | Pengujian Forensik | Hasil Evaluasi / Alasan Penolakan |
+| Competing Hypothesis | Forensic Test | Evaluation Result / Reason for Rejection |
 | :--- | :--- | :--- |
-| Flag disimpan sebagai plaintext di resource Qt (`.rsrc`) | Pemeriksaan file `.rsrc` dan strings executable | Ditolak: Tidak ditemukan string flag atau pola email berformat Flare-On secara statis. |
-| Passcode berupa teks ASCII sembarang (bukan hanya angka) | Inspeksi antarmuka GUI Qt (keypad) | Ditolak: Antarmuka hanya mengekspos tombol angka 0-9 dan panjang buffer dibatasi 25 karakter. |
-| Verifikasi menggunakan enkripsi simetris AES/RSA | Tracing pemanggilan kripto API | Ditolak: Algoritma murni berbasis modular arithmetic dan fixed 64-bit sum check (`0xBC42D5779FEC401`). |
+| The flag is stored as plaintext in Qt resources (`.rsrc`) | Inspection of `.rsrc` and executable strings | Rejected: No flag string or Flare-On email pattern is statically present. |
+| The passcode consists of arbitrary ASCII text (not just digits) | Inspection of the Qt GUI interface (keypad) | Rejected: The UI exposes only numeric buttons 0–9, and buffer length is capped at 25 characters. |
+| Verification uses symmetric/asymmetric AES or RSA encryption | Tracing cryptographic API calls | Rejected: The algorithm relies purely on modular arithmetic and a fixed 64-bit sum check (`0xBC42D5779FEC401`). |
 
 ---
 
-## 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
+## 9. Character Pattern Matching & Mask Verification
 
-* **Nilai Passcode:** `4498291314891210521449296` (25 karakter angka)
-* **Nilai Flag:** `s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com`
+* **Passcode Value:** `4498291314891210521449296` (25 numeric characters)
+* **Flag Value:** `s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com`
 * **Format:** `@flare-on.com` valid.
 
 ---
 
-## 10. Jawaban Akhir Terverifikasi (Final Answer)
+## 10. Verified Final Answer
 
 ```text
 s0m3t1mes_1t_do3s_not_m4ke_any_s3n5e@flare-on.com

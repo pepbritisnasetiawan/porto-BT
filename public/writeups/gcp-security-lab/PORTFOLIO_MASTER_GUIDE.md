@@ -1,14 +1,14 @@
 # Master Guide: GCP Security Portfolio Lab (90-Day Execution)
 
-Penyusun: Sentinel-0x (Principal DFIR & Cloud Security Operator)
-Standar Kepatuhan: CIS GCP Foundation Benchmark, ISO/IEC 27037, MITRE ATT&CK
-Alur Terintegrasi: **Attack -> Log -> Detection -> Response -> Remediation**
+Author: Sentinel-0x (Principal DFIR & Cloud Security Operator)
+Compliance Standards: CIS GCP Foundation Benchmark, ISO/IEC 27037, MITRE ATT&CK
+Integrated Workflow: **Attack -> Log -> Detection -> Response -> Remediation**
 
 ---
 
-## 1. Ringkasan Eksekutif & Narasi Portofolio
+## 1. Executive Summary & Portfolio Narrative
 
-Proyek ini mendemonstrasikan implementasi keamanan cloud tingkat lanjut (*advanced enterprise security*) pada Google Cloud Platform yang dibangun di atas prinsip kohesif: satu rantai intrusi utuh dari kompromi awal hingga remediasi berbasis kode (*remediation-as-code*).
+This project demonstrates advanced enterprise cloud security engineering on Google Cloud Platform built around a cohesive principle: a single end-to-end intrusion lifecycle from initial compromise to remediation-as-code.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -45,129 +45,129 @@ Proyek ini mendemonstrasikan implementasi keamanan cloud tingkat lanjut (*advanc
 
 ---
 
-## 2. Arsitektur Komponen & Pemetaan Proyek
+## 2. Component Architecture & Project Mapping
 
 ### 2.1 #6 Cloud Security Posture Management Lab (CSPM-lite)
-* **Direktori:** [06-cspm-lab/](./06-cspm-lab)
-* **Tujuan:** Menyediakan lingkungan sasaran yang sengaja memiliki miskonfigurasi terukur, memindainya dengan alat audit keamanan, dan memperbaikinya secara deterministik lewat toggle variabel Terraform `var.hardened`.
-* **Katalog Miskonfigurasi (M01–M09):**
-  - **M01 (Storage):** Bucket GCS publik dengan binding `allUsers` sebagai `objectViewer`.
-  - **M02 (IAM):** Service account workload VM diberikan role primitif `roles/editor`.
-  - **M03 (Credentials):** Kunci user-managed service account dibuat tanpa rotasi berkala.
-  - **M04 (Network):** Firewall ingress mengizinkan akses ke port 22 dan 5000 dari `0.0.0.0/0`.
-  - **M05 (Scopes):** Instance VM diberikan OAuth scope luas `cloud-platform`.
-  - **M06 (Privilege Escalation):** Binding role `roles/iam.serviceAccountTokenCreator` pada service account sekunder.
-  - **M07 (Application & Metadata):** Aplikasi Flask rentan SSRF dengan akses metadata legacy terbuka.
-  - **M08 (Secrets):** Secret Manager mengizinkan pembacaan oleh `allAuthenticatedUsers`.
-  - **M09 (Audit Gap):** Data Access Audit Logs dinonaktifkan pada resource sensitif.
+* **Directory:** [06-cspm-lab/](./06-cspm-lab)
+* **Objective:** Provision a target environment with deliberate, measurable misconfigurations, scan it with security auditing tooling, and remediate it deterministically via the Terraform `var.hardened` toggle.
+* **Misconfiguration Catalog (M01–M09):**
+  - **M01 (Storage):** Public GCS bucket with an `allUsers` binding as `objectViewer`.
+  - **M02 (IAM):** VM workload service account granted the primitive `roles/editor` role.
+  - **M03 (Credentials):** User-managed service account keys created without periodic rotation.
+  - **M04 (Network):** Ingress firewall allowing access to ports 22 and 5000 from `0.0.0.0/0`.
+  - **M05 (Scopes):** VM instance provisioned with the overly broad `cloud-platform` OAuth scope.
+  - **M06 (Privilege Escalation):** `roles/iam.serviceAccountTokenCreator` role binding on a secondary service account.
+  - **M07 (Application & Metadata):** SSRF-vulnerable Flask application with legacy metadata access exposed.
+  - **M08 (Secrets):** Secret Manager allowing read access by `allAuthenticatedUsers`.
+  - **M09 (Audit Gap):** Data Access Audit Logs disabled on sensitive resources.
 
 ### 2.2 #1 Cloud Detection Engineering Lab (Detection-as-Code)
-* **Direktori:** [01-detection-as-code/](./01-detection-as-code)
-* **Tujuan:** Memperlakukan aturan deteksi sebagai kode software. Ditulis menggunakan format standar terbuka Sigma, dikonversi otomatis menjadi BigQuery SQL scheduled query, dan diuji secara otomatis pada pipeline CI/CD.
-* **Katalog Deteksi (D01–D10):**
-  - **D01 (`T1098.001`):** Pembuatan kunci Service Account (`CreateServiceAccountKey`).
-  - **D02 (`T1098`):** Modifikasi IAM policy memberikan hak akses Editor/Owner (`SetIamPolicy`).
-  - **D03 (`T1078.004`):** Impersonasi Service Account melalui token sementara (`GenerateAccessToken`).
-  - **D04 (`T1530`):** Bucket storage diubah menjadi publik (`storage.setIamPermissions`).
-  - **D05 (`T1562.007`):** Aturan firewall dibuka ke publik `0.0.0.0/0` (`compute.firewalls.insert`).
-  - **D06 (`T1562.008`):** Penghapusan atau pengubahan Cloud Logging sink (`DeleteSink`).
-  - **D07 (`T1555`):** Pengambilan rahasia sensitif dari Secret Manager (`AccessSecretVersion`).
-  - **D08 (`T1552.005`):** **Smoking Gun SSRF:** Token internal VM dieksekusi dari IP publik internet.
-  - **D09 (`T1059`):** Modifikasi metadata atau startup script instance VM (`compute.instances.setMetadata`).
-  - **D10 (`T1048`):** Anomali volume transfer data keluar (egress anomaly > 100MB pada VPC Flow Logs).
+* **Directory:** [01-detection-as-code/](./01-detection-as-code)
+* **Objective:** Treat detection rules as software code. Authored in the open-standard Sigma format, automatically compiled into BigQuery SQL scheduled queries, and continuously validated in the CI/CD pipeline.
+* **Detection Catalog (D01–D10):**
+  - **D01 (`T1098.001`):** Service Account key creation (`CreateServiceAccountKey`).
+  - **D02 (`T1098`):** IAM policy modification granting Editor/Owner privileges (`SetIamPolicy`).
+  - **D03 (`T1078.004`):** Service Account impersonation via short-lived tokens (`GenerateAccessToken`).
+  - **D04 (`T1530`):** Storage bucket modified to allow public access (`storage.setIamPermissions`).
+  - **D05 (`T1562.007`):** Firewall rule opened to the public internet `0.0.0.0/0` (`compute.firewalls.insert`).
+  - **D06 (`T1562.008`):** Cloud Logging sink deletion or modification (`DeleteSink`).
+  - **D07 (`T1555`):** Retrieval of sensitive secrets from Secret Manager (`AccessSecretVersion`).
+  - **D08 (`T1552.005`):** **SSRF Smoking Gun:** Internal VM token used from a public internet IP address.
+  - **D09 (`T1059`):** VM instance metadata or startup script modification (`compute.instances.setMetadata`).
+  - **D10 (`T1048`):** Outbound data transfer volume anomaly (egress anomaly > 100MB in VPC Flow Logs).
 
 ### 2.3 #2 Automated Cloud Incident Response & Forensics
-* **Direktori:** [02-auto-ir/](./02-auto-ir)
-* **Tujuan:** Mengotomasi penanganan insiden (*containment*) dalam hitungan milidetik setelah alert terpicu, melindungi infrastruktur kritis lewat guardrail imunitas, dan melakukan investigasi forensik disk snapshot di lingkungan terisolasi.
-* **Katalog Playbook:**
-  - **PB-A (Host & Credential Compromise):** Isolasi VM (network tag `quarantine`), pelepasan IP eksternal, pembuatan forensic snapshot disk, dan penonaktifan Service Account yang terkompromi.
-  - **PB-B (Public Data Exposure):** Pencabutan otomatis seluruh binding `allUsers` / `allAuthenticatedUsers`.
-  - **PB-C (Privilege Persistence):** Penonaktifan kredensial baru dan rollback hak akses berbahaya.
+* **Directory:** [02-auto-ir/](./02-auto-ir)
+* **Objective:** Automate incident containment within milliseconds of alert firing, protect critical infrastructure via immunity guardrails, and conduct disk snapshot forensic investigations in an isolated environment.
+* **Playbook Catalog:**
+  - **PB-A (Host & Credential Compromise):** VM isolation (`quarantine` network tag), external IP removal, forensic disk snapshot creation, and disabling of the compromised Service Account.
+  - **PB-B (Public Data Exposure):** Automated revocation of all `allUsers` / `allAuthenticatedUsers` bindings.
+  - **PB-C (Privilege Persistence):** Revocation of newly created credentials and rollback of dangerous privilege grants.
 
 ---
 
-## 3. Hasil Pembuktian & Validasi Pengujian Lokal
+## 3. Verification Results & Local Test Validation
 
-Seluruh subsistem telah diuji secara offline di komputer ini dengan hasil 100% lulus:
+All subsystems have been tested offline on this workstation with a 100% pass rate:
 
-### 3.1 Bukti 1: Policy-as-Code Audit Checkov
-Dijalankan pada modul Terraform [06-cspm-lab/terraform](./06-cspm-lab/terraform):
-* **Baseline Rentan (`hardened=false`):** 20 Checks Passed, 11 Checks Failed.
-* **Postur Teremediasi (`hardened=true`):** 32 Checks Passed, 3 Residual Checks.
-* **Efektivitas Remediasi:** Mereduksi 72.7% temuan risiko keamanan secara otomatis via kode.
+### 3.1 Evidence 1: Checkov Policy-as-Code Audit
+Executed against the Terraform module [06-cspm-lab/terraform](./06-cspm-lab/terraform):
+* **Vulnerable Baseline (`hardened=false`):** 20 Checks Passed, 11 Checks Failed.
+* **Remediated Posture (`hardened=true`):** 32 Checks Passed, 3 Residual Checks.
+* **Remediation Effectiveness:** Automatically eliminated 72.7% of security risk findings via code.
 
-### 3.2 Bukti 2: Eksploitasi SSRF & Header Injection
-Dijalankan via [test_ssrf_exploit.py](./06-cspm-lab/vulnerable-app/test_ssrf_exploit.py):
-* Uji Negatif (tanpa `Metadata-Flavor: Google`): HTTP 403 Forbidden (Perilaku resmi GCP Metadata Server).
-* Uji Positif (dengan Header Injection via `/fetch`): HTTP 200 OK -> Token OAuth2 `ya29...` berhasil diekstraksi ke laptop penyerang.
+### 3.2 Evidence 2: SSRF Exploitation & Header Injection
+Executed via [test_ssrf_exploit.py](./06-cspm-lab/vulnerable-app/test_ssrf_exploit.py):
+* Negative Test (without `Metadata-Flavor: Google`): HTTP 403 Forbidden (Official GCP Metadata Server behavior).
+* Positive Test (with Header Injection via `/fetch`): HTTP 200 OK -> OAuth2 token `ya29...` successfully exfiltrated to the attacker's machine.
 
-### 3.3 Bukti 3: Detection Engine Verification (DuckDB SQL Engine)
-Dijalankan via [test_detection_engine.py](./01-detection-as-code/tests/test_detection_engine.py):
-* **Hasil:** 10/10 Rule Lolos Uji (100% True Positive).
-* **Noise Ratio:** 0% False Positive pada seluruh sampel aktivitas normal (*benign controls*).
+### 3.3 Evidence 3: Detection Engine Verification (DuckDB SQL Engine)
+Executed via [test_detection_engine.py](./01-detection-as-code/tests/test_detection_engine.py):
+* **Result:** 10/10 Rules Passed (100% True Positive).
+* **Noise Ratio:** 0% False Positive across all benign control samples.
 
-### 3.4 Bukti 4: Automated Incident Response & Guardrail Immunity
-Dijalankan via [test_auto_ir.py](./02-auto-ir/tests/test_auto_ir.py):
-* PB-A mengisolasi target dalam 5 aksi terstruktur.
-* Guardrail berhasil memblokir serangan yang menargetkan `sa-terraform@lab-secops`.
-* Uji Idempotensi: 0 tindakan duplikasi pada eksekusi berulang.
-* **Metrik Kinerja:** Rata-rata MTTD = 0.050 detik, Rata-rata MTTR = 0.003 detik.
+### 3.4 Evidence 4: Automated Incident Response & Guardrail Immunity
+Executed via [test_auto_ir.py](./02-auto-ir/tests/test_auto_ir.py):
+* PB-A isolated the target across 5 structured containment actions.
+* Guardrails successfully blocked containment actions targeting `sa-terraform@lab-secops`.
+* Idempotency Test: 0 duplicate actions across repeated executions.
+* **Performance Metrics:** Average MTTD = 0.050 seconds, Average MTTR = 0.003 seconds.
 
-### 3.5 Bukti 5: Ekstraksi Forensik Disk (ISO/IEC 27037)
-Dijalankan via [analyze_forensics.py](./02-auto-ir/forensics/analyze_forensics.py):
-* Berkas disk mentah `target_vm_disk.raw` diverifikasi hash SHA-256 dan dikunci `chmod 0444`.
-* Ekstraksi non-destruktif berhasil mengangkat artefak:
-  1. `syslog`: Bukti request SSRF dari IP `203.0.113.19`.
-  2. `root_bash_history.txt`: Perintah curl ke Metadata Server dan Secret Manager.
-  3. `persist_c2.service`: Backdoor reverse shell ke `198.51.100.88:4444`.
-* Laporan investigasi master terbit di [FORENSIC_INVESTIGATION_REPORT.md](./02-auto-ir/forensics/reports/FORENSIC_INVESTIGATION_REPORT.md).
+### 3.5 Evidence 5: Disk Forensic Extraction (ISO/IEC 27037)
+Executed via [analyze_forensics.py](./02-auto-ir/forensics/analyze_forensics.py):
+* Raw disk image `target_vm_disk.raw` verified by SHA-256 hash and locked read-only (`chmod 0444`).
+* Non-destructive extraction successfully recovered key artifacts:
+  1. `syslog`: Evidence of SSRF request originating from IP `203.0.113.19`.
+  2. `root_bash_history.txt`: `curl` commands targeting the Metadata Server and Secret Manager.
+  3. `persist_c2.service`: Reverse shell backdoor connecting to `198.51.100.88:4444`.
+* Master investigation report published at [FORENSIC_INVESTIGATION_REPORT.md](./02-auto-ir/forensics/reports/FORENSIC_INVESTIGATION_REPORT.md).
 
 ---
 
-## 4. Panduan Eksekusi Uji Lokal (Runbook)
+## 4. Local Test Execution Guide (Runbook)
 
-Untuk menjalankan ulang seluruh pengujian lokal secara mandiri:
+To independently re-run the entire local test suite:
 
 ```bash
-# 1. Jalankan scanner keamanan IaC (Checkov)
+# 1. Run the IaC security scanner (Checkov)
 checkov -d 06-cspm-lab/terraform --var-file 06-cspm-lab/scans/baseline/vars_vulnerable.tfvars --framework terraform --compact --quiet
 checkov -d 06-cspm-lab/terraform --var-file 06-cspm-lab/scans/after/vars_hardened.tfvars --framework terraform --compact --quiet
 
-# 2. Jalankan simulasi eksploitasi SSRF lokal
+# 2. Run the local SSRF exploitation simulation
 python3 06-cspm-lab/vulnerable-app/test_ssrf_exploit.py
 
-# 3. Kompilasi rule Sigma dan uji detection engine pada golden logs
+# 3. Compile Sigma rules and test the detection engine against golden logs
 python3 01-detection-as-code/converter.py
 python3 01-detection-as-code/tests/test_detection_engine.py
 
-# 4. Jalankan pengujian Automated Incident Response & tolok ukur MTTR
+# 4. Run Automated Incident Response tests & MTTR benchmarks
 python3 02-auto-ir/tests/test_auto_ir.py
 
-# 5. Eksekusi ekstraksi artefak dan investigasi forensik disk
+# 5. Execute artifact extraction and disk forensic investigation
 python3 02-auto-ir/forensics/create_simulated_disk.py
 python3 02-auto-ir/forensics/analyze_forensics.py
 ```
 
 ---
 
-## 5. Panduan Peluncuran ke Google Cloud (Saat Signup Trial)
+## 5. Google Cloud Deployment Guide (Upon Trial Signup)
 
-Ketika Anda siap mengklaim Google Cloud Free Trial ($300 / 90 hari):
+When you are ready to claim the Google Cloud Free Trial ($300 / 90 days):
 
-### Langkah 1: Autentikasi CLI
+### Step 1: Authenticate the CLI
 ```bash
 gcloud auth login
 gcloud auth application-default login
 ```
 
-### Langkah 2: Buat 3 Project GCP
+### Step 2: Create the 3 GCP Projects
 ```bash
 gcloud projects create lab-secops-$(openssl rand -hex 3) --name="Lab Security Operations"
 gcloud projects create lab-target-$(openssl rand -hex 3) --name="Lab Target Vulnerable"
 gcloud projects create lab-forensics-$(openssl rand -hex 3) --name="Lab Forensics Isolated"
 ```
 
-### Langkah 3: Tautkan Billing Account
+### Step 3: Link the Billing Account
 ```bash
 BILLING_ID="<BILLING_ACCOUNT_ID_ANDA>"
 gcloud beta billing projects link <PROJECT_ID_SECOPS> --billing-account=$BILLING_ID
@@ -175,20 +175,20 @@ gcloud beta billing projects link <PROJECT_ID_TARGET> --billing-account=$BILLING
 gcloud beta billing projects link <PROJECT_ID_FORENSICS> --billing-account=$BILLING_ID
 ```
 
-### Langkah 4: Terapkan Modul Foundation
+### Step 4: Deploy the Foundation Module
 ```bash
 cd 00-foundation/terraform
 cp terraform.tfvars.example terraform.tfvars
-# Isi project ID dan billing account pada terraform.tfvars
+# Populate the project IDs and billing account in terraform.tfvars
 terraform init
 terraform apply
 ```
 
-### Langkah 5: Terapkan Modul CSPM Target
+### Step 5: Deploy the CSPM Target Module
 ```bash
 cd ../../06-cspm-lab/terraform
 cp terraform.tfvars.example terraform.tfvars
-# Terapkan versi vulnerable untuk baseline audit
+# Deploy the vulnerable version for the baseline audit
 terraform init
 terraform apply -var hardened=false
 ```

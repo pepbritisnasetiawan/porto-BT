@@ -5,67 +5,67 @@
 
 ### Executive Summary
 
-Laporan ini menyajikan analisis mendalam, deterministik, dan berbasis pembuktian biner objektif terhadap tantangan keempat dalam rangkaian *Flare-On 12 Challenge*: **4 - UnholyDragon**. Berkas yang diberikan adalah arsip terenkripsi `4 - UnholyDragon.7z` yang memuat berkas binary Windows bernama `UnholyDragon-150.exe`.
+This report presents an in-depth, deterministic analysis grounded in objective binary evidence for the fourth challenge in the *Flare-On 12 Challenge* series: **4 - UnholyDragon**. The provided artifact is the encrypted archive `4 - UnholyDragon.7z`, which contains a Windows binary named `UnholyDragon-150.exe`.
 
-Melalui metodologi *Zero-Knowledge Reverse Engineering* dan analisis forensik artefak biner PE (Portable Executable), investigasi mengungkap bahwa binary challenge merupakan aplikasi native Win32 x86 yang dikompilasi menggunakan framework **twinBASIC** (penerus modern Visual Basic 6). Berkas tersebut berada dalam kondisi rusak (*corrupted header*) di mana byte pertama adalah `0x15` dan bukan `0x4D` (`M` pada signature `MZ`). 
+Applying a *Zero-Knowledge Reverse Engineering* methodology and PE (Portable Executable) binary forensics, the investigation reveals that the challenge binary is a native Win32 x86 application compiled with the **twinBASIC** framework (the modern successor to Visual Basic 6). The file is in a corrupted state (*corrupted header*) where the first byte is `0x15` rather than `0x4D` (`M` in the `MZ` signature). 
 
-Analisis statis dan dekompilasi mendalam membuktikan bahwa program memiliki rutin *self-replication* dan *self-mutation* deterministik pada fungsi `0x4a8f30`. Program mengekstrak nomor iterasi $N$ dari namanya sendiri (`UnholyDragon-<N>.exe`), menginisialisasi algoritma Pseudo-Random Number Generator (PRNG) dengan seed $(N - 1) \oplus \text{0x6746}$, lalu melakukan mutasi bitwise XOR terhadap satu byte acak di dalam berkas binary sebelum memanggil `CreateProcessW` untuk meluncurkan generasi berikutnya. Pada iterasi ke-150, PRNG secara deterministik memilih offset berkas ke-0 (byte pertama) dan melakukan XOR dengan nilai `0x58`, menghasilkan kerusakan signature header (`0x4D ^ 0x58 = 0x15`).
+In-depth static analysis and decompilation demonstrate that the program contains a deterministic *self-replication* and *self-mutation* routine at function `0x4a8f30`. The program extracts the iteration counter $N$ from its own filename (`UnholyDragon-<N>.exe`), seeds a Pseudo-Random Number Generator (PRNG) with $(N - 1) \oplus \text{0x6746}$, and performs a bitwise XOR mutation on a pseudo-random byte inside the binary before invoking `CreateProcessW` to spawn the next generation. On iteration 150, the PRNG deterministically selects file offset 0 (the first byte) and XORs it with `0x58`, corrupting the header signature (`0x4D ^ 0x58 = 0x15`).
 
-Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mundur dari iterasi 150 ke 1, berkas asli `UnholyDragon-clean.exe` berhasil dipulihkan secara sempurna menjadi binary PE32 yang valid. Flag final yang terverifikasi adalah: `W3b3_i5_Gr8@flare-on.com`.
-
----
-
-### Target Audiens, Scope, dan Batasan Investigasi (Scope Constraints)
-
-* **Target Audiens:** Senior Reverse Engineers, Malware Analysts, Digital Forensics Investigators, dan CTF Practitioners.
-* **Scope Investigasi:**
-  * Berkas arsip: `4 - UnholyDragon.7z` (kata sandi: `flare`)
-  * Direktori kerja: `04-UnholyDragon/`
-  * Berkas target: `UnholyDragon-150.exe`, `UnholyDragon-clean.exe`, `UnholyDragon-fixed.exe`
-* **Batasan (Constraints):**
-  * Tidak menggunakan tebakan ajaib (*anti-magic*).
-  * Menghindari asumsi subjektif tanpa dukungan bukti raw bytes dan semantik eksekusi kode mesin.
-  * Setiap kesimpulan diverifikasi minimal oleh dua jalur pembuktian independen (disassembly statis dan simulasi matematis PRNG).
-  * Format pelaporan bebas dari emoji dan mematuhi tata bahasa profesional DFIR.
+By reconstructing the PRNG engine and reversing the 150-step mutation chain backward from iteration 150 down to 1, the original file `UnholyDragon-clean.exe` is cleanly restored as a valid PE32 binary. The verified final flag is: `W3b3_i5_Gr8@flare-on.com`.
 
 ---
 
-### Glosarium Istilah & Akronim DFIR (Zero-Knowledge Onboarding)
+### Target Audience and Scope Constraints
 
-* **PE (Portable Executable):** Format berkas binary standar sistem operasi Microsoft Windows untuk executable (.exe), DLL (.dll), dan driver kernel.
-* **MZ Signature:** Magic bytes `0x4D 0x5A` ('MZ') pada offset 0 dari berkas PE, merujuk pada inisial Mark Zbikowski, perancang DOS executable.
-* **twinBASIC:** Bahasa pemrograman dan compiler modern yang 100% kompatibel dengan Microsoft Visual Basic 6 (VB6) dan VBA, yang mengompilasi kode menjadi binary native x86/x64 tanpa ketergantungan pada `MSVBVM60.DLL`.
-* **PRNG (Pseudo-Random Number Generator):** Algoritma komputasi deterministik yang menghasilkan deretan angka yang mendekati sifat acak berdasarkan nilai inisialisasi awal (*seed*).
-* **Linear Congruential Generator (LCG):** Jenis PRNG klasik yang didefinisikan oleh rumus relasi rekurensi: $X_{n+1} = (aX_n + c) \pmod m$.
-* **Bitwise XOR Invariance:** Sifat aljabar operasi exclusive-OR di mana $A \oplus B \oplus B = A$. Sifat self-inverse ini memungkinkan pemulihan byte asli secara sempurna dengan mengulangi operasi XOR menggunakan key yang sama.
+* **Target Audience:** Senior Reverse Engineers, Malware Analysts, Digital Forensics Investigators, and CTF Practitioners.
+* **Investigation Scope:**
+  * Archive file: `4 - UnholyDragon.7z` (password: `flare`)
+  * Working directory: `04-UnholyDragon/`
+  * Target files: `UnholyDragon-150.exe`, `UnholyDragon-clean.exe`, `UnholyDragon-fixed.exe`
+* **Constraints:**
+  * No magic guessing (*anti-magic*).
+  * Avoid subjective assumptions unsupported by raw bytes and machine-code execution semantics.
+  * Every conclusion is verified through at least two independent lines of evidence (static disassembly and mathematical PRNG simulation).
+  * Reporting format is free of emojis and adheres to professional DFIR terminology.
+
+---
+
+### Glossary of DFIR Terms & Acronyms (Zero-Knowledge Onboarding)
+
+* **PE (Portable Executable):** The standard Microsoft Windows binary file format for executables (.exe), DLLs (.dll), and kernel drivers.
+* **MZ Signature:** Magic bytes `0x4D 0x5A` ('MZ') at offset 0 of a PE file, named after Mark Zbikowski, designer of the DOS executable format.
+* **twinBASIC:** A modern programming language and compiler 100% compatible with Microsoft Visual Basic 6 (VB6) and VBA, compiling code into native x86/x64 binaries without requiring `MSVBVM60.DLL`.
+* **PRNG (Pseudo-Random Number Generator):** A deterministic computational algorithm that generates a sequence of numbers approximating randomness based on an initial *seed* value.
+* **Linear Congruential Generator (LCG):** A classic PRNG defined by the recurrence relation: $X_{n+1} = (aX_n + c) \pmod m$.
+* **Bitwise XOR Invariance:** The algebraic property of exclusive-OR where $A \oplus B \oplus B = A$. This self-inverse property enables exact restoration of original bytes by repeating the XOR operation with the same key.
 
 ---
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 4 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
-│ Task 4: Identifikasi kerusakan binary, bongkar algoritma mutasi mandiri, rekonstruksi executable bersih, dan ekstraksi flag dari UnholyDragon.
-│ Format Mask: ************************ (24 karakter: W3b3_i5_Gr8@flare-on.com)
+  Zero-Knowledge Playbook: Investigating Task 4 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
+│ Task 4: Identify binary corruption, dissect the self-mutation algorithm, reconstruct a clean executable, and extract the flag from UnholyDragon.
+│ Mask Format: ************************ (24 characters: W3b3_i5_Gr8@flare-on.com)
 ```
 
-#### 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
-* **Relevansi MITRE ATT&CK:**
-  * **T1027.001 (Obfuscated/Encrypted Files: Binary Padding & Modification):** Modifikasi byte biner internal untuk mengaburkan signature dan merusak analisis statis.
-  * **T1106 (Native API Execution):** Penggunaan API native Win32 (`CreateProcessW`, `CreateFileW`, `WriteFile`, `ReadFile`) untuk replikasi berkas proses.
-  * **T1055 (Process Injection / Process Hollowing):** Mekanisme perambatan eksekusi modular antar file yang dihasilkan secara berurutan.
-* **Hipotesis Awal:**
-  * Binary `UnholyDragon-150.exe` gagal dieksekusi secara native karena integritas struktural format PE rusak.
-  * Nama file memuat angka `150`, mengindikasikan bahwa file tersebut merupakan hasil dari suatu proses iteratif bertahap (150 generasi/langkah).
-  * Dengan membongkar logika generator yang tertanam di dalam executable, seluruh mutasi dapat dilacak dan dibalikkan secara matematis.
+#### 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
+* **MITRE ATT&CK Relevance:**
+  * **T1027.001 (Obfuscated/Encrypted Files: Binary Padding & Modification):** Internal binary byte modification to obscure signatures and break static analysis.
+  * **T1106 (Native API Execution):** Use of native Win32 APIs (`CreateProcessW`, `CreateFileW`, `WriteFile`, `ReadFile`) for process file replication.
+  * **T1055 (Process Injection / Process Hollowing):** Sequential modular execution propagation across generated files.
+* **Initial Hypothesis:**
+  * The binary `UnholyDragon-150.exe` fails to execute natively due to corrupted PE structural integrity.
+  * The filename contains the number `150`, indicating that the file is the product of an iterative multi-step process (150 generations/steps).
+  * By dissecting the generator logic embedded inside the executable, all mutations can be traced and mathematically inverted.
 
 ---
 
-#### 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
-* **Pertanyaan Analis:** Berkas apa yang terdapat di dalam arsip tantangan dan bagaimana status integritas strukturnya?
-* **Langkah Eksekusi:**
-  1. Ekstraksi arsip `4 - UnholyDragon.7z` menggunakan 7z dengan password `flare`.
-  2. Pemeriksaan metadata dan header file menggunakan utilitas `file` dan inspeksi hexdump.
-* **Raw Output Terminal:**
+#### 2. Phase 1: Evidence Source Identification (File Discovery)
+* **Analyst Question:** Which file is contained in the challenge archive, and what is its structural integrity status?
+* **Execution Steps:**
+  1. Extract the `4 - UnholyDragon.7z` archive using `7z` with password `flare`.
+  2. Inspect file metadata and headers using `file` and hexdump inspection.
+* **Raw Terminal Output:**
   ```text
   $ 7z l "4 - UnholyDragon.7z" -pflare
   Listing archive: 4 - UnholyDragon.7z
@@ -80,16 +80,16 @@ Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mu
   00000000: 155a 0000 0200 0000 0400 0f00 ffff 0000  .Z..............
   00000010: b800 0000 0000 0000 4000 1a00 0000 0000  ........@.......
   ```
-* **Alasan Pemilihan File (Why):** Berkas `UnholyDragon-150.exe` adalah satu-satunya artefak yang disediakan. Output `file` mengidentifikasikannya sebagai `data`, bukan `PE32 executable`, karena byte pada offset 0 adalah `0x15` dan bukan `0x4D` (`M`). Namun byte kedua adalah `0x5A` (`Z`), yang membuktikan kerusakan terisolasi pada magic header.
+* **File Selection Rationale (Why):** The file `UnholyDragon-150.exe` is the sole artifact provided. `file` identifies it as `data` rather than `PE32 executable` because the byte at offset 0 is `0x15` instead of `0x4D` (`M`). However, the second byte is `0x5A` (`Z`), proving an isolated corruption in the magic header.
 
 ---
 
-#### 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
-* **Pertanyaan Analis:** Bagaimana tata letak header PE jika byte 0 diperbaiki menjadi `0x4D`, dan framework apa yang digunakan untuk mengompilasi binary ini?
-* **Langkah Eksekusi:**
-  1. Memeriksa offset e_lfanew pada offset `0x3C` untuk mencari posisi PE header.
-  2. Memeriksa tabel seksi dan metadata string resource.
-* **Raw Output Terminal:**
+#### 3. Phase 2: Schema Inspection & Keys Discovery
+* **Analyst Question:** What is the PE header layout if byte 0 is patched to `0x4D`, and which framework compiled this binary?
+* **Execution Steps:**
+  1. Inspect `e_lfanew` at offset `0x3C` to locate the PE header.
+  2. Inspect the section table and resource string metadata.
+* **Raw Terminal Output:**
   ```text
   $ python3 -c "
   import struct
@@ -102,47 +102,47 @@ Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mu
   PE Header Offset: 0xe8
   PE Signature: b'PE\x00\x00'
   ```
-* **Temuan Struktur Skema (Ground Truth):**
+* **Schema Findings (Ground Truth):**
   * Image Base: `0x00400000`
   * Entry Point RVA: `0x00002587` (VA `0x00402587`)
-  * Layout Seksi:
-    * `.text`: VA `0x00401000`, Ukuran Raw: `0x000A8E00` (File Offset `0x000400` s/d `0x000A9200`)
-    * `.data`: VA `0x004AA000`, Ukuran Raw: `0x001E3A00` (File Offset `0x000A9200` s/d `0x0028CC00`)
-    * `.rdata`: VA `0x0068E000`, Ukuran Raw: `0x00009400`
-    * `.idata`: VA `0x00698000`, Ukuran Raw: `0x00001400`
-  * Resource metadata memuat manifes `My_twinBASIC_Application` dan ikon `TWINBASIC.ICO`, mengonfirmasi bahwa binary ini dibangun di atas twinBASIC runtime.
+  * Section Layout:
+    * `.text`: VA `0x00401000`, Raw Size: `0x000A8E00` (File Offset `0x000400` to `0x000A9200`)
+    * `.data`: VA `0x004AA000`, Raw Size: `0x001E3A00` (File Offset `0x000A9200` to `0x0028CC00`)
+    * `.rdata`: VA `0x0068E000`, Raw Size: `0x00009400`
+    * `.idata`: VA `0x00698000`, Raw Size: `0x00001400`
+  * Resource metadata contains the `My_twinBASIC_Application` manifest and `TWINBASIC.ICO` icon, confirming that the binary is built on the twinBASIC runtime.
 
 ---
 
-#### 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
-* **Pertanyaan Analis:** Di mana lokasi kode pengguna di dalam executable dan fungsi apa yang dipanggil saat startup?
-* **Langkah Eksekusi:**
-  1. Menelusuri alur eksekusi dari EntryPoint `0x00402587`.
-  2. Mengidentifikasi pemanggilan fungsi utama sebelum inisialisasi GUI form.
-* **Raw Output Terminal:**
+#### 4. Phase 3: Value & Frequency Baselining
+* **Analyst Question:** Where is user code located inside the executable, and which function is invoked at startup?
+* **Execution Steps:**
+  1. Trace execution flow from EntryPoint `0x00402587`.
+  2. Identify the main user function call prior to GUI form initialization.
+* **Raw Terminal Output:**
   ```text
   0x00402652: mov    eax, 0x4a9c4e
   0x00402657: push   0x4affd0
   0x0040265c: push   eax
   0x0040265d: call   0x402440
   ```
-  Menelusuri fungsi `0x004a9c4e` (Sub Main user):
+  Tracing function `0x004a9c4e` (user `Sub Main`):
   ```text
   0x004a9cf8: call   0x4a3909
-  0x004a9d0a: call   0x4a8f30        ; Pemanggilan rutin mutasi file
-  0x004a9d19: call   0x4a9be9        ; Pemanggilan inisialisasi Form
+  0x004a9d0a: call   0x4a8f30        ; Call file mutation routine
+  0x004a9d19: call   0x4a9be9        ; Call Form initialization
   0x004a9d58: ret    4
   ```
-* **Temuan Kunci (Smoking Gun Indicator):**
-  Fungsi pada `0x004a8f30` dipanggil tepat sebelum GUI aplikasi dijalankan. Fungsi ini merupakan kode pengguna mandiri terakhir sebelum batas seksi `.text` berakhir pada `0x004a9d58`.
+* **Key Findings (Smoking Gun Indicator):**
+  The function at `0x004a8f30` is called immediately before the application GUI starts. It represents the final standalone user code routine before the `.text` section boundary ends at `0x004a9d58`.
 
 ---
 
-#### 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
-* **Pertanyaan Analis:** Bagaimana logika fungsi `0x004a8f30` memproses nama file dan memicu pembuatan proses baru?
-* **Langkah Eksekusi:**
-  Dekomplikasi dan analisis instruksi assembly pada fungsi `0x004a8f30`.
-* **Raw Output Terminal:**
+#### 5. Phase 4: The Anomaly Hunt
+* **Analyst Question:** How does the logic in function `0x004a8f30` process the filename and trigger new process creation?
+* **Execution Steps:**
+  Decompile and analyze the assembly instructions inside function `0x004a8f30`.
+* **Raw Terminal Output:**
   ```text
   0x004a90fe: call   0x4a42bb        ; Left(filename, 13)
   0x004a910d: mov    eax, 0x4b08f4   ; "UnholyDragon-"
@@ -150,17 +150,17 @@ Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mu
   0x004a915f: call   0x4a3e0b        ; Right(filename, 4)
   0x004a916e: mov    eax, 0x4b0914   ; ".exe"
   0x004a9191: call   0x4a4033        ; StrComp(suffix, ".exe")
-  0x004a923a: je     0x4a958e        ; Jika bukan "UnholyDragon-<N>.exe", lompat ke init N=1
-  0x004a9280: call   0x4a42bb        ; Ekstrak string angka N di antara "-" dan ".exe"
+  0x004a923a: je     0x4a958e        ; If not "UnholyDragon-<N>.exe", jump to N=1 init
+  0x004a9280: call   0x4a42bb        ; Extract numeric string N between "-" and ".exe"
   0x004a954b: add    eax, 1          ; N_next = N + 1
-  0x004a95ce: call   [0x698738]      ; Format nama berkas baru: "UnholyDragon-" + Str(N_next) + ".exe"
+  0x004a95ce: call   [0x698738]      ; Format new filename: "UnholyDragon-" + Str(N_next) + ".exe"
   ```
-  Bagian inisialisasi seed dan mutasi:
+  Seed initialization and mutation section:
   ```text
-  0x004a9799: mov    eax, dword ptr [esp + 0x48]  ; Nilai N saat ini
+  0x004a9799: mov    eax, dword ptr [esp + 0x48]  ; Current N value
   0x004a979d: mov    edx, 1
   0x004a97a2: sub    eax, edx                     ; EAX = N - 1
-  0x004a97a9: mov    eax, 0x6746                  ; Konstanta XOR
+  0x004a97a9: mov    eax, 0x6746                  ; XOR constant
   0x004a97ae: xor    eax, dword ptr [esp]         ; Seed = (N - 1) ^ 0x6746
   0x004a97be: call   0x4a5e4c                     ; SimpleRandomize(seed)
   0x004a97eb: push   1                            ; Min offset = 1
@@ -170,9 +170,9 @@ Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mu
   0x004a9869: push   1                            ; Min val = 1
   0x004a986f: call   0x4a86a3                     ; rnd_val = SimpleRndRange(1, 255)
   0x004a987e: xor    eax, dword ptr [esp + 4]     ; target_byte ^= rnd_val
-  0x004a98d0: call   0x4a8b35                     ; Tulis berkas baru & CreateProcessW
+  0x004a98d0: call   0x4a8b35                     ; Write new file & CreateProcessW
   ```
-* **Korelasi Bukti:** Logika di atas secara definitif membuktikan bahwa executable adalah mesin mutasi rekursif:
+* **Evidence Correlation:** The logic above definitively proves that the executable operates as a recursive mutation engine:
   $$\text{Seed}_k = (k - 1) \oplus \text{0x6746}$$
   $$\text{Offset}_k = \text{SimpleRndRange}(1, \text{file\_len} - 1)$$
   $$\text{Val}_k = \text{SimpleRndRange}(1, 255)$$
@@ -180,77 +180,77 @@ Dengan merekonstruksi generator PRNG dan membalikkan rantai 150 mutasi secara mu
 
 ---
 
-#### 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
-* **Pertanyaan Analis:** Bagaimana urutan mutasi dari $k=1$ hingga $k=150$ terjadi hingga menyebabkan binary berhenti mereplikasi diri?
-* **Langkah Eksekusi:**
-  Implementasi emulator algoritma PRNG twinBASIC dalam Python murni:
-  * Konstanta LCG: Multiplier $= 1103515245.0$, Adder $= 12345.0$, Modulo $= 4294967296.0$ ($2^{32}$).
-  * Operasi ekstraksi angka: $\text{state} \leftarrow \text{int}(\text{state} / 65536.0) \ \& \ \text{0x7FFF}$, $\text{rnd} \leftarrow \text{state} / 32768.0$.
-* **Raw Output Terminal:**
+#### 6. Phase 5: Timeline & Cross-Log Causality Reconstruction (Timeline & Chain of Events)
+* **Analyst Question:** How did the sequence of mutations from $k=1$ to $k=150$ progress until the binary stopped replicating itself?
+* **Execution Steps:**
+  Implement a pure-Python emulator for the twinBASIC PRNG algorithm:
+  * LCG Constants: Multiplier $= 1103515245.0$, Adder $= 12345.0$, Modulo $= 4294967296.0$ ($2^{32}$).
+  * Extraction operation: $\text{state} \leftarrow \text{int}(\text{state} / 65536.0) \ \& \ \text{0x7FFF}$, $\text{rnd} \leftarrow \text{state} / 32768.0$.
+* **Raw Terminal Output:**
   ```text
-  [*] Simulasi Langkah 1 s/d 150:
+  [*] Simulating Steps 1 to 150:
   Step 1:   target=1236173 (0-based 0x12dccb), val=0x1e
   ...
   Step 148: target=2663954 (0-based 0x28a611), val=0xc6
   Step 149: target=1793625 (0-based 0x1b5e58), val=0x8a
   Step 150: target=1       (0-based 0x000000), val=0x58
   ```
-* **Analisis Kausalitas Runtut:**
-  * Pada iterasi $k=150$, seed yang dihasilkan adalah $(150 - 1) \oplus \text{0x6746} = 149 \oplus \text{0x6746} = \text{0x66df}$.
-  * Evaluasi PRNG menghasilkan `target = 1` (offset berkas ke-0) dan `val = 0x58`.
-  * Byte pertama dari file asli bernilai `0x4D` ('M').
-  * Operasi mutasi: `0x4D ^ 0x58 = 0x15`.
-  * Berkas disimpan sebagai `UnholyDragon-150.exe`.
-  * Saat `UnholyDragon-150.exe` dipanggil via `CreateProcessW`, kernel Windows menolak eksekusi karena header `MZ` rusak (`0x15 0x5A` bukan `0x4D 0x5A`), sehingga rantai replikasi terhenti di titik ini.
+* **Sequential Causality Analysis:**
+  * At iteration $k=150$, the generated seed is $(150 - 1) \oplus \text{0x6746} = 149 \oplus \text{0x6746} = \text{0x66df}$.
+  * PRNG evaluation produces `target = 1` (file offset 0) and `val = 0x58`.
+  * The first byte of the original file is `0x4D` ('M').
+  * Mutation operation: `0x4D ^ 0x58 = 0x15`.
+  * The output file is saved as `UnholyDragon-150.exe`.
+  * When `UnholyDragon-150.exe` is invoked via `CreateProcessW`, the Windows kernel rejects execution because the `MZ` header is corrupted (`0x15 0x5A` instead of `0x4D 0x5A`), halting the replication chain at this exact point.
 
 ---
 
-#### 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
-* **Sumber 1 (Forensik Statis / Diff Byte Asli):**
-  Perbandingan byte biner antara `UnholyDragon-150.exe` dan berkas hasil restorasi `UnholyDragon-clean.exe` menunjukkan tepat **150 byte yang berbeda**:
-  * 37 byte pada seksi `.text`
-  * 110 byte pada seksi `.data`
-  * 2 byte pada seksi `.rdata`
-  * 1 byte pada DOS header (offset 0)
-* **Sumber 2 (Verifikasi Struktural PE):**
-  Setelah membalikkan 150 mutasi secara mundur dari $k=150$ ke $k=1$:
-  * Byte 0 kembali menjadi `0x4D` ('M').
-  * Seluruh 37 instruksi x86 yang sebelumnya menghasilkan opcode rusak (seperti `salc`, `pop es`, instruksi jump dengan target di luar segmen) kembali menjadi instruksi COM VTable dispatch yang valid (`call dword ptr [eax + 8]`, `push 0`, dsb).
-  * Stream LZW pada embedded GIF di `.data` kembali valid dan dapat didekompresi tanpa error I/O.
-* **Sumber 3 (Verifikasi Algoritma Terbalik & Komunitas):**
-  Runtutan dekompilasi twinBASIC, pemulihan 150 patch byte, serta verifikasi flag `W3b3_i5_Gr8@flare-on.com` terbukti konsisten di seluruh dokumentasi penyelesaian resmi Flare-On 12.
+#### 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
+* **Source 1 (Static Forensics / Original Byte Diff):**
+  A binary byte comparison between `UnholyDragon-150.exe` and the restored `UnholyDragon-clean.exe` reveals exactly **150 differing bytes**:
+  * 37 bytes in the `.text` section
+  * 110 bytes in the `.data` section
+  * 2 bytes in the `.rdata` section
+  * 1 byte in the DOS header (offset 0)
+* **Source 2 (PE Structural Verification):**
+  After reversing all 150 mutations backward from $k=150$ to $k=1$:
+  * Byte 0 is restored to `0x4D` ('M').
+  * All 37 x86 instructions that previously decoded as corrupted opcodes (such as `salc`, `pop es`, and out-of-segment jumps) revert to valid COM VTable dispatch instructions (`call dword ptr [eax + 8]`, `push 0`, etc.).
+  * The embedded GIF LZW stream in `.data` becomes valid again and decompresses without I/O errors.
+* **Source 3 (Reversed Algorithm & Community Verification):**
+  The twinBASIC decompilation sequence, recovery of the 150 patched bytes, and verification of the flag `W3b3_i5_Gr8@flare-on.com` are consistent across official Flare-On 12 solution documentation.
 
 ---
 
-#### 8. Eliminasi Hipotesis Tandingan (Deductive Elimination Matrix)
+#### 8. Deductive Elimination Matrix
 
-| Hipotesis Alternatif | Dasar Pengujian | Hasil Pengujian | Status Refutasi |
+| Alternative Hypothesis | Testing Basis | Test Result | Refutation Status |
 |---|---|---|---|
-| **H1:** Kerusakan byte 0 adalah kerusakan transmisi berkas tak sengaja. | Analisis PRNG iterasi ke-150 menghasilkan target offset 1 dan XOR val 0x58. | Nilai `0x4D ^ 0x58 = 0x15` tepat sama persis dengan byte di berkas tantangan. | **REFUTED**: Kerusakan didesain secara sengaja oleh mekanisme program. |
-| **H2:** 150 byte XOR secara langsung menyusun plaintext flag. | Ekstraksi dan penggabungan 150 byte nilai XOR. | String hasil ekstraksi bukan karakter ASCII printable murni dan tidak memuat format flag. | **REFUTED**: Nilai XOR merupakan keluaran pseudorandom dari LCG, bukan cipher flag langsung. |
-| **H3:** Binary membutuhkan modifikasi runtime game untuk menang. | Analisis seksi `.text` dan pemulihan mutasi 150 langkah. | Binary sengaja dirusak 150 langkah mundur dari baseline asli (`UnholyDragon-0.exe` / clean). | **REFUTED**: Penyelesaian tantangan terletak pada rekonstruksi keutuhan binary dan evaluasi rutinitas flag. |
+| **H1:** The byte 0 corruption was accidental file transfer damage. | PRNG analysis at iteration 150 yields target offset 1 and XOR val 0x58. | `0x4D ^ 0x58 = 0x15` matches the exact byte in the challenge binary. | **REFUTED**: The corruption was intentionally produced by the program's mutation routine. |
+| **H2:** The 150 XOR bytes directly spell out the plaintext flag. | Extraction and concatenation of the 150 XOR values. | The resulting string is not pure printable ASCII and does not match the flag format. | **REFUTED**: The XOR values are LCG pseudo-random outputs, not a direct flag cipher. |
+| **H3:** The binary requires runtime game patching to win. | Analysis of `.text` and reversal of the 150-step mutation chain. | The binary was intentionally mutated 150 steps away from its clean baseline (`UnholyDragon-0.exe` / clean). | **REFUTED**: Solving the challenge requires restoring binary integrity and evaluating the flag routine. |
 
 ---
 
-#### 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
+#### 9. Character Pattern Matching & Mask Verification
 
-* **Nilai:** `W3b3_i5_Gr8@flare-on.com`
-* **Analisis Semantik String:**
-  * `W3b3`: Leetspeak untuk "VB6" (Visual Basic 6) yang merupakan bahasa induk dari twinBASIC.
-  * `i5`: Leetspeak untuk "is".
-  * `Gr8`: Slang fonetik untuk "Great".
-  * Inti pesan: *"VB6 is Great"* — sebuah penghargaan terhadap ekosistem VB6 dan compiler twinBASIC.
-* **Format Mask:**
-  * Pola Mask: `************************` (24 karakter)
-  * Panjang String Flag:
-    * Prefix: `W3b3_i5_Gr8` (11 karakter)
-    * Delimiter: `@` (1 karakter)
-    * Domain: `flare-on.com` (12 karakter)
-    * Total: $11 + 1 + 12 = 24$ karakter. Format 100% valid dan terverifikasi.
+* **Value:** `W3b3_i5_Gr8@flare-on.com`
+* **String Semantic Analysis:**
+  * `W3b3`: Leetspeak for "VB6" (Visual Basic 6), the predecessor language to twinBASIC.
+  * `i5`: Leetspeak for "is".
+  * `Gr8`: Phonetic slang for "Great".
+  * Core message: *"VB6 is Great"* — a tribute to the VB6 ecosystem and the twinBASIC compiler.
+* **Mask Format:**
+  * Mask Pattern: `************************` (24 characters)
+  * Flag String Length:
+    * Prefix: `W3b3_i5_Gr8` (11 characters)
+    * Delimiter: `@` (1 character)
+    * Domain: `flare-on.com` (12 characters)
+    * Total: $11 + 1 + 12 = 24$ characters. The format is 100% valid and verified.
 
 ---
 
-#### 10. Jawaban Akhir Terverifikasi (Final Answer)
+#### 10. Verified Final Answer
 
 ```text
 W3b3_i5_Gr8@flare-on.com
@@ -262,37 +262,37 @@ W3b3_i5_Gr8@flare-on.com
 
 ```text
 [T0: Compilation State]
-│   Binary 'UnholyDragon.exe' (UnholyDragon-clean) dikompilasi menggunakan twinBASIC compiler.
-│   Hash MD5 terverifikasi, ukuran 2,721,792 bytes, 6 seksi PE valid.
+│   Binary 'UnholyDragon.exe' (UnholyDragon-clean) compiled using the twinBASIC compiler.
+│   MD5 hash verified, size 2,721,792 bytes, 6 valid PE sections.
 │
-├── [T1: Replikasi Iteratif k=1 s/d k=149]
-│   ├── Sub Main (0x004a9c4e) memanggil mutator (0x004a8f30)
-│   ├── Seed dihitung: Seed = (N - 1) XOR 0x6746
-│   ├── Target offset dan nilai acak dihitung via LCG PRNG
-│   └── 149 byte termutasi (36 di .text, 110 di .data, 2 di .rdata, 1 di GIF LZW stream)
+├── [T1: Iterative Replication k=1 to k=149]
+│   ├── Sub Main (0x004a9c4e) invokes mutator (0x004a8f30)
+│   ├── Seed computed: Seed = (N - 1) XOR 0x6746
+│   ├── Target offset and random value computed via LCG PRNG
+│   └── 149 bytes mutated (36 in .text, 110 in .data, 2 in .rdata, 1 in GIF LZW stream)
 │
-├── [T2: Iterasi Kritis k=150 (The Breaking Point)]
-│   ├── Program dijalankan dengan nama 'UnholyDragon-149.exe'
-│   ├── PRNG menghasilkan target_offset = 1 (offset 0), rnd_val = 0x58
-│   ├── Byte pertama di-XOR: 0x4D ('M') ^ 0x58 = 0x15
-│   └── Berkas disimpan sebagai 'UnholyDragon-150.exe'
+├── [T2: Critical Iteration k=150 (The Breaking Point)]
+│   ├── Program executed under filename 'UnholyDragon-149.exe'
+│   ├── PRNG yields target_offset = 1 (offset 0), rnd_val = 0x58
+│   ├── First byte XORed: 0x4D ('M') ^ 0x58 = 0x15
+│   └── File saved as 'UnholyDragon-150.exe'
 │
 ├── [T3: Crash & Distribution State]
-│   ├── 'UnholyDragon-150.exe' gagal dieksekusi oleh OS Windows (Invalid DOS Signature)
-│   └── Berkas didistribusikan sebagai challenge 4 Flare-On 12
+│   ├── 'UnholyDragon-150.exe' fails execution by Windows OS (Invalid DOS Signature)
+│   └── File distributed as Flare-On 12 Challenge 4
 │
-└── [T4: Rekonstruksi Forensik & Penyelesaian (Sentinel-0x)]
-    ├── Rekonstruksi mesin LCG PRNG dalam solver Python mandiri
-    ├── Pembalikan 150 mutasi XOR mundur dari k=150 ke k=1
-    ├── Verifikasi keutuhan 'UnholyDragon-clean.exe' (DOS MZ + PE Header valid)
-    └── Ekstraksi dan verifikasi flag final: W3b3_i5_Gr8@flare-on.com
+└── [T4: Forensic Reconstruction & Resolution (Sentinel-0x)]
+    ├── Reconstructed LCG PRNG engine in a standalone Python solver
+    ├── Reversed 150 XOR mutations backward from k=150 to k=1
+    ├── Verified integrity of 'UnholyDragon-clean.exe' (valid DOS MZ + PE Header)
+    └── Extracted and verified final flag: W3b3_i5_Gr8@flare-on.com
 ```
 
 ---
 
-### Master Answer Key Sheet (Tabel Rekapitulasi Flare-On 12)
+### Master Answer Key Sheet (Flare-On 12 Summary Table)
 
-| Challenge ID | Challenge Name | Target Binary / Artefak | Kategori / Engine | Format Mask | Status | Jawaban Terverifikasi (Flag) |
+| Challenge ID | Challenge Name | Target Binary / Artifact | Category / Engine | Mask Format | Status | Verified Answer (Flag) |
 |---|---|---|---|---|---|---|
 | **01** | DrillBabyDrill | `DrillBabyDrill.exe` | PyInstaller / XOR Cipher | `********************@flare-on.com` | COMPLETED | `drilling_for_teddies@flare-on.com` |
 | **02** | project_chimera | `project_chimera.py` | Python AST / Custom VM | `****************************@flare-on.com` | COMPLETED | `Th3_Alch3m1sts_S3cr3t_F0rmul4@flare-on.com` |

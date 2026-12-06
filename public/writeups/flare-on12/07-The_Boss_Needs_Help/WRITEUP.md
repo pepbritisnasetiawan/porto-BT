@@ -1,42 +1,42 @@
 # Incident Investigation Writeup: Flare-On 12 - Task 7: The Boss Needs Help
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 07 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 07 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 07: Uncover what happened to The Boss's compromised studio machine and recover the flag.
 │ Format Mask: c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com
 ```
 
 ---
 
-## 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+## 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 
-### Konsep Keamanan Siber & MITRE ATT&CK
-Kasus ini menyimulasikan infeksi Command and Control (C2) tingkat lanjut yang menyusup ke workstation musisi legendaris ("The Boss") di New Jersey. Pola ancaman mencakup:
-* **T1071.001 - Application Layer Protocol: Web Protocols (HTTP):** C2 beaconing secara periodik menggunakan HTTP GET dan POST dengan payload terenkripsi dalam format JSON.
-* **T1573.001 - Encrypted Channel: Symmetric Cryptography:** Malware menggunakan AES-256-CBC dengan dynamic session rekeying untuk menghindari inspeksi lalu lintas jaringan.
-* **T1083 - File and Directory Discovery:** Operator C2 menjalankan perintah penjelajahan direktori (`dir /b Desktop`, `dir /b Documents`).
-* **T1005 - Data from Local System & T1041 - Exfiltration Over C2 Channel:** Eksfiltrasi file terkompresi `rocknroll.zip` dan file catatan kredensial `passwords.txt`.
-* **T1027 - Obfuscated/Compressed Files and Information:** Proteksi file ZIP menggunakan kredensial yang tersimpan di sistem, serta penyembunyian flag di dalam metadata EXIF gambar JPEG.
+### Cybersecurity Concepts & MITRE ATT&CK
+This case simulates an advanced Command and Control (C2) infection compromising the workstation of a legendary musician ("The Boss") in New Jersey. The threat pattern includes:
+* **T1071.001 - Application Layer Protocol: Web Protocols (HTTP):** Periodic C2 beaconing using HTTP GET and POST requests with JSON-formatted encrypted payloads.
+* **T1573.001 - Encrypted Channel: Symmetric Cryptography:** The malware employs AES-256-CBC with dynamic session rekeying to evade network traffic inspection.
+* **T1083 - File and Directory Discovery:** The C2 operator executes directory enumeration commands (`dir /b Desktop`, `dir /b Documents`).
+* **T1005 - Data from Local System & T1041 - Exfiltration Over C2 Channel:** Exfiltration of the compressed archive `rocknroll.zip` and the credential note `passwords.txt`.
+* **T1027 - Obfuscated/Compressed Files and Information:** Protection of the ZIP archive using locally stored credentials, as well as hiding the flag inside the EXIF metadata of a JPEG image.
 
-### Hipotesis Awal (Null Hypothesis)
-Analis memulai investigasi tanpa mengetahui format payload, algoritma enkripsi, maupun kunci sesi. Setiap parameter komunikasi (Host C2, format JSON, algoritma kriptografi, dan state transition) harus diidentifikasi secara organik dari bukti pcap dan binary yang disediakan.
+### Initial Hypothesis (Null Hypothesis)
+The analyst begins the investigation with no prior knowledge of the payload format, encryption algorithm, or session keys. Every communication parameter (C2 host, JSON schema, cryptographic algorithm, and state transitions) must be derived organically from the provided pcap and binary evidence.
 
 ---
 
-## 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
+## 2. Phase 1: Evidence Source Identification (File Discovery)
 
-### Pertanyaan Analis
-File mana saja yang disediakan dalam paket barang bukti dan apa tipe serta karakteristik integritasnya?
+### Analyst Question
+Which files are provided in the evidence package, and what are their types and integrity characteristics?
 
-### Langkah Eksekusi
+### Execution Steps
 ```bash
 ls -lh
 file hopeanddreams.exe packets.pcapng
 sha256sum hopeanddreams.exe packets.pcapng
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 -rwxr-xr-x 1 unamed unamed 4.5M Aug 20 06:20 hopeanddreams.exe
 -rw-r--r-- 1 unamed unamed 582K Aug 20 06:22 packets.pcapng
@@ -44,22 +44,22 @@ hopeanddreams.exe: PE32+ executable (GUI) x86-64, for MS Windows
 packets.pcapng:    pcapng capture file - version 1.0
 ```
 
-### Alasan Pemilihan File (Why)
-File `hopeanddreams.exe` merupakan implant malware PE x86_64, sedangkan `packets.pcapng` adalah rekaman jaringan lengkap interaksi antara implant tersebut dengan server C2 penyerang.
+### Rationale for File Selection (Why)
+The file `hopeanddreams.exe` is an x86-64 PE malware implant, while `packets.pcapng` is the full network capture of interactions between the implant and the attacker's C2 server.
 
 ---
 
-## 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
+## 3. Phase 2: Schema Inspection & Keys Discovery
 
-### Pertanyaan Analis
-Protokol apa yang digunakan oleh malware untuk berkomunikasi, port berapa yang terlibat, dan bagaimana skema data yang dipertukarkan?
+### Analyst Question
+What protocol does the malware use to communicate, which ports are involved, and what is the schema of the exchanged data?
 
-### Langkah Eksekusi
+### Execution Steps
 ```bash
 tshark -r packets.pcapng -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e http.request.method -e http.request.uri | sort | uniq -c
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
      1  192.168.1.50   52680   10.0.0.1   8000   POST   /token
      1  192.168.1.50   52681   10.0.0.1   8080   POST   /
@@ -67,86 +67,86 @@ tshark -r packets.pcapng -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dst
      5  192.168.1.50   *       10.0.0.1   8080   POST   /re
 ```
 
-### Temuan Struktur Skema (Ground Truth)
-1. Permintaan awal ke port 8000 (`/token`) memberikan seed awal token autentikasi.
-2. Sesi C2 utama berlangsung di port 8080:
-   * `POST /`: Registrasi implant awal (`sysi` / system info).
-   * `GET /get`: Polling perintah dari C2 server.
-   * `POST /re`: Pengiriman hasil eksekusi perintah kembali ke C2 server.
-3. Struktur body JSON:
-   * Request/Response C2 berformat `{"d": "<hex_ciphertext>"}` atau `{"sta": "received"}` / `{"msg": "no_op"}`.
+### Schema Structure Findings (Ground Truth)
+1. The initial request to port 8000 (`/token`) supplies the initial authentication token seed.
+2. The main C2 session runs over port 8080:
+   * `POST /`: Initial implant registration (`sysi` / system info).
+   * `GET /get`: Polling commands from the C2 server.
+   * `POST /re`: Returning command execution output to the C2 server.
+3. JSON body structure:
+   * C2 requests/responses use the format `{"d": "<hex_ciphertext>"}` or `{"sta": "received"}` / `{"msg": "no_op"}`.
 
 ---
 
-## 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
+## 4. Phase 3: Value & Frequency Baselining
 
-### Pertanyaan Analis
-Bagaimana algoritma enkripsi diimplementasikan pada komunikasi C2, bagaimana derivation key awal dihitung, dan apakah Initialization Vector (IV) bersifat statis atau dinamis?
+### Analyst Question
+How is the encryption algorithm implemented in C2 communications, how is the initial key derived, and is the Initialization Vector (IV) static or dynamic?
 
-### Langkah Eksekusi & Bukti Kriptografi
-Pemeriksaan struktur binary `hopeanddreams.exe` dan deobfuscation Mixed Boolean-Arithmetic (MBA) menunjukkan:
-1. Algoritma enkripsi: **AES-256-CBC**.
-2. Nilai Initialization Vector (IV) awal:
+### Execution Steps & Cryptographic Evidence
+Inspecting the binary structure of `hopeanddreams.exe` and performing Mixed Boolean-Arithmetic (MBA) deobfuscation reveals:
+1. Encryption algorithm: **AES-256-CBC**.
+2. Initial Initialization Vector (IV):
    ```python
    iv = bytes(range(16))  # 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f
    ```
-3. Algoritma Key Derivation Awal (Key 0):
+3. Initial Key Derivation Algorithm (Key 0):
    ```python
    K_0 = SHA256(b"peanut06") ^ SHA256(b"TheBoss@THUNDERNODE")
    # Hex: 95af8b095b7465f9059d0358bacc2238504059a0bd79b49b6790a6620add6d96
    ```
 
-### Raw Output Terminal (Dekripsi Packet 4)
+### Raw Terminal Output (Packet 4 Decryption)
 ```text
 {"ci":"Architecture: x64, Cores: 2","cn":"THUNDERNODE","hi":"TheBoss@THUNDERNODE","mI":"6143 MB","ov":"Windows 6.2 (Build 9200)","un":"TheBoss"}
 ```
 
 ---
 
-## 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
+## 5. Phase 4: The Anomaly Hunt
 
-### Pertanyaan Analis
-Mengapa dekripsi gagal setelah Packet 173 dan mekanisme apa yang dipicu oleh server C2?
+### Analyst Question
+Why does decryption fail after Packet 173, and what mechanism is triggered by the C2 server?
 
-### Langkah Eksekusi
-Menganalisis perintah sebelum kegagalan dekripsi pada Packet 173:
+### Execution Steps
+Analyzing the command immediately preceding the decryption failure at Packet 173:
 ```python
 # Plaintext Packet 173:
 {"msg": "cmd", "d": {"cid": 6, "dt": 20, "np": "TheBoss@THUNDERNODE"}}
 ```
 
-### Temuan Anomali
-Perintah `cid: 6` adalah instruksi **Dynamic Rekeying**:
-* Parameter `np` dan internal state malware memicu pembentukan kunci AES sesi baru (Key 1).
-* Sesi selanjutnya didekripsi dengan Key 1 (`848A5E071203CC8E8F476C25A3D1825FD5582AE7AAADD39BBA70C994F9757CD9`).
-* Pada Packet 232, server mengirimkan perintah rekey kedua:
+### Anomaly Findings
+Command `cid: 6` is a **Dynamic Rekeying** instruction:
+* The `np` parameter and the malware's internal state trigger the derivation of a new session AES key (Key 1).
+* Subsequent traffic is decrypted using Key 1 (`848A5E071203CC8E8F476C25A3D1825FD5582AE7AAADD39BBA70C994F9757CD9`).
+* At Packet 232, the server issues a second rekey command:
   ```json
   {"msg": "cmd", "d": {"cid": 6, "dt": 25, "np": "miami"}}
   ```
-  Ini mengalihkan sesi ke Key 2 (`CF923BE8DA52631113752D5B32CEF80B9D2BDADAC85130811BEE86868FE97204`).
+  This transitions the session to Key 2 (`CF923BE8DA52631113752D5B32CEF80B9D2BDADAC85130811BEE86868FE97204`).
 
 ---
 
-## 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
+## 6. Phase 5: Timeline & Chain of Events Reconstruction
 
-### Pertanyaan Analis
-Bagaimana urutan tindakan penyerang mengeksfiltrasi data sensitif milik The Boss?
+### Analyst Question
+In what sequence did the attacker exfiltrate The Boss's sensitive data?
 
-### Timeline Rekonstruksi Kausalitas
+### Causal Reconstruction Timeline
 
 ```text
-[UTC 06:15:20] Packet 5   : Implant registrasi sistem (TheBoss@THUNDERNODE).
-[UTC 06:15:30] Packet 47  : Operator C2 menjalankan 'whoami' -> 'thundernode\theboss'.
-[UTC 06:15:35] Packet 109 : Operator memeriksa desktop ('dir /b Desktop').
-[UTC 06:15:40] Packet 122 : Operator memeriksa Documents ('dir /b Documents').
-[UTC 06:15:40] Packet 173 : Rekey State 1 diaktifkan via cid=6 (dt=20).
-[UTC 06:16:05] Packet 189 : Operator menemukan 'rocknroll.zip' di Studio_Masters_Vault.
-[UTC 06:16:10] Packet 208 : Eksfiltrasi 'rocknroll.zip' (Packets 209-221, total 194,071 bytes).
-[UTC 06:16:30] Packet 232 : Rekey State 2 diaktifkan via cid=6 (np='miami').
-[UTC 06:16:35] Packet 248 : Operator membaca 'passwords.txt' (Packet 250).
+[UTC 06:15:20] Packet 5   : Implant system registration (TheBoss@THUNDERNODE).
+[UTC 06:15:30] Packet 47  : C2 operator runs 'whoami' -> 'thundernode\theboss'.
+[UTC 06:15:35] Packet 109 : Operator inspects Desktop ('dir /b Desktop').
+[UTC 06:15:40] Packet 122 : Operator inspects Documents ('dir /b Documents').
+[UTC 06:15:40] Packet 173 : Rekey State 1 activated via cid=6 (dt=20).
+[UTC 06:16:05] Packet 189 : Operator locates 'rocknroll.zip' in Studio_Masters_Vault.
+[UTC 06:16:10] Packet 208 : Exfiltration of 'rocknroll.zip' (Packets 209-221, totaling 194,071 bytes).
+[UTC 06:16:30] Packet 232 : Rekey State 2 activated via cid=6 (np='miami').
+[UTC 06:16:35] Packet 248 : Operator reads 'passwords.txt' (Packet 250).
 ```
 
-### Ekstraksi Isi `passwords.txt` (Packet 250)
+### Extracted Contents of `passwords.txt` (Packet 250)
 ```text
 Email: BornToRun!75
 Bank: TheRiver##1980
@@ -156,45 +156,45 @@ Other: TheBigM@n1942!
 
 ---
 
-## 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
+## 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
 
-### Pertanyaan Analis
-Apakah file `rocknroll.zip` yang dieksfiltrasi dapat didekripsi menggunakan password yang ditemukan di `passwords.txt`?
+### Analyst Question
+Can the exfiltrated `rocknroll.zip` archive be decrypted using a password discovered in `passwords.txt`?
 
-### Langkah Eksekusi & Validasi
-1. Ekstraksi data TCP multi-segment dari paket 209-221, dekripsi dengan Key 1 menghasilkan file biner PKZIP valid (`rocknroll.zip`).
-2. Proteksi arsip ZIP dibuka menggunakan password dari kategori `Other`: `TheBigM@n1942!`.
-3. Arsip berisi satu file gambar: `guitar_sax_flag.jpg`.
-4. Pemeriksaan segmen EXIF TIFF pada file gambar:
+### Execution Steps & Validation
+1. Reassembling multi-segment TCP data from packets 209–221 and decrypting with Key 1 produces a valid PKZIP binary (`rocknroll.zip`).
+2. The ZIP archive protection is unlocked using the password under the `Other` category: `TheBigM@n1942!`.
+3. The archive contains a single image file: `guitar_sax_flag.jpg`.
+4. Inspecting the EXIF TIFF segment in the image file:
    ```bash
    strings guitar_sax_flag.jpg | grep "@flare-on.com"
    ```
-5. Hasil metadata EXIF (`description` tag):
+5. EXIF metadata output (`description` tag):
    ```text
    c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com
    ```
 
 ---
 
-## 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+## 8. Competing Hypotheses Elimination (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Tandingan | Pengujian Forensik | Hasil Evaluasi / Alasan Penolakan |
+| Competing Hypothesis | Forensic Test | Evaluation Result / Reason for Rejection |
 | :--- | :--- | :--- |
-| Enkripsi menggunakan HTTPS standar (TLS) | Inspeksi handshake TCP/IP | Ditolak: Port 8080 menggunakan raw HTTP/1.1 dengan application-layer encryption (AES-CBC), bukan TLS. |
-| Rekeying berbasis Diffie-Hellman / asymmetric exchange | Analisis struktur parameter `cid: 6` | Ditolak: Rekeying deterministik berbasis hashing parameter C2 (`np`) dan internal state machine. |
-| Password ZIP adalah password email atau bank | Mencoba password `BornToRun!75` dan `TheRiver##1980` | Ditolak: Header zip gagal terotentikasi; hanya `TheBigM@n1942!` yang menghasilkan CRC checksum valid. |
+| Encryption uses standard HTTPS (TLS) | TCP/IP handshake inspection | Rejected: Port 8080 uses raw HTTP/1.1 with application-layer encryption (AES-CBC), not TLS. |
+| Rekeying is based on Diffie-Hellman / asymmetric exchange | Analysis of `cid: 6` parameter structure | Rejected: Rekeying is deterministic based on hashing the C2 parameter (`np`) and internal state machine. |
+| The ZIP password is the email or bank password | Attempting passwords `BornToRun!75` and `TheRiver##1980` | Rejected: ZIP header fails authentication; only `TheBigM@n1942!` produces a valid CRC checksum. |
 
 ---
 
-## 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
+## 9. Character Pattern Matching & Mask Verification
 
-* **Nilai:** `c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com`
-* **Domain:** `@flare-on.com` (Sesuai format resmi FLARE-On)
-* **Karakter Lirik:** Mengacu pada lirik lagu Bruce Springsteen: *"Can't start a fire without a spark"* -> `c4n7_st4r7_a_flar3_w1th0ut_4_$park`.
+* **Value:** `c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com`
+* **Domain:** `@flare-on.com` (Matches official FLARE-On format)
+* **Lyric Reference:** References Bruce Springsteen's song lyric *"Can't start a fire without a spark"* -> `c4n7_st4r7_a_flar3_w1th0ut_4_$park`.
 
 ---
 
-## 10. Jawaban Akhir Terverifikasi (Final Answer)
+## 10. Verified Final Answer
 
 ```text
 c4n7_st4r7_a_flar3_w1th0ut_4_$park@flare-on.com

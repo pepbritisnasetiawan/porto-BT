@@ -1,107 +1,107 @@
 # Zero-Knowledge Playbook: Flare-On 12 - Challenge 6 (Chain of Demands)
 
 ```text
-  Zero-Knowledge Playbook: Investigasi Task 06 dari Nol Mutlak (Tanpa Asumsi & Tanpa Script)
-│ Target Pertanyaan:
+  Zero-Knowledge Playbook: Investigating Task 06 from Absolute Zero (No Assumptions & No Scripts)
+│ Target Question:
 │ Task 06: Decrypt the chat messages in Chain of Demands to recover the threat actor's flag email
-│ Format Mask: ************************ (24 karakter: W3b3_i5_Gr8@flare-on.com)
+│ Format Mask: ************************ (24 characters: W3b3_i5_Gr8@flare-on.com)
 ```
 
 ---
 
-## 1. Step 0: Filosofi & Mindset Detektif (The Zero-Knowledge Hypothesis)
+## 1. Step 0: Detective Philosophy & Mindset (The Zero-Knowledge Hypothesis)
 
-Dalam forensik digital dan analisis insiden ransomware, operator ancaman sering kali menggunakan saluran komunikasi khusus (chat clients) untuk menyampaikan tuntutan tebusan (*chain of demands*). Untuk menghindari penyadapan, pelaku dapat mengimplementasikan protokol kriptografi berlapis (*defense-in-depth*), bahkan menggabungkan teknologi Web3 / Ethereum smart contracts sebagai *cryptographic oracles*.
+In digital forensics and ransomware incident response, threat operators frequently rely on dedicated communication channels (chat clients) to deliver ransom demands (*chain of demands*). To evade interception, actors may implement layered cryptographic protocols (*defense-in-depth*), even integrating Web3 / Ethereum smart contracts as *cryptographic oracles*.
 
-Hipotesis awal analis:
-- Target `chat_client` adalah aplikasi obrolan terenkripsi yang membungkus logika kriptografi berbasis kontrak pintar (Sepolia testnet) dan enkripsi lokal.
-- Berkas riwayat obrolan (`chat_log.json`) berisi deretan pesan yang sebagian terenkripsi dengan mode awal (`LCG-XOR`) dan sebagian dengan mode tingkat lanjut (`RSA`).
-- Kelemahan implementasi kriptografi (misalnya rekonstruksi parameter LCG dari output berurutan atau faktorisasi modulus RSA multi-prime melalui generator PRNG deterministik) harus dibuktikan secara matematis tanpa menebak kunci.
+Analyst's initial hypothesis:
+- The target `chat_client` is an encrypted chat application wrapping cryptographic logic backed by smart contracts (Sepolia testnet) and local encryption.
+- The chat history file (`chat_log.json`) contains a sequence of messages, some encrypted with an initial mode (`LCG-XOR`) and others with an advanced mode (`RSA`).
+- Cryptographic implementation flaws (such as reconstructing LCG parameters from consecutive outputs or factoring a multi-prime RSA modulus via a deterministic PRNG) must be proven mathematically without guessing keys.
 
 ---
 
-## 2. Fase 1: Identifikasi Sumber Bukti (File Discovery)
+## 2. Phase 1: Evidence Source Identification (File Discovery)
 
-### Pertanyaan Analis
-File apa yang disediakan dalam tantangan ini dan bagaimana format paket eksekusinya?
+### Analyst Question
+What file is provided in this challenge, and what is the format of its execution package?
 
-### Langkah Eksekusi
+### Execution Steps
 ```bash
 file chat_client
 ls -lh chat_client
 ```
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 chat_client: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=81544629ae0a32249a48b0bc5134fb7b1455adea, stripped
 -rw-r--r-- 1 unamed unamed 31M Sep 25  2025 chat_client
 ```
 
-### Alasan Pemilihan File (Why)
-Berkas `chat_client` berukuran 31 MB. Pemeriksaan tanda tangan biner menunjukkan keberadaan magic byte PyInstaller (`MEI\x0c\x0b\n\x0b\x0e` pada offset `0x1e86b1f`), yang menandakan binary ELF ini adalah bundel executable Python.
+### Rationale for File Selection (Why)
+The file `chat_client` is 31 MB in size. Binary signature inspection reveals the presence of PyInstaller magic bytes (`MEI\x0c\x0b\n\x0b\x0e` at offset `0x1e86b1f`), indicating that this ELF binary is a bundled Python executable.
 
 ---
 
-## 3. Fase 2: Inspeksi Skema (Schema Inspection & Keys Discovery)
+## 3. Phase 2: Schema Inspection & Keys Discovery
 
-### Pertanyaan Analis
-Bagaimana struktur internal paket PyInstaller dan apa saja artefak skrip yang terdapat di dalamnya?
+### Analyst Question
+What is the internal structure of the PyInstaller package, and what script artifacts are contained inside it?
 
-### Langkah Eksekusi
-Ekstraksi bundel PyInstaller menggunakan `pyinstxtractor.py` menghasilkan direktori `chat_client_extracted/`:
+### Execution Steps
+Extracting the PyInstaller bundle using `pyinstxtractor.py` produces the `chat_client_extracted/` directory:
 ```text
-- challenge_to_compile.pyc  (Entry point aplikasi obrolan)
-- chat_log.json             (Log transaksi percakapan terenkripsi)
-- public.pem                (Kunci publik RSA 2048-bit)
+- challenge_to_compile.pyc  (Chat application entry point)
+- chat_log.json             (Encrypted conversation transaction log)
+- public.pem                (2048-bit RSA public key)
 ```
 
-Inspeksi berkas `chat_log.json`:
-- Pesan 0 sampai 6: mode `LCG-XOR`, dengan field `conversation_time`, `plaintext`, dan `ciphertext` heksadesimal 32 byte.
-- Pesan 7 dan 8: mode `RSA`, dengan plaintext bertuliskan `[ENCRYPTED]` dan ciphertext berukuran 256 byte.
+Inspecting `chat_log.json`:
+- Messages 0 through 6: `LCG-XOR` mode, containing `conversation_time`, `plaintext`, and a 32-byte hexadecimal `ciphertext` field.
+- Messages 7 and 8: `RSA` mode, with `plaintext` set to `[ENCRYPTED]` and a 256-byte ciphertext.
 
 ---
 
-## 4. Fase 3: Enumerasi Nilai & Pola (Value & Frequency Baselining)
+## 4. Phase 3: Value & Frequency Baselining
 
-### Pertanyaan Analis
-Bagaimana arsitektur enkripsi `LCG-XOR` dan `RSA` diimplementasikan dalam bytecode `challenge_to_compile.pyc`?
+### Analyst Question
+How are the `LCG-XOR` and `RSA` encryption architectures implemented in the `challenge_to_compile.pyc` bytecode?
 
-### Langkah Eksekusi
-Dekomposisi bytecode menggunakan `pycdc` dan analisis EVM bytecode dari kelas `SmartContracts`, `LCGOracle`, dan `TripleXOROracle`:
+### Execution Steps
+Decompiling the bytecode using `pycdc` and analyzing the EVM bytecode of the `SmartContracts`, `LCGOracle`, and `TripleXOROracle` classes:
 
 1. **EVM Contract: `LCGOracle`:**
-   - Menyediakan fungsi `nextVal(multiplier, increment, modulus, currentState, counter)`.
-   - Logika EVM:
-     $$\text{nextVal} = \begin{cases} \text{currentState} & \text{jika } \text{counter} = 0 \\ (m \times \text{currentState} + c) \pmod{n_{\text{mod}}} & \text{jika } \text{counter} > 0 \end{cases}$$
+   - Exposes the function `nextVal(multiplier, increment, modulus, currentState, counter)`.
+   - EVM logic:
+     $$\text{nextVal} = \begin{cases} \text{currentState} & \text{if } \text{counter} = 0 \\ (m \times \text{currentState} + c) \pmod{n_{\text{mod}}} & \text{if } \text{counter} > 0 \end{cases}$$
 2. **EVM Contract: `TripleXOROracle`:**
-   - Menyediakan fungsi `encrypt(prime_from_lcg, conversation_time, plaintext)`.
-   - Logika EVM menggunakan dua instruksi `XOR` (opcode `0x18 0x18`):
+   - Exposes the function `encrypt(prime_from_lcg, conversation_time, plaintext)`.
+   - EVM logic uses two `XOR` instructions (opcode `0x18 0x18`):
      $$\text{ciphertext} = \text{state} \oplus \text{time\_bytes32} \oplus \text{plaintext\_bytes32}$$
-3. **Kelemahan Operasional (Known-Plaintext Attack):**
-   - Karena pesan 0 s/d 6 mencatat `plaintext`, `conversation_time`, dan `ciphertext` secara terbuka di `chat_log.json`, status internal LCG $x_i$ dapat dipulihkan secara langsung:
+3. **Operational Flaw (Known-Plaintext Attack):**
+   - Because messages 0 through 6 openly record `plaintext`, `conversation_time`, and `ciphertext` in `chat_log.json`, the internal LCG states $x_i$ can be recovered directly:
      $$x_i = \text{ciphertext}_i \oplus \text{time\_bytes32}_i \oplus \text{plaintext\_bytes32}_i$$
 
 ---
 
-## 5. Fase 4: Perburuan Anomali (The Anomaly Hunt)
+## 5. Phase 4: The Anomaly Hunt
 
-### Pertanyaan Analis
-Bagaimana memulihkan parameter matematis LCG ($n_{\text{mod}}$, $m$, $c$) dari deretan status yang bocor?
+### Analyst Question
+How can the mathematical LCG parameters ($n_{\text{mod}}$, $m$, $c$) be recovered from the leaked sequence of states?
 
-### Langkah Eksekusi
-Dari pesan 0 s/d 6, diperoleh 7 status LCG 256-bit berurutan ($x_0, x_1, \dots, x_6$):
+### Execution Steps
+From messages 0 through 6, 7 consecutive 256-bit LCG states ($x_0, x_1, \dots, x_6$) are obtained:
 $$x_0 = \text{0xa151de1d76f12318fe16e8cd1c1678fd3b0a752eca163a7261a7e2510184bbe9}$$
 $$x_1 = \text{0x6dd058f178f1f7d4ea32bff17d747c1e0715865b21358418e67f94163513eae0}$$
 $$x_2 = \text{0x9d977c2708ce9d171e72d6f04c13e643c988aa5ab29b5499c93df112687c8c77}$$
 $$\dots$$
 
-Didefinisikan selisih $d_i = x_{i+1} - x_i$. Mengingat $d_{i+1} \equiv m \cdot d_i \pmod{n_{\text{mod}}}$, maka:
+Define the differences $d_i = x_{i+1} - x_i$. Since $d_{i+1} \equiv m \cdot d_i \pmod{n_{\text{mod}}}$, it follows that:
 $$t_i = d_{i+1} \cdot d_{i-1} - d_i^2 \equiv 0 \pmod{n_{\text{mod}}}$$
 
-Dengan menghitung Greatest Common Divisor (GCD) dari determinan selisih:
+By computing the Greatest Common Divisor (GCD) of the difference determinants:
 $$n_{\text{mod}} = \gcd(t_1, t_2, t_3, t_4)$$
 
-### Raw Output Terminal
+### Raw Terminal Output
 ```text
 Modulus n_mod = 0xdab91d7e460d1c607dff2c152c9ca857ce2e317172850612dbb9fe38234aece1 (256 bits, isPrime=True)
 Multiplier m  = 0x1919337810cc2fd68946430da81d00e60868547d33f321740f1b988b0db20c72
@@ -111,14 +111,14 @@ Increment c   = 0x8708c5a5e5b369da11c7a68f0acac5211b040eb6b121bce5897496cf392b6c
 
 ---
 
-## 6. Fase 5: Rekonstruksi Kronologi & Kausalitas Antar-Log (Timeline & Chain of Events)
+## 6. Phase 5: Timeline & Chain of Events Reconstruction
 
-### Pertanyaan Analis
-Bagaimana pembuatan kunci RSA `public.pem` bergantung pada parameter LCG dan bagaimana faktorisasi modulus $N$ dilakukan?
+### Analyst Question
+How does the generation of the `public.pem` RSA key depend on the LCG parameters, and how is the modulus $N$ factored?
 
-### Rekonstruksi Kausalitas Matematis
-1. Fungsi `generate_rsa_key_from_lcg` membuat instance LCG baru dengan parameter $(m, c, n_{\text{mod}})$ dan seed awal $\text{seed\_hash} = x_0$.
-2. Program menghasilkan kandidat bilangan prima 256-bit menggunakan fungsi LCG dan memilih **8 bilangan prima pertama** yang lolos uji `isPrime(candidate)`:
+### Mathematical Causality Reconstruction
+1. The `generate_rsa_key_from_lcg` function instantiates a new LCG with parameters $(m, c, n_{\text{mod}})$ and initial seed $\text{seed\_hash} = x_0$.
+2. The program generates 256-bit prime candidates using the LCG and selects the **first 8 primes** that pass the `isPrime(candidate)` test:
    - $p_1 = \text{0xa151de1d76f12318fe16e8cd1c1678fd3b0a752eca163a7261a7e2510184bbe9}$
    - $p_2 = \text{0xb0028a8dd01b6d7e76ac89a11a8dd49e9c44ea08ed0f2b856982d37667d95fed}$
    - $p_3 = \text{0xa6b0388650b40ddc160c59aadf60f7fa39dddff124ac4a2fd6d29d27ee3d17f1}$
@@ -127,20 +127,20 @@ Bagaimana pembuatan kunci RSA `public.pem` bergantung pada parameter LCG dan bag
    - $p_6 = \text{0x975366179f91f62c247d8ea1ebe3622810855f23f4a5a8163491cd3c05db7ac9}$
    - $p_7 = \text{0xb723c8470645ac7f61f882c2306723a2001e0a48f04cf03904903d7585e0e70d}$
    - $p_8 = \text{0xc44d8066725ff53c7fe28811d0b00e344c4351a86434cb781e97788a9ff8a07d}$
-3. Modulus RSA pada `public.pem` adalah hasil kali kedelapan prima tersebut:
+3. The RSA modulus in `public.pem` is the product of these eight primes:
    $$N = \prod_{i=1}^{8} p_i$$
-   Verifikasi: perkalian ke-8 prima menghasilkan nilai $N$ yang 100% identik dengan $N$ pada `public.pem`.
-4. Fungsi totient Euler:
+   Verification: multiplying all 8 primes yields an $N$ value 100% identical to $N$ in `public.pem`.
+4. Euler's totient function:
    $$\phi(N) = \prod_{i=1}^{8} (p_i - 1)$$
-5. Eksponen privat $d$:
-   $$d = e^{-1} \pmod{\phi(N)}, \quad \text{dimana } e = 65537$$
+5. Private exponent $d$:
+   $$d = e^{-1} \pmod{\phi(N)}, \quad \text{where } e = 65537$$
 
 ---
 
-## 7. Fase 6: Validasi Silang Independen (Cross-Validation Minimal 2 Sumber)
+## 7. Phase 6: Independent Cross-Validation (Minimum 2 Sources)
 
-### Sumber 1: Dekripsi Pesan 7 & 8
-Dekripsi ciphertext pesan 7 dan 8 menggunakan eksponen privat $d$ yang telah dipulihkan:
+### Source 1: Decryption of Messages 7 & 8
+Decrypting the ciphertexts of messages 7 and 8 using the recovered private exponent $d$:
 ```bash
 python3 solve.py
 ```
@@ -149,33 +149,33 @@ python3 solve.py
 [+] Msg 8 Plaintext: It's W3b3_i5_Gr8@flare-on.com
 ```
 
-### Sumber 2: Konfirmasi Dialog Kontekstual & Format Flag
-Pertanyaan di Pesan 7 (*"Actually what's your email?"*) dijawab secara langsung dan padu di Pesan 8 (*"It's W3b3_i5_Gr8@flare-on.com"*). Alamat email yang terungkap mengakhiri percakapan ransom demand dan mengikuti konvensi Flare-On.
+### Source 2: Contextual Dialogue Confirmation & Flag Format
+The question in Message 7 (*"Actually what's your email?"*) is answered directly and coherently in Message 8 (*"It's W3b3_i5_Gr8@flare-on.com"*). The revealed email address concludes the ransom demand conversation and conforms to Flare-On conventions.
 
 ---
 
-## 8. Eliminasi Hipotesis Tandingan (Self-Red-Team Pass & Refutation)
+## 8. Competing Hypotheses Elimination (Self-Red-Team Pass & Refutation)
 
-| Hipotesis Tandingan | Dasar Pengujian | Alasan Penolakan Definitif |
+| Competing Hypothesis | Basis of Testing | Definitive Reason for Rejection |
 |---|---|---|
-| Modulus RSA 2048-bit dapat difaktorkan langsung dengan ECM / CADO-NFS | Kompleksitas faktorisasi integer umum | Modulus $N$ terdiri dari 8 faktor prima 256-bit. Tanpa merekonstruksi generator PRNG (LCG), faktorisasi acak memerlukan komputasi besar yang tidak efisien. |
-| Pesan RSA menggunakan padding OAEP standar | Pemeriksaan implementasi `process_message` | Enkripsi menggunakan modular exponentiation mentah (textbook RSA: $c = m^e \pmod{N}$) dengan serialisasi little-endian, tanpa OAEP padding. |
-| Parameter LCG dapat ditebak dari hostname / platform | Pengujian hashing `platform.node()` | Hostname sistem pembuat binary tidak diketahui; nilai LCG wajib dipulihkan murni dari 7 ciphertext yang bocor. |
+| The 2048-bit RSA modulus can be factored directly with ECM / CADO-NFS | General integer factorization complexity | The modulus $N$ consists of 8 256-bit prime factors. Without reconstructing the PRNG (LCG), blind factorization would require prohibitive and inefficient computation. |
+| RSA messages use standard OAEP padding | Inspection of `process_message` implementation | Encryption uses raw modular exponentiation (textbook RSA: $c = m^e \pmod{N}$) with little-endian serialization and no OAEP padding. |
+| LCG parameters can be guessed from hostname / platform | Testing `platform.node()` hashing | The build system's hostname is unknown; LCG values must be recovered purely from the 7 leaked ciphertexts. |
 
 ---
 
-## 9. Pencocokan Pola Karakter & Verifikasi Masking (Mask Verification)
+## 9. Character Pattern Matching & Mask Verification
 
-- **Nilai Flag:** `W3b3_i5_Gr8@flare-on.com`
-- **Penghitungan Karakter:**
-  - Prefix: `W3b3_i5_Gr8` = 11 karakter
-  - Domain: `@flare-on.com` = 13 karakter
-  - Total = **24 karakter**
-- **Format Mask:** `************************` (Tepat 24 karakter)
+- **Flag Value:** `W3b3_i5_Gr8@flare-on.com`
+- **Character Count:**
+  - Prefix: `W3b3_i5_Gr8` = 11 characters
+  - Domain: `@flare-on.com` = 13 characters
+  - Total = **24 characters**
+- **Format Mask:** `************************` (Exactly 24 characters)
 
 ---
 
-## 10. Jawaban Akhir Terverifikasi (Final Answer)
+## 10. Verified Final Answer
 
 ```text
 W3b3_i5_Gr8@flare-on.com

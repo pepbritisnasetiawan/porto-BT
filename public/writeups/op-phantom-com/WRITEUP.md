@@ -2,43 +2,43 @@ op phantom COM
 
 Mission Briefing
 
-Sebagai anggota Digital Forensics & Incident Response (DFIR) Team, Anda ditugaskan menganalisis sampel malware yang telah diamankan untuk mengungkap logika program, mekanisme persistensi, serta teknik yang digunakan penyerang melalui COM/.NET dan Windows Registry.
- 
-Misi
+As a member of the Digital Forensics & Incident Response (DFIR) Team, you are tasked with analyzing a secured malware sample to uncover its program logic, persistence mechanisms, and the techniques used by the adversary via COM/.NET and the Windows Registry.
 
-1. Mengidentifikasi fungsi utama malware.
-2. Menganalisis mekanisme COM/.NET dan GUID.
-3. Menemukan teknik Persistence.
-4.	Mengidentifikasi Indicators of Compromise (IoC).
-5.	Merekonstruksi alur kerja malware.
-6.	Menjawab seluruh pertanyaan investigasi berdasarkan bukti digital.
+Mission
 
-1. Selama proses eksekusi, malware menginisialisasi COM Library pada thread utama. Berdasarkan fungsi-fungsi yang diimpor (imported functions), DLL manakah yang menyediakan fungsi tersebut?
+1. Identify the primary functionality of the malware.
+2. Analyze the COM/.NET mechanism and GUIDs.
+3. Discover the persistence technique.
+4. Identify Indicators of Compromise (IoCs).
+5. Reconstruct the malware's workflow.
+6. Answer all investigation questions based on digital evidence.
+
+1. During execution, the malware initializes the COM Library on the main thread. Based on the imported functions, which DLL provides this function?
 ole32.dll
 
-2. GUID manakah yang digunakan oleh biner untuk membuat (instantiate) objek yang berisi data dan kode yang akan dieksekusi?
+2. Which GUID is used by the binary to instantiate the object containing the data and code to be executed?
 dabcd999-1234-4567-89ab-1234567890ff
 
-3. Fitur .NET Framework apa yang digunakan penyerang untuk menjembatani (bridge) pemanggilan antara kelas .NET (managed code) dan biner native (unmanaged code)?
+3. Which .NET Framework feature does the attacker use to bridge calls between .NET classes (managed code) and the native binary (unmanaged code)?
 COM Interop
 
-4. Opcode manakah pada hasil disassembly yang bertanggung jawab memanggil fungsi pertama dari managed code?
+4. Which opcode in the disassembly is responsible for calling the first function from managed code?
 FF 50 68
 
-5. Identifikasi konstanta perkalian (multiplication constant) dan konstanta penjumlahan (addition constant) yang digunakan oleh algoritma pembangkitan kunci (key generation algorithm) untuk proses dekripsi.
+5. Identify the multiplication constant and the addition constant used by the key generation algorithm for the decryption routine.
 7, 42h
 
-6. Opcode manakah pada hasil disassembly yang bertanggung jawab memanggil logika dekripsi dari managed code?
+6. Which opcode in the disassembly is responsible for calling the decryption logic from managed code?
 ff 50 58
 
-7. Win32 API apa yang digunakan oleh biner untuk melakukan resolusi nama domain killswitch?
+7. Which Win32 API is used by the binary to resolve the killswitch domain name?
 getaddrinfo
 
-8. API jaringan (network-related API) apa yang digunakan oleh biner untuk memperoleh informasi mengenai setiap shared resource pada sebuah server?
+8. Which network-related API is used by the binary to retrieve information about each shared resource on a server?
 NetShareEnum
 
-9. Opcode manakah yang bertanggung jawab menjalankan payload yang telah didekripsi?
+9. Which opcode is responsible for executing the decrypted payload?
 ff 50 60
 
-10. Apa nama domain killswitch yang dicoba diakses (di-resolve) oleh malware?
+10. What is the killswitch domain name that the malware attempts to resolve?
 k1v7-echosim.net

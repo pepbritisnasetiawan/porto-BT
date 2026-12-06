@@ -1,15 +1,15 @@
 # Digital Forensic & Incident Analysis Report
 
-Tanggal Analisis: 2026-10-14 02:55:23 UTC
+Analysis Date: 2026-10-14 02:55:23 UTC
 Investigator: Sentinel-0x (Principal DFIR Operator)
-Standar Integritas: ISO/IEC 27037 (Digital Evidence Handling)
-Target Akuisisi: Compute Engine Disk Snapshot `snap-forensic-vm-target`
+Integrity Standard: ISO/IEC 27037 (Digital Evidence Handling)
+Acquisition Target: Compute Engine Disk Snapshot `snap-forensic-vm-target`
 
 ---
 
 ## 1. Chain of Custody & Cryptographic Verification
 
-| Berkas Artefak | Ukuran | SHA-256 Hash |
+| Artifact File | Size | SHA-256 Hash |
 | :--- | :---: | :--- |
 | `evidence/target_vm_disk.raw` | 20 MB | `9b58bf917263e7e76fbb0acff41a434151ca59dcc606de44a6f9b9a6589ade0e` |
 | `extracted_artifacts/auth.log` | 329 B | `7ed5ad250a6dc9aa460c5ad5f105a25489199bb47548c3e1244e94ae7c3a5636` |
@@ -22,16 +22,16 @@ Target Akuisisi: Compute Engine Disk Snapshot `snap-forensic-vm-target`
 
 ## 2. Master Chronological Incident Timeline
 
-| Timestamp (UTC) | Sumber Log / Artefak | Entitas / IP | Aktivitas / Rantai Serangan | ATT&CK Mapping |
+| Timestamp (UTC) | Log / Artifact Source | Entity / IP | Activity / Attack Chain | ATT&CK Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| **02:10:15** | `auth.log` | `35.235.240.10` (IAP) | Sesi SSH diautentikasi untuk `appuser` | T1078 (Valid Accounts) |
-| **02:12:00** | `auth.log` | Local VM | Eskalasi lokal `appuser` ke `root` via `sudo su -` | T1548.003 (Sudo) |
-| **02:15:30** | `syslog` | `203.0.113.19` (External) | Eksploitasi SSRF: memanggil `/fetch?url=http://169.254.169.254/.../token` dengan header `Metadata-Flavor: Google` | T1552.005 (Cloud Instance Metadata API) |
-| **02:15:31** | `stolen_token.json` | Local VM (`/tmp`) | Token akses OAuth2 service account `sa-vulnerable-app` tersimpan di disk | T1552 (Unsecured Credentials) |
-| **02:16:05** | `root_bash_history.txt` | Attacker session | Pengambilan rahasia `app-database-master-key` via Secret Manager API menggunakan token curian | T1555 (Credentials from Password Stores) |
-| **02:16:20** | `root_bash_history.txt` | Attacker session | Pembuatan persistence key via `CreateServiceAccountKey` | T1098.001 (Additional Cloud Credentials) |
-| **02:17:00** | `persist_c2.service` | `198.51.100.88:4444` | Penanaman persistence unit systemd dengan reverse shell TCP | T1543.002 (Systemd Service) |
-| **02:17:15** | `root_bash_history.txt` | Attacker session | Eksekusi `history -c` (Anti-forensics: penghapusan jejak) | T1070.003 (Clear Command History) |
+| **02:10:15** | `auth.log` | `35.235.240.10` (IAP) | SSH session authenticated for `appuser` | T1078 (Valid Accounts) |
+| **02:12:00** | `auth.log` | Local VM | Local privilege escalation from `appuser` to `root` via `sudo su -` | T1548.003 (Sudo) |
+| **02:15:30** | `syslog` | `203.0.113.19` (External) | SSRF exploitation: called `/fetch?url=http://169.254.169.254/.../token` with `Metadata-Flavor: Google` header | T1552.005 (Cloud Instance Metadata API) |
+| **02:15:31** | `stolen_token.json` | Local VM (`/tmp`) | OAuth2 access token for service account `sa-vulnerable-app` written to disk | T1552 (Unsecured Credentials) |
+| **02:16:05** | `root_bash_history.txt` | Attacker session | Retrieval of `app-database-master-key` secret via Secret Manager API using the stolen token | T1555 (Credentials from Password Stores) |
+| **02:16:20** | `root_bash_history.txt` | Attacker session | Persistence key creation via `CreateServiceAccountKey` | T1098.001 (Additional Cloud Credentials) |
+| **02:17:00** | `persist_c2.service` | `198.51.100.88:4444` | Deployment of systemd persistence unit with TCP reverse shell | T1543.002 (Systemd Service) |
+| **02:17:15** | `root_bash_history.txt` | Attacker session | Execution of `history -c` (Anti-forensics: track erasure) | T1070.003 (Clear Command History) |
 
 ---
 
@@ -62,8 +62,8 @@ Target Akuisisi: Compute Engine Disk Snapshot `snap-forensic-vm-target`
 
 ---
 
-## 4. Kesimpulan Investigasi Forensik
+## 4. Forensic Investigation Conclusions
 
-1. **Root Cause:** Aplikasi web internal di port 5000 rentan terhadap Server-Side Request Forgery (SSRF) dan meneruskan header HTTP `Metadata-Flavor: Google`, memungkinkan penyerang eksternal mencuri access token instance.
-2. **Post-Exploitation:** Penyerang berhasil mengakses database master key dari Secret Manager, membuat service account key sekunder untuk persistensi, dan menanam unit systemd reverse shell (`persist_c2.service`).
-3. **Efektivitas Playbook PB-A:** Pemberian tag `quarantine` dan pemutusan IP publik oleh automated response berhasil menghentikan reverse shell C2 ke `198.51.100.88:4444`, dan penonaktifan service account mencabut validitas token OAuth2 yang dicuri penyerang.
+1. **Root Cause:** An internal web application on port 5000 was vulnerable to Server-Side Request Forgery (SSRF) and forwarded the `Metadata-Flavor: Google` HTTP header, enabling an external attacker to steal the instance's access token.
+2. **Post-Exploitation:** The attacker successfully retrieved the database master key from Secret Manager, created a secondary service account key for persistence, and planted a reverse-shell systemd unit (`persist_c2.service`).
+3. **Playbook PB-A Effectiveness:** Applying the `quarantine` network tag and stripping the public IP via automated response successfully severed the C2 reverse shell to `198.51.100.88:4444`, and disabling the service account revoked the validity of the attacker's stolen OAuth2 token.
